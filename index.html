@@ -1520,6 +1520,16 @@
             font-weight: 900;
         }
 
+        /* 2M.3.32: WhatsApp para a entrega (1ª tela do pagamento) */
+        .mco-wa-box { margin-bottom: 16px; }
+        .mco-wa-label { display: block; color: #fff; font-size: 0.86rem; font-weight: 700; line-height: 1.35; margin-bottom: 8px; text-align: center; }
+        .mco-wa-label strong { color: var(--accent-green); font-weight: 800; }
+        .mco-wa-input { width: 100%; background: #1a202a; border: 1px solid var(--border-color); border-radius: 10px; color: #fff; font-size: 1.05rem; padding: 12px 14px; text-align: center; letter-spacing: 0.3px; outline: none; }
+        .mco-wa-input:focus { border-color: var(--accent-green); }
+        .mco-wa-input.erro { border-color: var(--error-red); }
+        .mco-wa-hint { display: block; color: var(--text-muted); font-size: 0.74rem; margin-top: 6px; text-align: center; }
+        .mco-wa-hint.erro { color: var(--error-red); font-weight: 700; }
+
         .payment-question {
             font-size: 0.92rem;
             color: #fff;
@@ -5943,6 +5953,11 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 </div>
 
                 <div id="paymentChoiceStep">
+                    <div class="mco-wa-box" id="mcoWaBox">
+                        <label class="mco-wa-label" id="mcoWaLabel" for="mcoWaInput">WhatsApp para a entrega do seu jogo</label>
+                        <input type="tel" class="mco-wa-input" id="mcoWaInput" inputmode="tel" autocomplete="tel-national" maxlength="22" placeholder="(51) 99999-0000" aria-describedby="mcoWaMsg" oninput="mcoWaMascara(this, event)">
+                        <small class="mco-wa-hint" id="mcoWaMsg" role="status">Só usamos para enviar o seu jogo.</small>
+                    </div>
                     <div class="payment-question">Escolha como deseja pagar:</div>
                     <div class="payment-methods">
                         <button type="button" class="payment-method-btn" onclick="selectPaymentMethod('PIX')">
@@ -14626,6 +14641,79 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         let mcoPrecisaConsulta = false;
         function mcoCardOnline() { return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(MCO_PAGAMENTO_URL); }
 
+        // ----- 2M.3.32: WhatsApp para a entrega (vai ao servidor, que confere de novo e grava no pedido) -----
+        const MCO_WA_KEY = 'mcoWaCliente';
+        const MCO_WA_DICA = 'Só usamos para enviar o seu jogo.';
+        function mcoWaDigitos(v) { return String(v || '').replace(/\D/g, ''); }
+        // Só dígitos com DDD (10 ou 11) ou '' se não for um número do Brasil.
+        function mcoWaNormalizar(v) {
+            const bruto = String(v || '').trim();
+            if (/^(\+|00)/.test(bruto) && !/^(\+|00)\s*55/.test(bruto)) return '';
+            let d = mcoWaDigitos(bruto).replace(/^0+/, '');
+            if (/^55\d{10,11}$/.test(d)) d = d.slice(2);
+            return /^[1-9]\d{9,10}$/.test(d) ? d : '';
+        }
+        function mcoWaFormatar(d) {
+            d = String(d || '');
+            if (!d) return '';
+            if (d.length <= 2) return '(' + d;
+            if (d.length <= 6) return '(' + d.slice(0, 2) + ') ' + d.slice(2);
+            if (d.length <= 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+            return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+        }
+        function mcoWaErro(msg) {
+            const el = document.getElementById('mcoWaInput'), m = document.getElementById('mcoWaMsg');
+            if (el) { el.classList.toggle('erro', !!msg); el.setAttribute('aria-invalid', msg ? 'true' : 'false'); }
+            if (m) { m.textContent = msg || MCO_WA_DICA; m.classList.toggle('erro', !!msg); m.setAttribute('role', msg ? 'alert' : 'status'); }
+        }
+        function mcoWaEstrangeiro(v) { const b = String(v || '').trim(); return /^(\+|00)/.test(b) && !/^(\+|00)\s*55/.test(b); }
+        function mcoWaMascara(el, ev) {
+            // "+1…", "+351…", "00…": número de outro país não é formatado como se fosse do Brasil; a conferência recusa e explica.
+            if (mcoWaEstrangeiro(el.value)) { el._mcoWaAnt = ''; mcoWaErro(''); return; }
+            let d = mcoWaDigitos(el.value).replace(/^0+/, ''); // tira o 0 de operadora ("051 …")
+            if (d.length > 11 && d.slice(0, 2) === '55') d = d.slice(2); // colou com +55
+            d = d.slice(0, 11);
+            // Apagou só um símbolo da máscara ("-", ")" ou espaço): remove o último dígito em vez de ficar preso.
+            if (ev && ev.inputType === 'deleteContentBackward' && el._mcoWaAnt && d === el._mcoWaAnt && d.length) d = d.slice(0, -1);
+            el._mcoWaAnt = d;
+            el.value = mcoWaFormatar(d);
+            mcoWaErro('');
+        }
+        // Nomes dos jogos do carrinho no rótulo: "do seu X" / "dos seus X e Y" / "dos seus X, Y e mais N".
+        function mcoWaPreparar() {
+            const box = document.getElementById('mcoWaBox'), lab = document.getElementById('mcoWaLabel'), el = document.getElementById('mcoWaInput');
+            if (!box || !lab || !el) return;
+            box.style.display = mcoCardOnline() ? '' : 'none'; // sem o link online, o cliente já fala com a gente no WhatsApp
+            const nomes = [];
+            selectedCart.forEach(i => { const n = String(i && i.name || '').trim(); if (n && nomes.indexOf(n) < 0) nomes.push(n); });
+            const curto = n => n.length > 38 ? n.slice(0, 37).trim() + '…' : n;
+            lab.textContent = '';
+            const forte = n => { const b = document.createElement('strong'); b.textContent = curto(n); return b; };
+            lab.appendChild(document.createTextNode('WhatsApp para a entrega ' + (nomes.length > 1 ? 'dos seus ' : 'do seu ')));
+            if (!nomes.length) lab.appendChild(document.createTextNode('jogo'));
+            else if (nomes.length === 1) lab.appendChild(forte(nomes[0]));
+            else if (nomes.length === 2) { lab.appendChild(forte(nomes[0])); lab.appendChild(document.createTextNode(' e ')); lab.appendChild(forte(nomes[1])); }
+            else { lab.appendChild(forte(nomes[0])); lab.appendChild(document.createTextNode(', ')); lab.appendChild(forte(nomes[1])); lab.appendChild(document.createTextNode(' e mais ' + (nomes.length - 2))); }
+            if (!el.value) {
+                let salvo = ''; try { salvo = localStorage.getItem(MCO_WA_KEY) || ''; } catch (_) {}
+                const d = mcoWaNormalizar(salvo);
+                el.value = mcoWaFormatar(d); el._mcoWaAnt = d;
+            }
+            mcoWaErro('');
+        }
+        // Só nos caminhos que geram o link (Pix e Cartão pela InfinitePay). Devolve os dígitos ou '' (e mostra o aviso).
+        function mcoWaExigir() {
+            const el = document.getElementById('mcoWaInput');
+            const d = mcoWaNormalizar(el ? el.value : '');
+            if (!d) {
+                mcoWaErro(!el || !el.value.trim() ? 'Informe seu WhatsApp com DDD para receber o jogo.' : mcoWaEstrangeiro(el.value) ? 'Por enquanto só números do Brasil: DDD + número, ex.: (51) 99999-0000.' : 'Confira o número: precisa do DDD, ex.: (51) 99999-0000.');
+                if (el) { try { el.focus(); } catch (_) {} }
+                return '';
+            }
+            try { localStorage.setItem(MCO_WA_KEY, d); } catch (_) {}
+            return d;
+        }
+
         function openPaymentModal() {
             if (selectedCart.length === 0) return;
             mcoPrecisaConsulta = mcoOrderNeedsAvailabilityCheck();
@@ -14647,6 +14735,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             document.getElementById('paymentChoiceStep').style.display = 'block';
             document.getElementById('pixStep').classList.remove('active');
             document.getElementById('pixCopiedStatus').innerText = '';
+            mcoWaPreparar();
             document.getElementById('paymentOverlay').classList.add('active');
         }
 
@@ -14668,8 +14757,9 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             closeModal();
         }
 
-        async function mcoGerarLinkCartao(metodo = 'cartao') {
+        async function mcoGerarLinkCartao(metodo = 'cartao', whatsapp = '') {
             const ehPix = metodo === 'pix';
+            const foneCli = mcoWaNormalizar(whatsapp) || mcoWaNormalizar((document.getElementById('mcoWaInput') || {}).value);
             const step = document.getElementById('cardStep'), txt = document.getElementById('cardStepText');
             const box = document.getElementById('cardTotalBox'), link = document.getElementById('cardPayLink'), wa = document.getElementById('cardWhatsBtn');
             document.getElementById('paymentChoiceStep').style.display = 'none';
@@ -14688,7 +14778,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             try {
                 const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
                 const timer = setTimeout(() => ctrl && ctrl.abort(), 25000);
-                const resp = await fetch(`${MCO_PAGAMENTO_URL}?acao=link&metodo=${ehPix ? 'pix' : 'cartao'}&itens=${encodeURIComponent(JSON.stringify(itens))}`, { method: 'GET', credentials: 'omit', ...(ctrl ? { signal: ctrl.signal } : {}) });
+                const resp = await fetch(`${MCO_PAGAMENTO_URL}?acao=link&metodo=${ehPix ? 'pix' : 'cartao'}&itens=${encodeURIComponent(JSON.stringify(itens))}${foneCli ? '&whatsapp=' + encodeURIComponent(foneCli) : ''}`, { method: 'GET', credentials: 'omit', ...(ctrl ? { signal: ctrl.signal } : {}) });
                 clearTimeout(timer);
                 const r = await resp.json();
                 if (!r || !r.ok || !/^https:\/\//.test(r.url || '')) throw new Error((r && r.erro) || 'Não foi possível gerar o link.');
@@ -14745,11 +14835,15 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 return;
             }
             if (method === 'PIX' && mcoCardOnline()) {
-                mcoGerarLinkCartao('pix');
+                const wa = mcoWaExigir();
+                if (!wa) return;
+                mcoGerarLinkCartao('pix', wa);
                 return;
             }
             if (method === 'CARD' && mcoCardOnline()) {
-                mcoGerarLinkCartao();
+                const wa = mcoWaExigir();
+                if (!wa) return;
+                mcoGerarLinkCartao('cartao', wa);
                 return;
             }
             if (method === 'CARD') {

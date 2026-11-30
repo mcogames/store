@@ -70,6 +70,7 @@ textarea{resize:vertical}
     <div class="campo"><label for="email">E-mail da conta</label><input id="email" type="text" autocomplete="off" spellcheck="false"><span class="aviso" id="avEmail"></span></div>
     <div class="campo"><label for="senha">Senha da conta</label><input id="senha" type="text" autocomplete="off" spellcheck="false"><span class="aviso" id="avSenha"></span></div>
   </div>
+  <div class="campo"><label for="codigo">Código de verificação de uso único (opcional)</label><input id="codigo" type="text" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Se a conta pedir código na entrada, cole um aqui"><span class="aviso" id="avCodigo"></span></div>
   <label for="jogo">Jogo (busca no catálogo da loja)</label>
   <div class="busca"><input id="jogo" type="text" autocomplete="off" placeholder="Digite: GTA, Elden, FC 27…" role="combobox" aria-expanded="false" aria-controls="sugestoes"><div id="sugestoes" role="listbox" hidden></div></div>
   <div class="capaLinha"><img id="capaMini" alt=""><div class="info"><b id="capaTit">Sem capa</b><span id="capaSub">Escolha o jogo da lista ou use uma imagem sua. Sem capa, vai a arte padrão.</span></div>
@@ -309,7 +310,7 @@ async function arteParaEnviar(){if(capa.img){if(!arteGerada||desenhoPend)await (
 /* ---------- leitura do que foi colado ---------- */
 const RE_EMAIL=/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/;
 function lerColado(txt){
-  const out={email:'',senha:'',jogo:'',console:'',senhaIncerta:false};
+  const out={email:'',senha:'',jogo:'',console:'',codigo:'',senhaIncerta:false};
   let linhas=String(txt||'').replace(/\r/g,'').split('\n');
   // Só a zona da conta: para na conta-mestre (ela tem e-mail e senha próprios).
   const corte=linhas.findIndex(l=>/^\s*(\[MESTRE\]|CONTA\s+MESTRE)/i.test(l));
@@ -319,6 +320,7 @@ function lerColado(txt){
     const s=l.trim();if(!s)return;
     let m;
     if(!out.email&&(m=s.match(/^(?:e-?mail|login|usu[aá]rio|id de in[ií]cio de sess[aã]o)\s*[:\-–]\s*(\S+@\S+)/i))){out.email=m[1];iEmail=i;return;}
+    if(!out.codigo&&(m=s.match(/^(?:c[oó]digos?\s+(?:de\s+)?(?:verifica[cç][aã]o|backup|seguran[cç]a|uso\s+[uú]nico)|backup|2fa|verifica[cç][aã]o)\s*[:\-–]\s*([A-Za-z0-9\-]{4,40})/i))){out.codigo=m[1];return;}
     if(!out.senha&&(m=s.match(/^senha(?!\s*(?:_|do|da|de)\s*e-?mail)\s*[:\-–]\s*(.+)$/i))){out.senha=m[1].trim();return;}
     if(!out.jogo&&(m=s.match(/^jogo\s*:\s*(.+)$/i)))out.jogo=m[1].trim();
     if(!out.console&&/^grupo\s*:/i.test(s)&&(m=s.replace(/>[^<]*<\s*$/,'').match(/[-–]\s*(PS[45])\s*$/i)))out.console=m[1].toUpperCase();
@@ -345,12 +347,13 @@ $('cola').addEventListener('input',()=>{
   const r=lerColado($('cola').value);
   if(r.email)$('email').value=r.email;
   if(r.senha)$('senha').value=r.senha;
+  if(r.codigo)$('codigo').value=r.codigo;
   if(r.jogo&&!$('jogo').value.trim()){$('jogo').value=r.jogo;casarAutomatico(r.jogo);}
   $('avEmail').textContent=r.email?'':'não achei';
   $('avSenha').textContent=r.senha?(r.senhaIncerta?'confira':''):'não achei';
   atualizar();
 });
-['email','senha'].forEach(id=>$(id).addEventListener('input',()=>{$('av'+id[0].toUpperCase()+id.slice(1)).textContent='';atualizar();}));
+['email','senha','codigo'].forEach(id=>$(id).addEventListener('input',()=>{$('av'+id[0].toUpperCase()+id.slice(1)).textContent='';atualizar();}));
 $('jogo').addEventListener('input',()=>{atualizar();mostrarSugestoes();});
 document.addEventListener('mousedown',e=>{if(!e.target.closest('.busca'))fecharSugestoes();});
 
@@ -380,8 +383,9 @@ function montarTexto(){
     '2️⃣ Escolha *'+estado.console+' → '+vaga+'* e aceite os termos\n'+
     '3️⃣ No seu '+estado.console+', entre com estes dados:\n'+
     '📧 E-mail: '+($('email').value.trim()||'(cole o e-mail)')+'\n'+
-    '🔑 Senha: '+($('senha').value.trim()||'(cole a senha)')+'\n\n'+
-    '⚠️ Para manter a garantia: não altere nenhum dado da conta e não ative a verificação em duas etapas.\n'+
+    '🔑 Senha: '+($('senha').value.trim()||'(cole a senha)')+'\n'+
+    ($('codigo').value.trim()?'🔢 Código de verificação: '+$('codigo').value.trim()+'\n(vale uma vez só: use quando o '+estado.console+' pedir o código)\n':'')+'\n'+
+    '⚠️ Para manter a garantia: não altere nenhum dado da conta e não mexa na verificação em duas etapas (ela já é cuidada pela MCO).\n'+
     '🔒 Deu cadeado? O guia está no mesmo link.\n\n'+
     'Bom jogo! 💙 *MCO GAMES*';
 }
@@ -442,7 +446,7 @@ $('compartilhar').onclick=async()=>{
   status(ok?'Arte baixada e texto copiado (com e-mail e senha). No WhatsApp: arraste a arte para a conversa, cole o texto (Ctrl+V) e envie. ✅':'Arte baixada, mas não consegui copiar o texto: selecione o texto ao lado e copie.',!ok);
 };
 $('limpar').onclick=()=>{
-  ['cola','email','senha','jogo'].forEach(id=>$(id).value='');['avEmail','avSenha'].forEach(id=>$(id).textContent='');
+  ['cola','email','senha','codigo','jogo'].forEach(id=>$(id).value='');['avEmail','avSenha','avCodigo'].forEach(id=>$(id).textContent='');
   estado.textoEditado=false;$('refazer').hidden=true;++pedidoCapa;capa.img=null;capa.url='';capa.fonte='';mostrarCapa();redesenhar();
   document.querySelectorAll('.passo').forEach(b=>b.classList.remove('feito'));
   status('Limpo. Pronto para a próxima entrega.');atualizar();$('cola').focus();
