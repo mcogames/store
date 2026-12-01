@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- MCO GAMES SITE 2M.3.33 — campanhas PSN com banners e grupos lidos do MCO PAGAMENTOS; sem JSON manual. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -14,7 +15,6 @@
     <meta name="mco-theme-version" content="SITE-2M.2.44-THEME-ENGINE">
     <meta name="mco-mobile-vertical-feed-fix" content="SITE-2M.2.45-MOBILE-FIRST-IG-FEED">
     <meta name="mco-share-poster-version" content="SITE-2M.3.17-BLACK-FRIDAY-SIDE-TAG">
-    <meta name="mco-promo-groups-version" content="SITE-2M.3.33-PSN-PROMO-GROUPS">
     <meta name="mco-share-message-version" content="SITE-2M.3.18-BLACK-FRIDAY-COPY">
     <meta name="mco-flash-offer-version" content="SITE-2M.3.21-OFERTA-RELAMPAGO-ARTE-NEXUS">
     <meta name="mco-site-version" content="SITE-2M.3.23">
@@ -5586,17 +5586,6 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 }
 </style>
 
-
-<style id="mcoPsnPromoGroupsCss">
-.mco-psn-promo-group{margin:20px 0 26px}
-.mco-psn-promo-group-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:0 2px 9px;border-bottom:1px solid rgba(129,164,194,.22)}
-.mco-psn-promo-group-head h4{margin:0;color:#fff;font-size:clamp(16px,2vw,21px);font-weight:950;letter-spacing:-.02em}
-.mco-psn-promo-group-head span{color:#9fb9ce;font-size:11px;font-weight:800;white-space:nowrap}
-.mco-chome-promo-group{margin:16px 0 22px}
-.mco-chome-promo-group-title{margin:0 0 10px;color:#f5d98b;font-size:clamp(15px,1.8vw,19px);font-weight:950;letter-spacing:-.02em}
-@media(max-width:800px){.mco-psn-promo-group{margin:12px 0 18px}.mco-psn-promo-group-head h4{font-size:16px}}
-</style>
-
 </head>
 <body>
 
@@ -5762,6 +5751,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 <button class="mco-chome-back" type="button" onclick="goToStoreHome(event)">← Voltar à HOME</button>
                 <h1 id="mcoCategoryLandingTitle" class="mco-clanding-title"></h1>
                 <p id="mcoCategoryLandingDescription" class="mco-clanding-desc"></p>
+                <div id="mcoCategoryCampaignBanners" class="mco-clanding-campaigns" hidden></div>
             </section>
             <button type="button" id="mcoHomeFeedBack" class="mco-chome-feed-back" onclick="goToStoreHome(event)" hidden>← Voltar à HOME</button>
             <div class="ig-layout" id="instagramLayout">
@@ -5873,6 +5863,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     <img id="mcoPromoCampaignImage" alt="Banner da campanha de promoções MCO GAMES" loading="lazy">
                     <div class="mco-campaign-hero-caption"><strong id="mcoPromoCampaignHeroName"></strong><span id="mcoPromoCampaignDescription"></span></div>
                 </div>
+                <div id="mcoPsnCampaignMobileBanners" class="mco-psn-mobile-banners" hidden></div>
                 <div id="promotionGrid" class="carousel-grid"></div>
                 <div id="promotionGridExtra" class="feature-extra-grid" hidden></div>
                 <div id="promotionGridExpand" class="feature-expand-row" hidden></div>
@@ -6053,8 +6044,13 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         // Campaign metadata is a public static JSON file published with the site.
         // It is never read from the protected NEXUS endpoint.
         let mcoPromoCampaign={name:'Promoções',description:'',banner:'',bannerMobile:'',published:false,sharePageEnabled:false};
+        // 2M.3.33: campanhas PSN são lidas em tempo real pelo MCO PAGAMENTOS; não há JSON estático.
+        let mcoPsnCampaigns=[];
+        let mcoPsnCampaignsReady=false;
+        let mcoCampaignRouteId='';
         // Public text only. Internal category remains 'Promoção' (sheet PROMOCAO).
         function mcoPromoCampaignLabel(){
+            if(mcoPsnCampaigns.length)return 'Promoções';
             return mcoPromoCampaign.published ? mcoPromoCampaign.name : 'Promoções';
         }
         function mcoPromoCampaignPosterLabel(ctx, maxWidth){
@@ -6114,82 +6110,6 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
         document.addEventListener('DOMContentLoaded',mcoPromoCampaignLoad,{once:true});
 
-
-        /* SITE 2M.3.33 — grupos nomeados de promoções PSN.
-         * O JSON público organiza apenas os anúncios já existentes em PROMOCAO.
-         * Nenhum preço, estoque, checkout ou compartilhamento é alterado aqui. */
-        let mcoPsnPromoGroupsLoaded=false;
-        let mcoPsnPromoGroups=[];
-        let mcoPsnPromoByGame=new Map();
-        function mcoPsnPromoSafeName(value){
-            return String(value||'').trim().replace(/\s+/g,' ').replace(/[<>]/g,'').slice(0,85);
-        }
-        function mcoPsnPromoActiveGroups(){
-            return mcoPsnPromoGroups.filter(c=>c.status==='ATIVA');
-        }
-        function mcoPsnPromoKey(game){
-            return 'PROMOCAO::'+String(game?.sheetId||'').trim().toUpperCase();
-        }
-        function mcoPsnPromoApplyMetadata(list){
-            (Array.isArray(list)?list:[]).forEach(game=>{
-                game.promoCampaignId='';
-                game.promoCampaignName='';
-                game.promoCampaignStatus='';
-                if(!isCategory(game,'Promoção'))return;
-                const entry=mcoPsnPromoByGame.get(mcoPsnPromoKey(game));
-                if(entry){
-                    game.promoCampaignId=entry.id;
-                    game.promoCampaignName=entry.name;
-                    game.promoCampaignStatus=entry.status;
-                }
-            });
-        }
-        function mcoPsnPromoRefresh(){
-            if(!Array.isArray(sourceGames)||!sourceGames.length)return;
-            rebuildVisibleGames();
-            populateCategories();
-            if(window.matchMedia('(min-width: 801px)').matches){
-                renderLaunchCarousel();renderPreorderCarousel();renderPromotionCarousel();
-            }
-            renderRecentSection();
-            renderGames();
-        }
-        async function mcoPsnPromoLoad(){
-            try{
-                const response=await fetch('./promocoes-psn.json?v='+Date.now(),{cache:'no-store'});
-                if(!response.ok)return;
-                const json=await response.json();
-                if(!json||Number(json.version)!==1||!Array.isArray(json.campaigns)||json.campaigns.length>30)return;
-                const seenIds=new Set(),next=[],byGame=new Map();
-                for(const raw of json.campaigns){
-                    const id=String(raw?.id||'').trim().toUpperCase().slice(0,40);
-                    const name=mcoPsnPromoSafeName(raw?.name);
-                    const rawStatus=String(raw?.status||'').trim().toUpperCase();
-                    const status=['PAUSADA','EXCLUIDA'].includes(rawStatus)?rawStatus:'ATIVA';
-                    const gameIds=Array.isArray(raw?.gameIds)?raw.gameIds.map(v=>String(v||'').trim().toUpperCase()).filter(v=>/^PROMOCAO::[A-Z0-9_-]{1,110}$/.test(v)):[];
-                    if(!id||name.length<2||seenIds.has(id))continue;
-                    seenIds.add(id);
-                    const group={id,name,status,gameIds:[...new Set(gameIds)]};
-                    next.push(group);
-                    group.gameIds.forEach(key=>{
-                        // Em um JSON editado manualmente, ATIVA tem prioridade sobre PAUSADA,
-                        // que tem prioridade sobre EXCLUIDA. O gerenciador evita essas duplicidades.
-                        const previous=byGame.get(key);
-                        const rank={ATIVA:3,PAUSADA:2,EXCLUIDA:1};
-                        if(!previous||(rank[group.status]||0)>(rank[previous.status]||0))byGame.set(key,group);
-                    });
-                }
-                mcoPsnPromoGroups=next;
-                mcoPsnPromoByGame=byGame;
-                mcoPsnPromoGroupsLoaded=true;
-                mcoPsnPromoRefresh();
-            }catch(error){
-                console.warn('Grupos de promoções PSN indisponíveis; mantendo a categoria PROMOÇÃO original.',error);
-            }
-        }
-        document.addEventListener('DOMContentLoaded',mcoPsnPromoLoad,{once:true});
-
-
         /* NEXUS 2M.2.28: HOME com banners por categoria e página exclusiva.
          * Apenas lê JSON público; nunca escreve no Google Sheets ou no NEXUS. */
         const MCO_HOME_CATEGORIES=[
@@ -6246,7 +6166,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             }
             return {title:extra.title||category.title,description:extra.description||category.description,image:extra.image||'',imageMobile:extra.imageMobile||''};
         }
-        function mcoHomeCategoryUrl(key){return getStoreBaseUrl()+'?categoria='+encodeURIComponent(key);}
+        function mcoHomeCategoryUrl(key,campaignId=''){return getStoreBaseUrl()+'?categoria='+encodeURIComponent(key)+(campaignId?'&campanha='+encodeURIComponent(campaignId):'');}
         function mcoHomeTake4(key,list){
             const existing=mcoHomeRandomCards[key];
             if(existing){
@@ -6266,7 +6186,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         function mcoHomeBanner(cat,config){
             const link=document.createElement('a');
             link.className='mco-chome-banner';link.dataset.cat=cat.key;
-            link.href=mcoHomeCategoryUrl(cat.key);
+            link.href=mcoHomeCategoryUrl(cat.key,cat.campaignId||'');
             link.setAttribute('aria-label','Abrir somente '+config.title);
             const imgUrl=mcoHomePublicImage(config.image);
             if(imgUrl){
@@ -6308,38 +6228,53 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             price.textContent=value>0?'A partir de '+mcoWholeMoney(value):'Ver opções';
             info.append(title,platforms,price);card.append(cover,info);return card;
         }
+        function mcoHomeRenderPsnCampaignSections(target,cat,listings){
+            const campaigns=mcoPsnCampaigns.filter(c=>listings.some(g=>g.campaignId===c.id));
+            campaigns.forEach(c=>{
+                const own=listings.filter(g=>g.campaignId===c.id);if(!own.length)return;
+                const campaignCat={...cat,key:'promocao',campaignId:c.id};
+                const config={title:c.name,description:'Ofertas da PlayStation Store · válidas até '+new Date(c.end).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),image:c.banner,imageMobile:''};
+                const section=document.createElement('section');section.className='mco-chome-section';section.dataset.category='promocao';section.dataset.campaign=c.id;
+                section.append(mcoHomeBanner(campaignCat,config));
+                const grid=document.createElement('div');grid.className='mco-chome-games';
+                mcoHomeTake4('promocao-'+c.id,own).forEach(game=>grid.append(mcoHomeGameCard(game)));
+                section.append(grid);
+                const all=document.createElement('a');all.className='mco-chome-more';all.href=mcoHomeCategoryUrl('promocao',c.id);all.textContent='Ver todos ('+own.length+') →';section.append(all);target.append(section);
+            });
+            const grouped=new Set(campaigns.map(c=>c.id));
+            const ungrouped=listings.filter(g=>!g.campaignId||!grouped.has(g.campaignId));
+            if(ungrouped.length){
+                const fallback={...cat,key:'promocao'};const config=mcoHomeConfig(cat);
+                const section=document.createElement('section');section.className='mco-chome-section';section.dataset.category=cat.key;
+                section.append(mcoHomeBanner(fallback,config));
+                const grid=document.createElement('div');grid.className='mco-chome-games';
+                mcoHomeTake4('promocao-avulsas',ungrouped).forEach(game=>grid.append(mcoHomeGameCard(game)));
+                section.append(grid);const all=document.createElement('a');all.className='mco-chome-more';all.href=mcoHomeCategoryUrl(cat.key);all.textContent='Ver todas as promoções ('+ungrouped.length+') →';section.append(all);target.append(section);
+            }
+        }
+        function mcoHomeRenderCampaignLanding(){
+            const box=document.getElementById('mcoCategoryCampaignBanners');if(!box)return;box.replaceChildren();
+            const active=mcoPsnCampaigns.filter(c=>games.some(g=>g.campaignId===c.id));
+            if(!active.length){box.hidden=true;return;}box.hidden=false;
+            active.forEach(c=>{
+                const a=document.createElement('a');a.className='mco-clanding-campaign';a.href=mcoHomeCategoryUrl('promocao',c.id);
+                const img=document.createElement('img');img.src=c.banner;img.alt='Banner '+c.name;img.loading='lazy';
+                const title=document.createElement('strong');title.textContent=c.name;
+                const expiry=document.createElement('small');expiry.textContent='Válida até '+new Date(c.end).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+                a.append(img,title,expiry);box.append(a);
+            });
+        }
+
         function mcoHomeRender(){
             const target=document.getElementById('mcoCategoryHomeSections');if(!target)return;
             target.replaceChildren();
             for(const cat of MCO_HOME_CATEGORIES){
                 const listings=getPlatformFilteredGames(games).filter(g=>isCategory(g,cat.category));
                 if(!listings.length)continue;
+                if(cat.key==='promocao'&&mcoPsnCampaigns.length){mcoHomeRenderPsnCampaignSections(target,cat,listings);continue;}
                 const config=mcoHomeConfig(cat);
                 const section=document.createElement('section');section.className='mco-chome-section';section.dataset.category=cat.key;
                 section.append(mcoHomeBanner(cat,config));
-                if(cat.key==='promocao'&&mcoPsnPromoGroupsLoaded&&mcoPsnPromoActiveGroups().length){
-                    const activeGroups=mcoPsnPromoActiveGroups();const grouped=new Set();
-                    activeGroups.forEach(group=>{
-                        const groupGames=listings.filter(game=>game.promoCampaignId===group.id);
-                        if(!groupGames.length)return;
-                        groupGames.forEach(game=>grouped.add(game.id));
-                        const block=document.createElement('div');block.className='mco-chome-promo-group';
-                        const heading=document.createElement('h3');heading.className='mco-chome-promo-group-title';heading.textContent=group.name;
-                        const grid=document.createElement('div');grid.className='mco-chome-games';
-                        mcoHomeTake4(cat.key+'-'+group.id,groupGames).forEach(game=>grid.append(mcoHomeGameCard(game)));
-                        block.append(heading,grid);section.append(block);
-                    });
-                    const unassigned=listings.filter(game=>!game.promoCampaignId||!activeGroups.some(g=>g.id===game.promoCampaignId));
-                    if(unassigned.length){
-                        const block=document.createElement('div');block.className='mco-chome-promo-group';
-                        const heading=document.createElement('h3');heading.className='mco-chome-promo-group-title';heading.textContent='Outras promoções';
-                        const grid=document.createElement('div');grid.className='mco-chome-games';
-                        mcoHomeTake4(cat.key+'-other',unassigned).forEach(game=>grid.append(mcoHomeGameCard(game)));
-                        block.append(heading,grid);section.append(block);
-                    }
-                    const all=document.createElement('a');all.className='mco-chome-more';all.href=mcoHomeCategoryUrl(cat.key);
-                    all.textContent='Ver todas as promoções ('+listings.length+') →';section.append(all);target.append(section);continue;
-                }
                 const grid=document.createElement('div');grid.className='mco-chome-games';
                 mcoHomeTake4(cat.key,listings).forEach(game=>grid.append(mcoHomeGameCard(game)));
                 section.append(grid);
@@ -7438,6 +7373,60 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             })();
             return mcoFlashOffersTask;
         }
+        function mcoSanitizePsnCampaigns(list) {
+            if (!Array.isArray(list)) return [];
+            const now = Date.now();
+            return list.map(c => {
+                const id=String(c?.id||'').trim().toUpperCase(),name=String(c?.name||'').trim().slice(0,85);
+                const banner=String(c?.banner||'').trim(),start=Date.parse(String(c?.start||'')),end=Date.parse(String(c?.end||''));
+                let safeBanner='';try{const u=new URL(banner);if(u.protocol==='https:'&&!u.username&&!u.password&&u.hostname==='drive.google.com')safeBanner=banner;}catch(_){}
+                return {id,name,banner:safeBanner,start,end};
+            }).filter(c=>/^PSN-[A-F0-9]{12}$/.test(c.id)&&c.name&&c.banner&&Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.end>now);
+        }
+        function mcoRenderPsnCampaignMobileBanners() {
+            const box=document.getElementById('mcoPsnCampaignMobileBanners');if(!box)return;
+            const active=mcoPsnCampaigns.filter(c=>sourceGames.some(g=>g.sheetName==='PROMOCAO'&&g.campaignId===c.id));
+            box.replaceChildren();
+            if(!active.length){box.hidden=true;return;}
+            active.forEach(c=>{
+                const a=document.createElement('a');a.className='mco-psn-mobile-banner';a.href=mcoHomeCategoryUrl('promocao',c.id);
+                const img=document.createElement('img');img.src=c.banner;img.alt='Banner '+c.name;img.loading='lazy';
+                const title=document.createElement('strong');title.textContent=c.name;
+                const end=document.createElement('small');end.textContent='Até '+new Date(c.end).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+                a.append(img,title,end);box.append(a);
+            });
+            box.hidden=false;
+            const legacy=document.getElementById('mcoPromoCampaignBanner');if(legacy)legacy.hidden=true;
+            const heading=document.getElementById('mcoPromoCampaignName');if(heading)heading.textContent='Promoções';
+        }
+
+        async function mcoLoadPsnCampaigns() {
+            if (typeof MCO_PAGAMENTO_URL === 'undefined' || !mcoCardOnline()) return false;
+            try {
+                const ctrl=typeof AbortController==='function'?new AbortController():null;
+                const timer=setTimeout(()=>ctrl&&ctrl.abort(),7000);
+                try {
+                    const response=await fetch(`${MCO_PAGAMENTO_URL}?acao=promocoespsn`,{method:'GET',credentials:'omit',...(ctrl?{signal:ctrl.signal}:{})});
+                    const result=await response.json();
+                    if(!result||result.ok!==true||!Array.isArray(result.campaigns))throw new Error('Resposta de campanhas inválida.');
+                    const next=mcoSanitizePsnCampaigns(result.campaigns);
+                    const changed=JSON.stringify(next)!==JSON.stringify(mcoPsnCampaigns);
+                    mcoPsnCampaigns=next;mcoPsnCampaignsReady=true;
+                    if(Array.isArray(sourceGames)&&sourceGames.length){
+                        const map=new Map(next.map(c=>[c.id,c]));
+                        sourceGames.forEach(g=>{if(g.sheetName==='PROMOCAO'&&g.campaignId)g.psnCampaign=map.get(g.campaignId)||null;});
+                        removeExpiredTimedGames();populateCategories();mcoRenderPsnCampaignMobileBanners();
+                    }
+                    return changed;
+                } finally {clearTimeout(timer);}
+            } catch(error) {
+                console.warn('Campanhas PSN indisponíveis; anúncios vinculados ficam ocultos por segurança.',error);
+                mcoPsnCampaignsReady=false;
+                if(Array.isArray(sourceGames)&&sourceGames.length){sourceGames.forEach(g=>{if(g.sheetName==='PROMOCAO'&&g.campaignId)g.psnCampaign=null;});removeExpiredTimedGames();mcoRenderPsnCampaignMobileBanners();}
+                return false;
+            }
+        }
+
         function mcoBuildFlashGame(src, offer) {
             const game = { ...src };
             game.id = 'OFERTA-RELAMPAGO::' + String(src.recordKey || src.id || '');
@@ -7501,11 +7490,14 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
 
         function mcoApplyStoreVisibilityRulesBase(list, now = Date.now()) {
-            mcoPsnPromoApplyMetadata(list);
             const activeGames = (Array.isArray(list) ? list : [])
                 .filter(game => hasValidStorePrice(game))
-                .filter(game => !(isCategory(game, 'Promoção') && ['PAUSADA','EXCLUIDA'].includes(game.promoCampaignStatus)))
-                .filter(game => !shouldHideExpiredTimedGame(game, now));
+                .filter(game => !shouldHideExpiredTimedGame(game, now))
+                .filter(game => {
+                    if(!isCategory(game,'Promoção')||!game.campaignId)return true;
+                    if(!mcoPsnCampaignsReady||!game.psnCampaign)return false;
+                    return now>=game.psnCampaign.start&&now<game.psnCampaign.end;
+                });
 
             const parents = activeGames.map((_, index) => index);
             const find = index => {
@@ -7577,7 +7569,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             // Uma oferta e seu anúncio de origem podem usar o MESMO ID.
             // Comparar somente game.id impediria o redesenho quando a promoção
             // vence e a categoria de origem volta a ser exibida.
-            const signature = game => [game.id, categoryKey(game.category), String(game.promoCampaignId||''), String(game.promoCampaignName||''),
+            const signature = game => [game.id, categoryKey(game.category),
                 String(game.targetDate || ''), Number(game.ps5Primary || 0),
                 Number(game.ps4Primary || 0)].join('|');
             const previous = games.map(signature).join('||');
@@ -7784,11 +7776,12 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
         function applySharedCategoryFromUrl() {
             const value=new URLSearchParams(window.location.search).get('categoria');
-            if (!value) { mcoCategoryRoute=''; return; }
+            if (!value) { mcoCategoryRoute=''; mcoCampaignRouteId=''; return; }
             const requested=categoryKey(value);
             const found=games.find(game=>categoryKey(game.category)===requested);
-            if (!found) { mcoCategoryRoute=''; return; }
+            if (!found) { mcoCategoryRoute=''; mcoCampaignRouteId=''; return; }
             mcoCategoryRoute=requested;
+            if(requested!=='promocao')mcoCampaignRouteId='';
             const select=document.getElementById('categorySelect');
             if(select)select.value='ALL';
             renderGames();
@@ -8009,7 +8002,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 offerPs4SecondaryPrice: col(27, 'Oferta PS4 Secundária - Preço', 'Oferta PS4 Secundaria - Preco'),
                 offerPs4SecondaryQty: col(28, 'Oferta PS4 Secundária - Qtd', 'Oferta PS4 Secundaria - Qtd'),
                 offerPs4SecondaryBase: col(29, 'Oferta PS4 Secundária - Estoque Base', 'Oferta PS4 Secundaria - Estoque Base'),
-                offerUntil: col(30, 'Oferta Especial - Válida Até', 'Oferta Especial - Valida Ate')
+                offerUntil: col(30, 'Oferta Especial - Válida Até', 'Oferta Especial - Valida Ate'),
+                campaignId: col(33, 'CAMPANHA_PSN_ID', 'Campanha PSN ID')
             };
 
             const money = value => {
@@ -8241,6 +8235,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
                     mainPrice,
                     targetDate: text(row[C.endDate]),
+                    campaignId: sheetName.toUpperCase()==='PROMOCAO'?text(row[C.campaignId]).trim().toUpperCase():'',
+                    psnCampaign: null,
                     img: imgUrl
                 });
 
@@ -8476,14 +8472,21 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             try {
                 // Oferta relâmpago: consulta em paralelo com as abas, sem travar a loja se o servidor demorar.
                 const flashTask = mcoLoadFlashOffers();
+                const psnCampaignTask = mcoLoadPsnCampaigns();
                 // Lê as quatro abas em paralelo.
                 const results = await Promise.all(SHEET_TABS.map(parseSheetWithPapa));
                 let flashLate = false;
                 await Promise.race([flashTask, new Promise(r => setTimeout(() => { flashLate = true; r(); }, 2500))]);
+                let psnCampaignLate=false;
+                await Promise.race([psnCampaignTask,new Promise(r=>setTimeout(()=>{psnCampaignLate=true;r();},2500))]);
+                if(psnCampaignLate)psnCampaignTask.then(()=>{if(Array.isArray(games)&&games.length){const map=new Map(mcoPsnCampaigns.map(c=>[c.id,c]));sourceGames.forEach(g=>{if(g.sheetName==='PROMOCAO'&&g.campaignId)g.psnCampaign=map.get(g.campaignId)||null;});removeExpiredTimedGames();populateCategories();}});
+                if(!window.mcoPsnCampaignTimer)window.mcoPsnCampaignTimer=setInterval(()=>mcoLoadPsnCampaigns(),30000);
                 if (flashLate) flashTask.then(changed => { if (changed && Array.isArray(games) && games.length) removeExpiredTimedGames(); });
                 if (!window.mcoFlashTimer) window.mcoFlashTimer = setInterval(() => { mcoLoadFlashOffers().then(changed => { if (changed) removeExpiredTimedGames(); }); }, 120000);
 
                 sourceGames = results.flat();
+                const psnCampaignMap=new Map(mcoPsnCampaigns.map(c=>[c.id,c]));
+                sourceGames.forEach(game=>{if(game.sheetName==='PROMOCAO'&&game.campaignId)game.psnCampaign=psnCampaignMap.get(game.campaignId)||null;});
 
                 // Elimina registros repetidos apenas DENTRO da mesma aba.
                 // PREVENDA::3 e CATALOGO::3 NÃO são registros iguais.
@@ -8507,6 +8510,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 games = applyStoreVisibilityRules(
                     sourceGames
                 );
+                mcoRenderPsnCampaignMobileBanners();
                 mcoHomeRandomCards={};
 
                 if (games.length === 0) {
@@ -8530,6 +8534,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 populateCategories();
                 const initialCategoryParam=new URLSearchParams(window.location.search).get('categoria');
                 mcoCategoryRoute=initialCategoryParam&&games.some(g=>categoryKey(g.category)===categoryKey(initialCategoryParam))?categoryKey(initialCategoryParam):'';
+                try{mcoCampaignRouteId=mcoCategoryRoute==='promocao'?(new URLSearchParams(location.search).get('campanha')||''):'';}catch(_){mcoCampaignRouteId='';}
                 syncSortUi();
                 renderLaunchCarousel();
                 renderPreorderCarousel();
@@ -11100,7 +11105,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             if (isCategory(game, 'Pré Venda')) {
                 cardCategory = { label: 'PRÉ-VENDA', className: 'preorder' };
             } else if (isCategory(game, 'Promoção')) {
-                cardCategory = { label: game.promoCampaignName || 'PROMOÇÃO', className: 'promo' };
+                cardCategory = { label: game.psnCampaign?.name || 'PROMOÇÃO', className: 'promo' };
             } else if (isCategory(game, 'Lançamento em Oferta')) {
                 cardCategory = { label: 'LANÇAMENTOS', className: 'launch' };
             } else if (isCategory(game, 'Catálogo')) {
@@ -12019,6 +12024,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
         function goToStoreHome(event) {
             mcoCategoryRoute='';
+            mcoCampaignRouteId='';
             mcoHomeFeedMode=false;
             if (event) {
                 event.preventDefault();
@@ -12102,42 +12108,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             });
         }
 
-        
-        function mcoPsnPromoGroupSection(container,title,list,platformVal){
-            if(!list.length)return;
-            const section=document.createElement('section');section.className='mco-psn-promo-group';
-            const head=document.createElement('div');head.className='mco-psn-promo-group-head';
-            const h=document.createElement('h4');h.textContent=title;
-            const count=document.createElement('span');count.textContent=list.length+' jogo(s)';
-            head.append(h,count);section.append(head);
-            const grid=document.createElement('div');grid.className='category-grid';
-            list.forEach(game=>grid.appendChild(createCardElement(game)));
-            section.append(grid);container.append(section);
-        }
-        function mcoRenderPsnPromoGroupedResults(filteredGames,platformVal='ALL'){
-            const catalogContainer=document.getElementById('catalogContainer');if(!catalogContainer)return;
-            const header=document.createElement('div');header.className='search-results-title';
-            const title=document.createElement('h3');title.textContent='Promoções da PlayStation Store';
-            const count=document.createElement('span');count.textContent=filteredGames.length+' jogo(s) encontrado(s)';
-            header.append(title,count);
-            const share=document.createElement('button');share.type='button';share.className='category-share-btn';
-            share.title='Compartilhar Promoções';share.setAttribute('aria-label',share.title);
-            share.innerHTML='<span class="share-mini-icon">↗</span><span class="share-mini-label">Compartilhar categoria</span>';
-            share.addEventListener('click',()=>shareCategoryOffer('Promoção'));header.append(share);
-            catalogContainer.innerHTML='';catalogContainer.append(header);
-            const active=mcoPsnPromoActiveGroups();
-            const shown=new Set();
-            active.forEach(group=>{
-                const list=filteredGames.filter(game=>game.promoCampaignId===group.id);
-                list.forEach(game=>shown.add(game.id));
-                mcoPsnPromoGroupSection(catalogContainer,group.name,list,platformVal);
-            });
-            const unassigned=filteredGames.filter(game=>!game.promoCampaignId||!active.some(g=>g.id===game.promoCampaignId));
-            mcoPsnPromoGroupSection(catalogContainer,'Outras promoções',unassigned,platformVal);
-            updateTimers();
-        }
-
-function renderFilteredResults(filteredGames, searchVal, catVal, platformVal = 'ALL') {
+        function renderFilteredResults(filteredGames, searchVal, catVal, platformVal = 'ALL') {
             const catalogContainer = document.getElementById('catalogContainer');
             if (!catalogContainer) return;
 
@@ -12172,12 +12143,6 @@ function renderFilteredResults(filteredGames, searchVal, catVal, platformVal = '
                 const wrap = document.getElementById('mcoProductCardWrap');
                 if (wrap) wrap.appendChild(createCardElement(game));
                 updateTimers();
-                return;
-            }
-
-            if (!searchVal && isCategory({category:catVal}, 'Promoção') &&
-                mcoPsnPromoGroupsLoaded && mcoPsnPromoActiveGroups().length) {
-                mcoRenderPsnPromoGroupedResults(filteredGames, platformVal);
                 return;
             }
 
@@ -14572,7 +14537,8 @@ function renderFilteredResults(filteredGames, searchVal, catVal, platformVal = '
             const searchVal = normalizeCatalogSearch(document.getElementById('searchInput')?.value || '');
             const catVal = document.getElementById('categorySelect')?.value || 'ALL';
             const platformVal = normalizePlatformFilter(selectedPlatformFilter);
-            const platformGames = getPlatformFilteredGames(games);
+            let platformGames = getPlatformFilteredGames(games);
+            if(mcoCampaignRouteId)platformGames=platformGames.filter(g=>g.campaignId===mcoCampaignRouteId);
             const desktopMode = window.matchMedia('(min-width: 801px)').matches;
 
             syncPlatformFilterUi();
@@ -14591,9 +14557,12 @@ function renderFilteredResults(filteredGames, searchVal, catVal, platformVal = '
             if(desktopMode && matchedCategory && !selectedSearchGameId && !searchVal){
                 mcoHomeSetVisibility(false,true);
                 mcoHomeRenderCategoryLanding(matchedCategory,mcoHomeConfig(matchedCategory));
+                if(matchedCategory.key==='promocao')mcoHomeRenderCampaignLanding();
                 if(layout)layout.style.display='none';
                 if(mobileCategory)mobileCategory.style.display='none';
-                const matches=sortGamesForCurrentView(platformGames.filter(g=>isCategory(g,matchedCategory.category)));
+                let categoryMatches=platformGames.filter(g=>isCategory(g,matchedCategory.category));
+                if(matchedCategory.key==='promocao'&&mcoCampaignRouteId)categoryMatches=categoryMatches.filter(g=>g.campaignId===mcoCampaignRouteId);
+                const matches=sortGamesForCurrentView(categoryMatches);
                 renderFilteredResults(matches,'',matchedCategory.category,platformVal);
                 return;
             }
