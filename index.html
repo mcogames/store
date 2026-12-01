@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES SITE 2M.3.34 — correção de carregamento dos banners PSN do Google Drive; campanhas continuam lidas do MCO PAGAMENTOS. -->
+<!-- MCO GAMES SITE 2M.3.35 — barra global compacta: logo, busca/filtros e atalho HOME em todas as rotas; mantém correção de banners PSN. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -15688,25 +15688,33 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
     const header = document.querySelector('header');
     const controls = document.querySelector('.controls');
     const brand = header && header.querySelector('.brand');
-    const search = controls && controls.querySelector('.search-box');
-    const currentSearch = (header && header.querySelector(':scope > .search-box')) || search;
-    if (!header || !controls || !brand || !currentSearch) return;
+    if (!header || !controls || !brand) return;
 
-    if (media.matches) {
-      if (currentSearch.parentElement !== header) {
-        header.insertBefore(currentSearch, header.querySelector('.header-actions'));
-      }
-      header.classList.add('mco-search-in-header');
-      controls.classList.add('mco-search-moved');
-      setupCompactSearchEvents();
-      syncCompactSearchState();
-      return;
+    let homeLink = header.querySelector('.mco-global-home-link');
+    if (!homeLink) {
+      homeLink = document.createElement('button');
+      homeLink.type = 'button';
+      homeLink.className = 'mco-global-home-link';
+      homeLink.setAttribute('aria-label', 'Voltar à página inicial');
+      homeLink.title = 'Voltar à HOME';
+      homeLink.textContent = '⌂ HOME';
+      homeLink.addEventListener('click', event => {
+        if (typeof window.goToStoreHome === 'function') window.goToStoreHome(event);
+      });
     }
 
-    if (currentSearch.parentElement !== controls) controls.insertBefore(currentSearch, controls.firstChild);
-    currentSearch.classList.remove('mco-search-expanded','mco-search-collapsed');
-    header.classList.remove('mco-search-in-header');
+    const actions = header.querySelector('.header-actions');
+    if (controls.parentElement !== header) header.insertBefore(controls, actions || null);
+    if (homeLink.parentElement !== header) header.insertBefore(homeLink, actions || null);
+
+    // Ordem única em todas as rotas: marca, busca/filtros, HOME e ações.
+    header.insertBefore(controls, homeLink);
+    if (actions) header.insertBefore(homeLink, actions);
+    header.classList.add('mco-unified-toolbar');
+
     controls.classList.remove('mco-search-moved');
+    setupCompactSearchEvents();
+    syncCompactSearchState();
   }
 
   document.addEventListener('DOMContentLoaded', placeSearch, { once: true });
@@ -17784,6 +17792,301 @@ document.addEventListener('DOMContentLoaded', () => {
   else loadTheme();
 })();
 </script>
+
+
+<style id="mco-unified-header-toolbar-2m335">
+/* MCO GAMES STORE 2M.3.35 — cabeçalho, filtros e retorno em uma única faixa. */
+.hero-section { display: none !important; }
+
+header.mco-unified-toolbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 9px !important;
+  min-height: 62px !important;
+  height: auto !important;
+  padding: 7px 18px !important;
+  overflow: visible !important;
+  flex-wrap: nowrap !important;
+  z-index: 120 !important;
+}
+header.mco-unified-toolbar .brand {
+  flex: 0 0 112px !important;
+  width: 112px !important;
+  max-width: 112px !important;
+  min-width: 0 !important;
+}
+header.mco-unified-toolbar .brand-asset-logo {
+  display: block !important;
+  width: 100% !important;
+  max-width: 112px !important;
+  max-height: 42px !important;
+  height: auto !important;
+  object-fit: contain !important;
+}
+header.mco-unified-toolbar > .controls {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+header.mco-unified-toolbar .controls .search-box {
+  position: relative !important;
+  display: flex !important;
+  flex: 1 1 205px !important;
+  width: auto !important;
+  min-width: 145px !important;
+  max-width: none !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 !important;
+  border: 1px solid #29475e !important;
+  border-radius: 10px !important;
+  background: #0d151f !important;
+  overflow: visible !important;
+}
+header.mco-unified-toolbar .controls .search-input {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 36px !important;
+  padding: 0 34px 0 35px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  font-size: .78rem !important;
+}
+header.mco-unified-toolbar .controls .search-icon { left: 11px !important; }
+header.mco-unified-toolbar .controls .search-clear-btn { right: 5px !important; }
+header.mco-unified-toolbar .controls > .category-select {
+  flex: 0 1 138px !important;
+  width: 138px !important;
+  min-width: 112px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 9px !important;
+  border-radius: 9px !important;
+  font-size: .68rem !important;
+}
+header.mco-unified-toolbar .controls > .platform-filter-select {
+  flex-basis: 125px !important;
+  width: 125px !important;
+  min-width: 108px !important;
+}
+header.mco-unified-toolbar .controls > .mco-console-default-btn {
+  flex: 0 0 102px !important;
+  width: 102px !important;
+  min-width: 0 !important;
+  min-height: 38px !important;
+  height: 38px !important;
+  padding: 0 6px !important;
+  border-radius: 9px !important;
+  font-size: .62rem !important;
+}
+header.mco-unified-toolbar .controls > .product-sort-select {
+  flex: 0 0 128px !important;
+  width: 128px !important;
+  min-width: 112px !important;
+}
+header.mco-unified-toolbar .mobile-categories-inline { display: none !important; }
+
+header.mco-unified-toolbar .mco-global-home-link {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 68px !important;
+  height: 34px !important;
+  padding: 0 8px !important;
+  border: 1px solid rgba(71, 165, 213, .45) !important;
+  border-radius: 9px !important;
+  background: rgba(19, 54, 78, .55) !important;
+  color: #c8eaff !important;
+  font-size: .68rem !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
+header.mco-unified-toolbar .mco-global-home-link:hover {
+  border-color: #35bfff !important;
+  background: rgba(16, 108, 158, .25) !important;
+  color: #fff !important;
+}
+header.mco-unified-toolbar .header-actions {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  gap: 7px !important;
+  white-space: nowrap !important;
+}
+header.mco-unified-toolbar .community-btn {
+  padding: 6px 9px !important;
+  font-size: .67rem !important;
+}
+header.mco-unified-toolbar .header-tag {
+  padding: 6px 8px !important;
+  font-size: .64rem !important;
+}
+body > .container { padding-top: 12px !important; }
+
+/* Em páginas internas, o retorno fica no cabeçalho global; remove barras antigas. */
+#mcoCategoryLanding > .mco-chome-back,
+#mcoHomeFeedBack { display: none !important; }
+#mcoCategoryLanding { margin-top: 0 !important; padding-top: 5px !important; }
+
+/* Tablets: mantém os mesmos elementos, mas usa duas faixas quando não há largura suficiente. */
+@media (min-width: 801px) and (max-width: 1120px) {
+  header.mco-unified-toolbar {
+    flex-wrap: wrap !important;
+    row-gap: 5px !important;
+    padding: 7px 14px !important;
+  }
+  header.mco-unified-toolbar .brand { flex-basis: 100px !important; width: 100px !important; }
+  header.mco-unified-toolbar > .controls {
+    order: 5 !important;
+    flex: 1 1 100% !important;
+    height: 38px !important;
+  }
+  header.mco-unified-toolbar .header-actions { margin-left: auto !important; }
+  header.mco-unified-toolbar .controls .search-box { flex: 1 1 220px !important; }
+}
+
+/* Celular: logo, busca compacta e atalho HOME na mesma linha.
+   Os filtros continuam disponíveis no painel mobile de categorias. */
+@media (max-width: 800px) {
+  header.mco-unified-toolbar {
+    flex: 0 0 54px !important;
+    width: 100% !important;
+    height: 54px !important;
+    min-height: 54px !important;
+    padding: 5px 9px !important;
+    gap: 7px !important;
+    flex-wrap: nowrap !important;
+    justify-content: space-between !important;
+  }
+  header.mco-unified-toolbar .brand {
+    flex: 0 1 118px !important;
+    width: 118px !important;
+    max-width: 118px !important;
+    min-width: 0 !important;
+  }
+  header.mco-unified-toolbar .brand-asset-logo {
+    max-width: 118px !important;
+    max-height: 36px !important;
+  }
+  header.mco-unified-toolbar > .controls {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  header.mco-unified-toolbar .controls > :not(.search-box) { display: none !important; }
+  header.mco-unified-toolbar .controls .search-box {
+    display: flex !important;
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    border-radius: 999px !important;
+    border-color: #286083 !important;
+    background: #101a26 !important;
+    overflow: hidden !important;
+    transition: width .2s ease, max-width .2s ease, flex-basis .2s ease !important;
+  }
+  header.mco-unified-toolbar .controls .search-box.mco-search-collapsed .search-input {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  header.mco-unified-toolbar .controls .search-box.mco-search-collapsed .search-icon {
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+  }
+  header.mco-unified-toolbar .controls .search-box.mco-search-expanded {
+    flex: 0 1 min(57vw, 260px) !important;
+    width: min(57vw, 260px) !important;
+    min-width: min(52vw, 210px) !important;
+    max-width: min(57vw, 260px) !important;
+    border-radius: 22px !important;
+    overflow: visible !important;
+  }
+  header.mco-unified-toolbar .controls .search-box.mco-search-expanded .search-input {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 38px !important;
+    padding: 0 34px !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    font-size: .82rem !important;
+  }
+  header.mco-unified-toolbar .controls .search-box.mco-search-expanded .search-icon {
+    left: 11px !important;
+    transform: translateY(-50%) !important;
+  }
+  header.mco-unified-toolbar .controls .search-box .mco-search-suggestions {
+    min-width: min(84vw, 340px) !important;
+    right: 0 !important;
+    left: auto !important;
+  }
+  header.mco-unified-toolbar .mco-global-home-link {
+    flex: 0 0 42px !important;
+    min-width: 42px !important;
+    width: 42px !important;
+    height: 38px !important;
+    padding: 0 4px !important;
+    font-size: .61rem !important;
+    border-radius: 9px !important;
+  }
+  header.mco-unified-toolbar .header-actions { display: none !important; }
+  header.mco-unified-toolbar .header-tag { display: none !important; }
+  .hero-section { display: none !important; }
+  body > .container {
+    height: calc(100dvh - 54px) !important;
+    max-height: calc(100dvh - 54px) !important;
+    padding: 5px 8px 4px !important;
+  }
+  #mainContent.mco-special-route {
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+  }
+  #mcoCategoryLanding { padding-top: 2px !important; margin-bottom: 8px !important; }
+}
+@media (max-width: 390px) {
+  header.mco-unified-toolbar .brand {
+    flex-basis: 100px !important;
+    width: 100px !important;
+    max-width: 100px !important;
+  }
+  header.mco-unified-toolbar .brand-asset-logo { max-width: 100px !important; }
+  header.mco-unified-toolbar { gap: 5px !important; padding-left: 7px !important; padding-right: 7px !important; }
+  header.mco-unified-toolbar .mco-global-home-link { flex-basis: 38px !important; min-width: 38px !important; width: 38px !important; }
+}
+</style>
 
 </body>
 </html>
