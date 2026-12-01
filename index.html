@@ -7491,6 +7491,10 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
         function mcoApplyStoreVisibilityRulesBase(list, now = Date.now()) {
             const activeGames = (Array.isArray(list) ? list : [])
+                // A campanha é um overlay temporário: ocultar somente o anúncio PROMOCAO
+                // devolve a categoria de origem à vitrine; OCULTO_TOTAL esconde todas as cópias.
+                .filter(game => game.storeVisibilityMode !== 'OCULTO_TOTAL')
+                .filter(game => !(isCategory(game, 'Promoção') && game.storeVisibilityMode === 'RETORNAR_ORIGEM'))
                 .filter(game => hasValidStorePrice(game))
                 .filter(game => !shouldHideExpiredTimedGame(game, now))
                 .filter(game => {
@@ -8003,7 +8007,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 offerPs4SecondaryQty: col(28, 'Oferta PS4 Secundária - Qtd', 'Oferta PS4 Secundaria - Qtd'),
                 offerPs4SecondaryBase: col(29, 'Oferta PS4 Secundária - Estoque Base', 'Oferta PS4 Secundaria - Estoque Base'),
                 offerUntil: col(30, 'Oferta Especial - Válida Até', 'Oferta Especial - Valida Ate'),
-                campaignId: col(33, 'CAMPANHA_PSN_ID', 'Campanha PSN ID')
+                campaignId: col(33, 'CAMPANHA_PSN_ID', 'Campanha PSN ID'),
+                storeVisibilityMode: col(35, 'SITUACAO_VITRINE_PSN', 'Situacao Vitrine PSN')
             };
 
             const money = value => {
@@ -8236,6 +8241,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     mainPrice,
                     targetDate: text(row[C.endDate]),
                     campaignId: sheetName.toUpperCase()==='PROMOCAO'?text(row[C.campaignId]).trim().toUpperCase():'',
+                    storeVisibilityMode: text(row[C.storeVisibilityMode]).trim().toUpperCase(),
                     psnCampaign: null,
                     img: imgUrl
                 });
