@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES SITE 2M.3.36 — cabeçalho compacto unificado de todas as categorias, banner lateral e cards antecipados. -->
+<!-- MCO GAMES SITE 2M.3.37 — hero full-width estilo HOME nas páginas de categoria, com texto sobreposto. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -5771,22 +5771,24 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 <div class="mco-chome-head"><div><h2>Escolha sua próxima aventura</h2><p>Confira os destaques de cada categoria. Os jogos mudam a cada atualização.</p></div><button type="button" class="mco-chome-feed-button" onclick="mcoOpenFeedMode()">Explorar em tela cheia →</button></div>
                 <div id="mcoCategoryHomeSections"></div>
             </section>
-            <section id="mcoCategoryLanding" class="mco-category-landing" aria-label="Página exclusiva da categoria" hidden>
+            <section id="mcoCategoryLanding" class="mco-category-landing mco-category-hero" aria-label="Página exclusiva da categoria" hidden>
                 <nav class="mco-clanding-breadcrumb" aria-label="Navegação estrutural">
                     <button type="button" onclick="goToStoreHome(event)" aria-label="Voltar à HOME">⌂ HOME</button>
                     <span aria-hidden="true">/</span>
                     <span id="mcoCategoryBreadcrumbLabel">CATEGORIA</span>
                 </nav>
                 <div class="mco-category-landing-main">
+                    <div id="mcoCategoryCampaignBanners" class="mco-category-landing-art" aria-label="Banner da categoria"></div>
                     <div class="mco-category-landing-copy">
+                        <span class="mco-category-hero-kicker">EXPLORAR CATEGORIA</span>
                         <div class="mco-category-landing-heading">
                             <span id="mcoCategoryLandingIcon" class="mco-category-landing-icon" aria-hidden="true">🎮</span>
                             <h1 id="mcoCategoryLandingTitle" class="mco-clanding-title"></h1>
                         </div>
                         <p id="mcoCategoryLandingDescription" class="mco-clanding-desc"></p>
                         <div id="mcoCategoryLandingMeta" class="mco-category-landing-meta"></div>
+                        <button type="button" class="mco-category-view-games" onclick="mcoScrollToCategoryGames()">Ver todos os jogos →</button>
                     </div>
-                    <div id="mcoCategoryCampaignBanners" class="mco-category-landing-art" aria-label="Banner da categoria"></div>
                 </div>
             </section>
             <button type="button" id="mcoHomeFeedBack" class="mco-chome-feed-back" onclick="goToStoreHome(event)" hidden>← Voltar à HOME</button>
@@ -6298,6 +6300,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             if(!box)return [];
             box.replaceChildren();
             const active=mcoPsnCampaigns.filter(c=>games.some(g=>g.campaignId===c.id));
+            // Na página de categoria, campanhas selecionadas exibem apenas sua própria arte.
+            // Na categoria geral, preservamos todas as campanhas em uma faixa horizontal full-width.
             const visible=selectedCampaignId
                 ? active.filter(c=>c.id===selectedCampaignId)
                 : active;
@@ -6364,6 +6368,12 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             const root=document.getElementById('mainContent');
             if(root)root.classList.toggle('mco-special-route',!!(home||landing));
         }
+        function mcoScrollToCategoryGames(){
+            const target=document.getElementById('catalogContainer')
+                ||document.getElementById('instagramLayout');
+            if(!target)return;
+            target.scrollIntoView({behavior:'smooth',block:'start'});
+        }
         function mcoHomeCategoryIcon(cat){
             const icons={
                 'oferta-relampago':'⚡',
@@ -6386,11 +6396,6 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             const icon=document.getElementById('mcoCategoryLandingIcon');
             const metaBox=document.getElementById('mcoCategoryLandingMeta');
             const art=document.getElementById('mcoCategoryCampaignBanners');
-            const name=String(config?.title||cat?.title||'Jogos').trim();
-            if(title)title.textContent=name;
-            if(desc)desc.textContent=config?.description||'Confira os jogos disponíveis nesta categoria.';
-            if(breadcrumb)breadcrumb.textContent=name.toLocaleUpperCase('pt-BR');
-            if(icon)icon.textContent=mcoHomeCategoryIcon(cat);
             const activeCampaigns=cat.key==='promocao'
                 ? mcoPsnCampaigns.filter(c=>games.some(g=>g.campaignId===c.id))
                 : [];
@@ -6399,6 +6404,16 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 : activeCampaigns;
             if(!meta.campaign&&visibleCampaigns.length===1)meta.campaign=visibleCampaigns[0];
             meta.campaignCount=visibleCampaigns.length;
+            const campaignName=String(meta.campaign?.name||'').trim();
+            const name=String(campaignName||config?.title||cat?.title||'Jogos').trim();
+            const campaignEndText=mcoHomeFormatCampaignEnd(meta.campaign?.end||meta.end);
+            const description=meta.campaign
+                ? 'Ofertas da PlayStation Store · válidas até '+(campaignEndText||'o encerramento da campanha')
+                : (config?.description||'Confira os jogos disponíveis nesta categoria.');
+            if(title)title.textContent=name;
+            if(desc)desc.textContent=description;
+            if(breadcrumb)breadcrumb.textContent=name.toLocaleUpperCase('pt-BR');
+            if(icon)icon.textContent=mcoHomeCategoryIcon(cat);
             if(metaBox){
                 metaBox.replaceChildren();
                 const addPill=(label,iconText='')=>{
@@ -18426,6 +18441,316 @@ body > .container { padding-top: 12px !important; }
 }
 @media(prefers-reduced-motion:reduce){
   .mco-category-share-compact,.mco-clanding-campaign-caption{transition:none}
+}
+</style>
+
+
+<style id="mco-category-fullwidth-hero-2m337">
+/* MCO GAMES 2M.3.37 — hero de categoria no mesmo padrão visual da HOME. */
+#mcoCategoryLanding.mco-category-hero {
+  display: grid !important;
+  gap: 0 !important;
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  min-width: 0 !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-clanding-breadcrumb {
+  display: none !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-landing-main {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 174px !important;
+  height: clamp(150px, 14vw, 188px) !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  border: 1px solid rgba(91, 163, 205, .58) !important;
+  border-radius: 17px !important;
+  background: linear-gradient(110deg, #11152b, #173d68 72%, #101a34) !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,.24) !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-landing-art {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  pointer-events: none !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-landing-art::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 2 !important;
+  pointer-events: none !important;
+  background:
+    linear-gradient(90deg,
+      rgba(8, 9, 28, .97) 0%,
+      rgba(8, 9, 28, .90) 34%,
+      rgba(8, 9, 28, .58) 57%,
+      rgba(8, 9, 28, .08) 100%) !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-landing-art picture,
+#mcoCategoryLanding.mco-category-hero .mco-category-landing-art picture img,
+#mcoCategoryLanding.mco-category-hero .mco-clanding-campaign-art,
+#mcoCategoryLanding.mco-category-hero .mco-clanding-campaign-art > img {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-landing-art.is-multi {
+  display: flex !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scroll-snap-type: x mandatory !important;
+  scrollbar-width: none !important;
+  pointer-events: auto !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-landing-art.is-multi::-webkit-scrollbar {
+  display: none !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-landing-art.is-multi .mco-clanding-campaign-art {
+  position: relative !important;
+  inset: auto !important;
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  height: 100% !important;
+  scroll-snap-align: start !important;
+  pointer-events: none !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-landing-copy {
+  position: relative !important;
+  z-index: 3 !important;
+  display: flex !important;
+  flex: 1 1 auto !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  width: min(66%, 760px) !important;
+  max-width: 760px !important;
+  min-width: 0 !important;
+  min-height: 100% !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 18px 28px !important;
+  pointer-events: none !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-hero-kicker {
+  display: block !important;
+  margin: 0 0 1px !important;
+  color: #86e4ef !important;
+  font-size: 9px !important;
+  font-weight: 950 !important;
+  letter-spacing: .16em !important;
+  line-height: 1.1 !important;
+  text-transform: uppercase !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-landing-heading {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-landing-icon {
+  display: none !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-clanding-title {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #fff !important;
+  font-size: clamp(22px, 2.4vw, 34px) !important;
+  font-weight: 950 !important;
+  letter-spacing: -.045em !important;
+  line-height: 1.05 !important;
+  text-shadow: 0 2px 12px rgba(0,0,0,.42) !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-clanding-desc {
+  display: block !important;
+  max-width: 650px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #e1efff !important;
+  font-size: clamp(10px, .92vw, 13px) !important;
+  font-weight: 550 !important;
+  line-height: 1.35 !important;
+  text-shadow: 0 2px 9px rgba(0,0,0,.55) !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-landing-meta {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  margin: 3px 0 0 !important;
+  pointer-events: auto !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-meta-pill,
+#mcoCategoryLanding.mco-category-hero .mco-category-share-compact {
+  min-height: 22px !important;
+  padding: 3px 8px !important;
+  border-color: rgba(167, 211, 241, .42) !important;
+  background: rgba(5, 17, 34, .72) !important;
+  color: #eaf7ff !important;
+  font-size: 9px !important;
+  font-weight: 850 !important;
+  backdrop-filter: blur(5px) !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-share-compact {
+  border-color: rgba(79, 215, 174, .65) !important;
+  background: rgba(8, 65, 55, .72) !important;
+  color: #c7ffe9 !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-view-games {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: max-content !important;
+  min-height: 29px !important;
+  margin: 2px 0 0 !important;
+  padding: 6px 12px !important;
+  border: 1px solid rgba(255, 177, 220, .85) !important;
+  border-radius: 9px !important;
+  background: linear-gradient(105deg, rgba(151, 55, 111, .92), rgba(18, 92, 117, .94)) !important;
+  color: #fff !important;
+  font-size: 10px !important;
+  font-weight: 950 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 13px rgba(0,0,0,.22) !important;
+  pointer-events: auto !important;
+  transition: transform .18s, filter .18s !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-view-games:hover {
+  transform: translateY(-1px) !important;
+  filter: brightness(1.12) !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-art-fallback {
+  z-index: 0 !important;
+  padding: 18px 28px !important;
+  background:
+    radial-gradient(circle at 83% 20%, rgba(65, 190, 255, .28), transparent 34%),
+    linear-gradient(110deg, #10112d 0%, #132c56 55%, #174d69 100%) !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-art-fallback > span {
+  display: none !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-art-fallback strong {
+  color: rgba(255,255,255,.12) !important;
+  font-size: clamp(28px, 5vw, 64px) !important;
+  font-weight: 950 !important;
+  letter-spacing: -.04em !important;
+  text-transform: uppercase !important;
+}
+#mcoCategoryLanding.mco-category-hero .mco-category-art-fallback small {
+  display: none !important;
+}
+#mcoCategoryLanding + #instagramLayout,
+#mcoCategoryLanding + .ig-layout {
+  margin-top: 0 !important;
+}
+#catalogContainer:has(.category-grid) {
+  margin-top: 0 !important;
+}
+#catalogContainer .search-results-title {
+  margin-top: 0 !important;
+}
+
+/* Tablet: reduz a altura e mantém texto sobre a arte. */
+@media (min-width: 801px) and (max-width: 1050px) {
+  #mcoCategoryLanding.mco-category-hero .mco-category-landing-main {
+    min-height: 154px !important;
+    height: 154px !important;
+  }
+  #mcoCategoryLanding.mco-category-hero .mco-category-landing-copy {
+    width: 72% !important;
+    padding: 15px 20px !important;
+  }
+}
+
+/* Mobile: banner horizontal compacto, com texto e dados sobrepostos. */
+@media (max-width: 800px) {
+  #mcoCategoryLanding.mco-category-hero {
+    margin-bottom: 8px !important;
+  }
+  #mcoCategoryLanding.mco-category-hero .mco-category-landing-main {
+    min-height: 148px !important;
+    height: auto !important;
+    max-height: none !important;
+    border-radius: 12px !important;
+  }
+  #mcoCategoryLanding.mco-category-hero .mco-category-landing-art {
+    border-radius: 11px !important;
+  }
+  #mcoCategoryLanding.mco-category-hero .mco-category-landing-art::after {
+    background: linear-gradient(90deg,
+      rgba(8, 9, 28, .96) 0%,
+      rgba(8, 9, 28, .83) 57%,
+      rgba(8, 9, 28, .30) 100%) !important;
+  }
+  #mcoCategoryLanding.mco-category-hero .mco-category-landing-copy {
+    width: 88% !important;
+    max-width: none !important;
+    min-height: 148px !important;
+    padding: 14px 15px !important;
+    gap: 5px !important;
+  }
+  #mcoCategoryLanding.mco-category-hero .mco-category-hero-kicker {
+    font-size: 8px !important;
+    letter-spacing: .13em !important;
+  }
+  #mcoCategoryLanding.mco-category-hero .mco-clanding-title {
+    font-size: clamp(19px, 5.6vw, 25px) !important;
+  }
+  #mcoCategoryLanding.mco-category-hero .mco-clanding-desc {
+    max-width: 100% !important;
+    font-size: 10px !important;
+  }
+  #mcoCategoryLanding.mco-category-hero .mco-category-landing-meta {
+    gap: 4px !important;
+    margin-top: 2px !important;
+  }
+  #mcoCategoryLanding.mco-category-hero .mco-category-meta-pill,
+  #mcoCategoryLanding.mco-category-hero .mco-category-share-compact {
+    min-height: 20px !important;
+    padding: 3px 6px !important;
+    font-size: 8px !important;
+  }
+  #mcoCategoryLanding.mco-category-hero .mco-category-view-games {
+    min-height: 26px !important;
+    padding: 5px 9px !important;
+    font-size: 9px !important;
+  }
+}
+@media (max-width: 390px) {
+  #mcoCategoryLanding.mco-category-hero .mco-category-landing-copy {
+    width: 94% !important;
+    padding: 12px !important;
+  }
+  #mcoCategoryLanding.mco-category-hero .mco-category-landing-main {
+    min-height: 154px !important;
+  }
 }
 </style>
 
