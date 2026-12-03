@@ -13,12 +13,13 @@
     <meta name="mco-share-category-version" content="NEXUS-2M.2.42-BANNER-SAFE-TEXT">
     <meta name="mco-retro-ps5-version" content="NEXUS-2M.2.38-PS4-RETRO-LABEL">
     <meta name="mco-share-video-version" content="MCO-2M.2.61-LIMPEZA-ARTEFATOS-15S-FULLHD-60FPS">
-    <meta name="mco-theme-version" content="SITE-2M.3.45-INSTITUTIONAL-HOME-HERO">
+    <meta name="mco-theme-schema-version" content="2">
+    <meta name="mco-theme-version" content="SITE-2M.3.52-CONFIGURABLE-THEME-ENGINE-V2">
     <meta name="mco-mobile-vertical-feed-fix" content="SITE-2M.2.45-MOBILE-FIRST-IG-FEED">
     <meta name="mco-share-poster-version" content="SITE-2M.3.17-BLACK-FRIDAY-SIDE-TAG">
     <meta name="mco-share-message-version" content="SITE-2M.3.18-BLACK-FRIDAY-COPY">
     <meta name="mco-flash-offer-version" content="SITE-2M.3.21-OFERTA-RELAMPAGO-ARTE-NEXUS">
-    <meta name="mco-site-version" content="SITE-2M.3.49">
+    <meta name="mco-site-version" content="SITE-2M.3.52">
     <meta name="mco-promo-hero-version" content="STORE-2M.3.44-SHARED-PROMO-HERO">
     <meta name="mco-category-banners-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
     <meta name="mco-preorder-parallax-version" content="STORE-2M.3.44-TWO-LAYER-MOTION-TUNED">
@@ -18544,33 +18545,129 @@ document.addEventListener('DOMContentLoaded', () => {
 }
 </style>
 
-<script id="mco-theme-engine-runtime-244">
+<style id="mco-theme-configurable-v2">
+/* MCO STORE 2M.3.52 — tokens visuais e grupos de componentes do motor de temas v2. */
+html[data-mco-theme-engine="v2"][data-mco-theme-background="on"] body{background:var(--mco-theme-background)!important;color:var(--mco-theme-text)!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-header="on"] header{background:var(--mco-theme-header)!important;border-bottom-color:var(--mco-theme-border)!important;color:var(--mco-theme-text)!important;box-shadow:0 7px 24px #0004}
+html[data-mco-theme-engine="v2"][data-mco-theme-header="on"] .brand-subtitle{color:var(--mco-theme-gold)!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-navigation="on"] .controls{background:var(--mco-theme-surface)!important;border-color:var(--mco-theme-border)!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-navigation="on"] .search-input,html[data-mco-theme-engine="v2"][data-mco-theme-navigation="on"] .category-select{background:var(--mco-theme-header)!important;border-color:var(--mco-theme-border)!important;color:var(--mco-theme-text)!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-navigation="on"] .search-input:focus,html[data-mco-theme-engine="v2"][data-mco-theme-navigation="on"] .category-select:focus{border-color:var(--mco-theme-gold)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--mco-theme-gold) 22%,transparent)!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-cards="on"] .card,html[data-mco-theme-engine="v2"][data-mco-theme-cards="on"] .ig-post,html[data-mco-theme-engine="v2"][data-mco-theme-cards="on"] .mco-chome-game{background:var(--mco-theme-surface)!important;border-color:var(--mco-theme-border)!important;box-shadow:0 8px 24px #0003}
+html[data-mco-theme-engine="v2"][data-mco-theme-cards="on"] .card-info{background:var(--mco-theme-surface)!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-cards="on"] .card-img-container,html[data-mco-theme-engine="v2"][data-mco-theme-cards="on"] .ig-post .card-img{background:var(--mco-theme-header)!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-cards="on"] .ig-topline{background:var(--mco-theme-header)!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-cards="on"] .card-title{color:var(--mco-theme-heading)!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-prices="on"] .current-price,html[data-mco-theme-engine="v2"][data-mco-theme-prices="on"] .mco-chome-price{color:var(--mco-theme-price)!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-prices="on"] .old-price{color:var(--mco-theme-muted)!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-buttons="on"] .platform-btn.active,html[data-mco-theme-engine="v2"][data-mco-theme-buttons="on"] .type-btn.active{border-color:var(--mco-theme-gold)!important;background:var(--mco-theme-accent)!important;color:#fff!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--mco-theme-gold) 18%,transparent)!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-buttons="on"] .btn-buy-direct,html[data-mco-theme-engine="v2"][data-mco-theme-buttons="on"] .mco-chome-go{background:var(--mco-theme-accent)!important;border-color:var(--mco-theme-gold)!important;color:#fff!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-buttons="on"] .mco-chome-feed-button,html[data-mco-theme-engine="v2"][data-mco-theme-buttons="on"] .mco-chome-feed-back,html[data-mco-theme-engine="v2"][data-mco-theme-buttons="on"] .mco-chome-back{background:var(--mco-theme-header)!important;border-color:var(--mco-theme-gold)!important;color:var(--mco-theme-text)!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-banners="on"] .mco-chome-banner{border-color:var(--mco-theme-border)!important;box-shadow:0 12px 28px #0004}
+html[data-mco-theme-engine="v2"][data-mco-theme-banners="on"] .mco-chome-banner::before{color:color-mix(in srgb,var(--mco-theme-gold) 14%,transparent)!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-banners="on"] .mco-chome-kicker{color:var(--mco-theme-gold)!important}
+html[data-mco-theme-engine="v2"] .mco-chome-more{color:var(--mco-theme-gold)!important}
+html[data-mco-theme-engine="v2"] .mco-chome-banner-copy strong,html[data-mco-theme-engine="v2"] .mco-chome-section h2,html[data-mco-theme-engine="v2"] .hero-title,html[data-mco-theme-engine="v2"] .brand-title{color:var(--mco-theme-heading)!important}
+html[data-mco-theme-engine="v2"] .hero-subtitle{color:var(--mco-theme-muted)!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-buttons="on"] .discount-badge{background:var(--mco-theme-accent)!important;border:1px solid var(--mco-theme-gold)!important}
+html[data-mco-theme-engine="v2"][data-mco-theme-id="gta6"][data-mco-theme-background="on"] body{background:radial-gradient(1000px 520px at 85% -8%,color-mix(in srgb,var(--mco-theme-accent) 20%,transparent),transparent 62%),radial-gradient(850px 520px at 0% 20%,color-mix(in srgb,var(--mco-theme-gold) 13%,transparent),transparent 60%),var(--mco-theme-background)!important}
+.mco-theme-snow-canvas{position:fixed;inset:0;z-index:65;width:100%;height:100%;pointer-events:none;opacity:.72;mix-blend-mode:screen}
+.mco-theme-snow-cap{position:absolute;z-index:3;inset:0 0 auto;height:19px;pointer-events:none;overflow:hidden}
+.mco-theme-snow-cap::before,.mco-theme-snow-cap::after{content:'';position:absolute;top:-7px;width:96px;height:24px;background:radial-gradient(ellipse at 20% 80%,#fff 0 36%,#edf6f5 50%,transparent 73%),radial-gradient(ellipse at 58% 65%,#fff 0 30%,#eaf3f2 47%,transparent 72%);filter:drop-shadow(0 2px 2px #06180f88)}
+.mco-theme-snow-cap::before{left:-9px;border-radius:0 0 70% 0}
+.mco-theme-snow-cap::after{right:-9px;transform:scaleX(-1);border-radius:0 0 70% 0}
+@media(max-width:800px){.mco-theme-snow-canvas{opacity:.58}.mco-theme-snow-cap{height:14px}.mco-theme-snow-cap::before,.mco-theme-snow-cap::after{width:62px;height:17px}}
+@media(prefers-reduced-motion:reduce){.mco-theme-snow-canvas{display:none!important}}
+</style>
+<script id="mco-theme-engine-runtime-252">
 (function(){
   'use strict';
-  const allowed=new Set(['default','gta6']);
-  function applyTheme(raw){
-    const theme=allowed.has(String(raw||'').toLowerCase())?String(raw).toLowerCase():'default';
-    document.documentElement.dataset.mcoTheme=theme;
-    const hero=document.getElementById('mcoThemeHero');
-    if(hero)hero.hidden=false;
-    const meta=document.querySelector('meta[name="theme-color"]');
-    if(meta)meta.content=theme==='gta6'?'#140d20':'#07121d';
-    document.documentElement.dataset.mcoThemeReady='true';
+  const root=document.documentElement;
+  const allowed=new Set(['default','gta6','natal']);
+  const DEFAULTS={
+    natal:{version:2,theme:'natal',name:'Natal MCO',palette:{background:'#062c20',surface:'#0d3828',header:'#05251a',heading:'#b52b32',text:'#f7f0e2',muted:'#d5c8aa',accent:'#a92d34',gold:'#d8b65f',border:'#8f713c',price:'#e9c76c'},components:{background:true,header:true,navigation:true,cards:true,prices:true,buttons:true,banners:true},effects:{snow:true,cornerSnow:true,snowIntensity:'low'}}
+  };
+  const COLOR_KEYS=['background','surface','header','heading','text','muted','accent','gold','border','price'];
+  const COMPONENT_KEYS=['background','header','navigation','cards','prices','buttons','banners'];
+  function safeColor(value,fallback){return /^#[0-9a-f]{6}$/i.test(String(value||''))?String(value).toLowerCase():fallback;}
+  function normalizeV2(raw){
+    if(!raw||Number(raw.version)!==2||!allowed.has(String(raw.theme||'').toLowerCase()))return null;
+    const defaults=raw.theme==='natal'?DEFAULTS.natal:null;
+    const base=defaults||{palette:{background:'#0b0d10',surface:'#13171d',header:'#101318',heading:'#ffffff',text:'#ffffff',muted:'#8c96a3',accent:'#18b8ff',gold:'#18b8ff',border:'#202630',price:'#18b8ff'},components:{},effects:{}};
+    const p=raw.palette||{},c=raw.components||{},e=raw.effects||{};
+    const palette={};COLOR_KEYS.forEach(k=>palette[k]=safeColor(p[k],base.palette[k]));
+    const components={};COMPONENT_KEYS.forEach(k=>components[k]=c[k]!==false);
+    const intensity=['low','medium','high'].includes(String(e.snowIntensity))?String(e.snowIntensity):'low';
+    return {version:2,theme:String(raw.theme),name:String(raw.name||'Tema MCO').slice(0,48),palette,components,effects:{snow:e.snow===true,cornerSnow:e.cornerSnow===true,snowIntensity:intensity}};
+  }
+  function removeSnowCanvas(){const node=document.getElementById('mco-theme-snow-canvas');if(node)node.remove();}
+  let snowState=null;
+  function stopSnow(){
+    if(!snowState){removeSnowCanvas();return;}
+    if(snowState.frame)cancelAnimationFrame(snowState.frame);
+    window.removeEventListener('resize',snowState.resize);
+    document.removeEventListener('visibilitychange',snowState.visibility);
+    if(snowState.canvas&&snowState.canvas.isConnected)snowState.canvas.remove();
+    snowState=null;
+  }
+  function startSnow(intensity){
+    stopSnow();
+    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const canvas=document.createElement('canvas');canvas.id='mco-theme-snow-canvas';canvas.className='mco-theme-snow-canvas';canvas.setAttribute('aria-hidden','true');document.body.appendChild(canvas);
+    const ctx=canvas.getContext('2d',{alpha:true});if(!ctx){canvas.remove();return;}
+    const mobile=window.innerWidth<=800;
+    const counts={low:mobile?7:13,medium:mobile?11:20,high:mobile?15:27};
+    const count=counts[intensity]||counts.low;
+    const state={canvas,ctx,flakes:[],frame:0,width:0,height:0,dpr:1,last:0,resize:null,visibility:null};
+    function resize(){state.dpr=Math.min(window.devicePixelRatio||1,1.35);state.width=window.innerWidth;state.height=window.innerHeight;canvas.width=Math.round(state.width*state.dpr);canvas.height=Math.round(state.height*state.dpr);canvas.style.width=state.width+'px';canvas.style.height=state.height+'px';ctx.setTransform(state.dpr,0,0,state.dpr,0,0);}
+    resize();
+    for(let i=0;i<count;i++)state.flakes.push({x:Math.random()*state.width,y:Math.random()*state.height,r:.8+Math.random()*1.8,v:.35+Math.random()*.55,drift:(Math.random()-.5)*.35,a:.28+Math.random()*.42,phase:Math.random()*6.28});
+    function draw(time){
+      if(snowState!==state||document.hidden){state.frame=0;return;}
+      const dt=state.last?Math.min(2,(time-state.last)/16.67):1;state.last=time;ctx.clearRect(0,0,state.width,state.height);
+      for(const f of state.flakes){f.y+=f.v*dt;f.x+=f.drift*dt+Math.sin(time*.00035+f.phase)*.12;if(f.y>state.height+5){f.y=-5;f.x=Math.random()*state.width;}if(f.x<-5)f.x=state.width+5;if(f.x>state.width+5)f.x=-5;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,'+f.a+')';ctx.fill();}
+      state.frame=requestAnimationFrame(draw);
+    }
+    state.resize=resize;
+    state.visibility=()=>{if(snowState!==state)return;if(document.hidden){if(state.frame)cancelAnimationFrame(state.frame);state.frame=0;}else if(!state.frame){state.last=0;state.frame=requestAnimationFrame(draw);}};
+    snowState=state;window.addEventListener('resize',state.resize,{passive:true});document.addEventListener('visibilitychange',state.visibility);
+    if(!document.hidden)state.frame=requestAnimationFrame(draw);
+  }
+  let cornerObserver=null;
+  function syncCornerSnow(enabled){
+    if(cornerObserver){cornerObserver.disconnect();cornerObserver=null;}
+    const apply=()=>document.querySelectorAll('.mco-chome-banner').forEach(b=>{let cap=b.querySelector(':scope > .mco-theme-snow-cap');if(enabled&&!cap){cap=document.createElement('span');cap.className='mco-theme-snow-cap';cap.setAttribute('aria-hidden','true');b.appendChild(cap);}else if(!enabled&&cap)cap.remove();});
+    apply();
+    if(enabled&&document.body&&window.MutationObserver){cornerObserver=new MutationObserver(apply);cornerObserver.observe(document.body,{childList:true,subtree:true});}
+  }
+  function applyLegacy(theme){
+    stopSnow();syncCornerSnow(false);root.dataset.mcoTheme=theme;delete root.dataset.mcoThemeEngine;delete root.dataset.mcoThemeId;
+    ['background','header','navigation','cards','prices','buttons','banners'].forEach(k=>delete root.dataset['mcoTheme'+k.charAt(0).toUpperCase()+k.slice(1)]);
+    COLOR_KEYS.forEach(k=>root.style.removeProperty('--mco-theme-'+k));
+    const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='gta6'?'#140d20':'#07121d';root.dataset.mcoThemeReady='true';
+  }
+  function applyV2(raw){
+    const cfg=normalizeV2(raw);if(!cfg){applyLegacy('default');return;}
+    stopSnow();syncCornerSnow(false);root.dataset.mcoTheme='custom';root.dataset.mcoThemeId=cfg.theme;root.dataset.mcoThemeEngine='v2';
+    COLOR_KEYS.forEach(k=>root.style.setProperty('--mco-theme-'+k,cfg.palette[k]));
+    COMPONENT_KEYS.forEach(k=>root.dataset['mcoTheme'+k.charAt(0).toUpperCase()+k.slice(1)]=cfg.components[k]?'on':'off');
+    const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=cfg.palette.background;
+    if(cfg.effects.snow)startSnow(cfg.effects.snowIntensity);
+    if(cfg.effects.cornerSnow&&cfg.components.banners)syncCornerSnow(true);
+    root.dataset.mcoThemeSnow=cfg.effects.snow?'on':'off';root.dataset.mcoThemeCornerSnow=cfg.effects.cornerSnow?'on':'off';root.dataset.mcoThemeReady='true';
   }
   async function loadTheme(){
-    const params=new URLSearchParams(location.search);
-    const preview=params.get('preview-theme');
-    if(allowed.has(String(preview||'').toLowerCase())){applyTheme(preview);return;}
+    const params=new URLSearchParams(location.search);const preview=String(params.get('preview-theme')||'').toLowerCase();
+    if(allowed.has(preview)){if(preview==='natal')applyV2(DEFAULTS.natal);else applyLegacy(preview);return;}
     try{
-      const response=await fetch('./tema-loja.json?v='+Date.now(),{cache:'no-store'});
-      if(!response.ok){applyTheme('default');return;}
+      const response=await fetch('./tema-loja.json?v='+Date.now(),{cache:'no-store'});if(!response.ok){applyLegacy('default');return;}
       const config=await response.json();
-      if(!config||config.version!==1||!allowed.has(String(config.theme||'').toLowerCase())){applyTheme('default');return;}
-      applyTheme(config.theme);
-    }catch(error){console.warn('Tema visual indisponível; mantendo o tema padrão.',error);applyTheme('default');}
+      if(config&&Number(config.version)===2){applyV2(config);return;}
+      if(config&&Number(config.version)===1&&allowed.has(String(config.theme||'').toLowerCase())){applyLegacy(String(config.theme).toLowerCase());return;}
+      applyLegacy('default');
+    }catch(error){console.warn('Tema visual indisponível; mantendo o tema padrão.',error);applyLegacy('default');}
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadTheme,{once:true});
-  else loadTheme();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadTheme,{once:true});else loadTheme();
 })();
 </script>
 
