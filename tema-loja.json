@@ -1,4 +1,31 @@
 {
-  "version": 1,
-  "theme": "gta6"
+  "name": "Natal MCO",
+  "effects": {
+    "cornerSnow": true,
+    "snow": true,
+    "snowIntensity": "low"
+  },
+  "components": {
+    "navigation": true,
+    "buttons": true,
+    "cards": true,
+    "background": true,
+    "header": true,
+    "prices": true,
+    "banners": true
+  },
+  "theme": "natal",
+  "palette": {
+    "gold": "#d8b65f",
+    "border": "#8f713c",
+    "surface": "#0d3828",
+    "heading": "#b52b32",
+    "price": "#e9c76c",
+    "background": "#062c20",
+    "header": "#05251a",
+    "text": "#f7f0e2",
+    "accent": "#a92d34",
+    "muted": "#d5c8aa"
+  },
+  "version": 2
 }
