@@ -5760,7 +5760,15 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             </select>
 
             <section id="mcoCategoryHome" aria-label="Vitrine de categorias MCO GAMES" hidden>
-                
+                <section id="mcoThemeHero" class="mco-theme-hero mco-brand-hero" aria-label="Destaque institucional MCO GAMES">
+                    <div class="mco-brand-hero-copy">
+                        <span class="mco-theme-kicker">MCO GAMES · JOGOS DIGITAIS</span>
+                        <h1>SEU PRÓXIMO JOGO COMEÇA AQUI.</h1>
+                        <p>PS4 e PS5 · Lançamentos · Pré-vendas · Ofertas especiais.</p>
+                        <a href="#mcoCategoryHomeSections" class="mco-theme-hero-cta">Explorar categorias <span aria-hidden="true">→</span></a>
+                    </div>
+                    <div class="mco-brand-hero-mark" aria-hidden="true"><span>MCO</span><small>GAMES</small></div>
+                </section>
                 <div class="mco-chome-head"><div><h2>Escolha sua próxima aventura</h2><p>Confira os destaques de cada categoria. Os jogos mudam a cada atualização.</p></div><button type="button" class="mco-chome-feed-button" onclick="mcoOpenFeedMode()">Explorar em tela cheia →</button></div>
                 <div id="mcoCategoryHomeSections"></div>
             </section>
@@ -19780,6 +19788,86 @@ body > .container { padding-top: 12px !important; }
   .mco-chome-banner .mco-banner-copy-animated>*,
   #mcoCategoryLanding.mco-category-banner-enter .mco-category-landing-copy>*{
     animation:none!important;transform:none!important;opacity:1!important;filter:none!important}
+}
+</style>
+
+
+<style id="mco-promo-banner-content-fit-2m347">
+/* 2M.3.47 — o banner de campanha cresce conforme o conteúdo, sem cortar descrição ou botão. */
+#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-main {
+  height: auto !important;
+  min-height: clamp(188px, 15vw, 212px) !important;
+  max-height: none !important;
+  align-items: stretch !important;
+  overflow: hidden !important;
+}
+#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-copy {
+  flex: 0 1 auto !important;
+  width: min(40%, 540px) !important;
+  max-width: 540px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  align-self: stretch !important;
+  box-sizing: border-box !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  padding: 18px 24px !important;
+  overflow: visible !important;
+}
+#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-clanding-title,
+#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-clanding-desc,
+#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-meta,
+#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-view-games {
+  flex: 0 0 auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-clanding-title,
+#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-clanding-desc {
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-view-games {
+  align-self: flex-start !important;
+  margin-top: 2px !important;
+}
+@media (min-width: 801px) and (max-width: 1050px) {
+  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-main {
+    min-height: 198px !important;
+  }
+  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-copy {
+    width: 42% !important;
+    padding: 16px 20px !important;
+    gap: 6px !important;
+  }
+}
+@media (max-width: 800px) {
+  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-main {
+    height: auto !important;
+    min-height: 184px !important;
+    max-height: none !important;
+    align-items: stretch !important;
+  }
+  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-copy {
+    flex: 0 1 54% !important;
+    width: 54% !important;
+    max-width: 54% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    align-self: stretch !important;
+    padding: 12px 11px !important;
+    gap: 5px !important;
+  }
+}
+@media (max-width: 390px) {
+  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-copy {
+    flex-basis: 53% !important;
+    width: 53% !important;
+    max-width: 53% !important;
+    padding: 11px 9px !important;
+  }
 }
 </style>
 
