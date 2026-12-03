@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.45 — carrossel quadrado do Catálogo com crescimento progressivo da esquerda para a direita. -->
+<!-- MCO GAMES STORE 2M.3.48 — HOME sem banner institucional, campanha responsiva e carrossel contínuo. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="mco-banner-fix-version" content="2M.3.48">
     <meta name="mco-mobile-engine" content="vertical-feed-normal-psn-discount-v9-stock-internal-v217">
     <meta name="mco-promo-priority-version" content="NEXUS-2M.2.23-PRODUCT-EDITION-PROMO-FIRST">
     <meta name="mco-campaign-dynamic-version" content="NEXUS-2M.2.24-CAMPAIGN-DYNAMIC">
@@ -5760,15 +5761,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             </select>
 
             <section id="mcoCategoryHome" aria-label="Vitrine de categorias MCO GAMES" hidden>
-                <section id="mcoThemeHero" class="mco-theme-hero mco-brand-hero" aria-label="Destaque institucional MCO GAMES">
-                    <div class="mco-brand-hero-copy">
-                        <span class="mco-theme-kicker">MCO GAMES · JOGOS DIGITAIS</span>
-                        <h1>SEU PRÓXIMO JOGO COMEÇA AQUI.</h1>
-                        <p>PS4 e PS5 · Lançamentos · Pré-vendas · Ofertas especiais.</p>
-                        <a href="#mcoCategoryHomeSections" class="mco-theme-hero-cta">Explorar categorias <span aria-hidden="true">→</span></a>
-                    </div>
-                    <div class="mco-brand-hero-mark" aria-hidden="true"><span>MCO</span><small>GAMES</small></div>
-                </section>
+                
                 <div class="mco-chome-head"><div><h2>Escolha sua próxima aventura</h2><p>Confira os destaques de cada categoria. Os jogos mudam a cada atualização.</p></div><button type="button" class="mco-chome-feed-button" onclick="mcoOpenFeedMode()">Explorar em tela cheia →</button></div>
                 <div id="mcoCategoryHomeSections"></div>
             </section>
@@ -6327,6 +6320,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             marquee.setAttribute('aria-hidden','true');
             const track=document.createElement('span');
             track.className='mco-catalog-marquee-track';
+
             const isMobile=window.matchMedia('(max-width: 800px)').matches;
             const isSmallMobile=window.matchMedia('(max-width: 390px)').matches;
             const tileSize=isSmallMobile?44:(isMobile?48:78);
@@ -6334,35 +6328,25 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             const estimatedBannerWidth=Math.max(320,(window.innerWidth||1200)-48);
             const marqueeRatio=isSmallMobile?0.45:(isMobile?0.47:0.56);
             const estimatedMarqueeWidth=estimatedBannerWidth*marqueeRatio;
-            const minTiles=Math.max(2,Math.ceil(estimatedMarqueeWidth/(tileSize+tileGap))+1);
+            const minTiles=Math.max(2,Math.ceil((estimatedMarqueeWidth+tileSize*2)/(tileSize+tileGap))+1);
             const displayGames=selected.slice();
             while(displayGames.length<minTiles){
                 displayGames.push(selected[displayGames.length%selected.length]);
             }
-            const durationSeconds=Math.max(28,displayGames.length*3.1);
-            const stepSeconds=durationSeconds/displayGames.length;
-            const groupWidth=displayGames.length*(tileSize+tileGap);
-            const growthStop=Math.max(15,Math.min(92,(estimatedMarqueeWidth/groupWidth)*100));
-            const growthStyleId='mco-catalog-growth-keyframes';
-            let growthStyle=document.getElementById(growthStyleId);
-            if(!growthStyle){
-                growthStyle=document.createElement('style');
-                growthStyle.id=growthStyleId;
-                document.head.append(growthStyle);
-            }
-            growthStyle.textContent='@keyframes mcoCatalogCoverGrow{0%{transform:scale(.58)}'+growthStop.toFixed(2)+'%{transform:scale(1.4)}100%{transform:scale(1.4)}}';
-            const copyCount=2;
-            track.style.setProperty('--mco-catalog-duration',durationSeconds+'s');
-            track.style.setProperty('--mco-catalog-cycle-offset','-'+(100/copyCount).toFixed(4)+'%');
 
+            const groups=[];
+            const tiles=[];
+            const copyCount=2;
             for(let copyIndex=0;copyIndex<copyCount;copyIndex++){
                 const group=document.createElement('span');
                 group.className='mco-catalog-marquee-group';
                 group.setAttribute('aria-hidden','true');
+                group.style.position='relative';
                 displayGames.forEach((game,index)=>{
                     const tile=document.createElement('span');
                     tile.className='mco-catalog-cover-tile';
-                    tile.style.setProperty('--mco-catalog-delay',(-index*stepSeconds)+'s');
+                    tile.dataset.mcoCatalogIndex=String(index);
+                    tile.dataset.mcoCatalogCopy=String(copyIndex);
                     tile.style.zIndex=String(index+1);
                     const image=document.createElement('img');
                     image.src=game._mcoBannerImage;
@@ -6370,13 +6354,82 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     image.title=String(game.name||'Capa de jogo');
                     image.loading=copyIndex===0&&index<8?'eager':'lazy';
                     image.decoding='async';
-                    image.onerror=()=>tile.remove();
+                    image.onerror=()=>{tile.style.visibility='hidden';};
                     tile.append(image);
                     group.append(tile);
+                    tiles.push({tile,copyIndex});
                 });
+                groups.push(group);
                 track.append(group);
             }
             marquee.append(track);
+
+            /*
+             * O crescimento é calculado pela posição real de cada capa dentro do banner,
+             * não por um atraso individual de animação. Assim, as cópias do loop mantêm
+             * a mesma escala no mesmo ponto da tela e não criam a quebra grande→pequena.
+             */
+            const durationMs=Math.max(28000,displayGames.length*3100);
+            const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let startedAt=null;
+            let pausedAt=0;
+            let pausedTotal=0;
+            let paused=false;
+            let hoverTarget=null;
+
+            const onPointerEnter=()=>{
+                if(paused||reducedMotion)return;
+                paused=true;
+                pausedAt=performance.now();
+            };
+            const onPointerLeave=()=>{
+                if(!paused||reducedMotion)return;
+                pausedTotal+=performance.now()-pausedAt;
+                paused=false;
+            };
+
+            const renderFrame=now=>{
+                if(!marquee.isConnected)return;
+
+                if(startedAt===null)startedAt=now;
+                const banner=marquee.closest('.mco-chome-banner, .mco-category-landing-main')||marquee.parentElement;
+                if(banner&&banner!==hoverTarget){
+                    if(hoverTarget){
+                        hoverTarget.removeEventListener('mouseenter',onPointerEnter);
+                        hoverTarget.removeEventListener('mouseleave',onPointerLeave);
+                    }
+                    hoverTarget=banner;
+                    if(!reducedMotion){
+                        hoverTarget.addEventListener('mouseenter',onPointerEnter,{passive:true});
+                        hoverTarget.addEventListener('mouseleave',onPointerLeave,{passive:true});
+                    }
+                }
+
+                const groupWidth=groups[0]?.offsetWidth||displayGames.length*(tileSize+tileGap);
+                const viewportWidth=Math.max(1,marquee.clientWidth||estimatedMarqueeWidth);
+                const bannerHeight=Math.max(120,banner?.clientHeight||(isMobile?156:174));
+                const baseTileSize=Math.max(1,groups[0]?.querySelector('.mco-catalog-cover-tile')?.offsetWidth||tileSize);
+                const mobileNow=window.matchMedia('(max-width: 800px)').matches;
+                const maxScale=Math.max(1.2,Math.min(mobileNow?3.1:2.25,(bannerHeight-(mobileNow?16:14))/baseTileSize));
+                const minScale=.58;
+                const elapsed=(paused?pausedAt:now)-startedAt-pausedTotal;
+                const cycleProgress=reducedMotion?0:((elapsed%durationMs)/durationMs);
+                const distance=cycleProgress*groupWidth;
+                const trackX=-groupWidth+distance;
+
+                track.style.transform=`translate3d(${trackX.toFixed(2)}px,-50%,0)`;
+                tiles.forEach(({tile,copyIndex})=>{
+                    if(!tile.isConnected)return;
+                    const centerX=trackX+(copyIndex*groupWidth)+tile.offsetLeft+(tile.offsetWidth/2);
+                    const position=Math.max(0,Math.min(1,centerX/viewportWidth));
+                    const scale=minScale+((maxScale-minScale)*position);
+                    tile.style.transform=`scale(${scale.toFixed(3)})`;
+                    tile.style.zIndex=String(100+Math.round(scale*100));
+                });
+
+                if(!reducedMotion)requestAnimationFrame(renderFrame);
+            };
+            requestAnimationFrame(renderFrame);
             return marquee;
         }
         function mcoCreateCategoryBannerMedia(cat,config={},context={}){
@@ -19792,81 +19845,187 @@ body > .container { padding-top: 12px !important; }
 </style>
 
 
-<style id="mco-promo-banner-content-fit-2m347">
-/* 2M.3.47 — o banner de campanha cresce conforme o conteúdo, sem cortar descrição ou botão. */
-#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-main {
-  height: auto !important;
-  min-height: clamp(188px, 15vw, 212px) !important;
-  max-height: none !important;
-  align-items: stretch !important;
-  overflow: hidden !important;
+
+<style id="mco-banner-corrections-2m348">
+/* 2M.3.48 — correções consolidadas: banner promocional responsivo e carrossel contínuo por posição. */
+
+/* O carrossel usa um único relógio JS para movimento e escala. */
+.mco-catalog-marquee-track{
+  animation:none!important;
+  will-change:transform;
 }
-#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-copy {
-  flex: 0 1 auto !important;
-  width: min(40%, 540px) !important;
-  max-width: 540px !important;
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  align-self: stretch !important;
-  box-sizing: border-box !important;
-  justify-content: center !important;
-  gap: 7px !important;
-  padding: 18px 24px !important;
-  overflow: visible !important;
+.mco-catalog-marquee-group{
+  position:relative!important;
+}
+.mco-catalog-cover-tile{
+  animation:none!important;
+  animation-delay:0s!important;
+  transform-origin:center center!important;
+  transition:none!important;
+  will-change:transform;
+}
+
+/* HOME: o texto da campanha não fica preso à altura fixa nem limitado a duas linhas. */
+.mco-chome-banner.mco-promo-year-end{
+  height:auto!important;
+  min-height:224px!important;
+  max-height:none!important;
+  overflow:hidden!important;
+}
+.mco-chome-banner.mco-promo-year-end .mco-chome-banner-copy{
+  box-sizing:border-box!important;
+  width:min(40%,540px)!important;
+  max-width:540px!important;
+  height:auto!important;
+  min-height:224px!important;
+  max-height:none!important;
+  padding:18px 24px!important;
+  gap:8px!important;
+  overflow:visible!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+}
+.mco-chome-banner.mco-promo-year-end .mco-chome-banner-copy strong{
+  display:block!important;
+  max-height:none!important;
+  overflow:visible!important;
+  white-space:normal!important;
+  line-height:1.08!important;
+}
+.mco-chome-banner.mco-promo-year-end .mco-chome-banner-copy small{
+  display:block!important;
+  max-height:none!important;
+  overflow:visible!important;
+  -webkit-line-clamp:unset!important;
+  -webkit-box-orient:initial!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  line-height:1.35!important;
+}
+.mco-chome-banner.mco-promo-year-end .mco-chome-go{
+  flex:0 0 auto!important;
+  margin-top:4px!important;
+  white-space:nowrap!important;
+}
+
+/* Página da campanha: a caixa acompanha título, descrição, indicadores e botão. */
+#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-main{
+  display:flex!important;
+  align-items:stretch!important;
+  height:auto!important;
+  min-height:224px!important;
+  max-height:none!important;
+  overflow:hidden!important;
+}
+#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-copy{
+  box-sizing:border-box!important;
+  flex:0 0 40%!important;
+  width:40%!important;
+  max-width:540px!important;
+  height:auto!important;
+  min-height:224px!important;
+  max-height:none!important;
+  align-self:stretch!important;
+  justify-content:center!important;
+  gap:8px!important;
+  padding:18px 24px!important;
+  overflow:visible!important;
 }
 #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-clanding-title,
-#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-clanding-desc,
-#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-meta,
-#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-view-games {
-  flex: 0 0 auto !important;
-  max-height: none !important;
-  overflow: visible !important;
+#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-clanding-desc{
+  display:block!important;
+  max-height:none!important;
+  overflow:visible!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
 }
-#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-clanding-title,
-#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-clanding-desc {
-  white-space: normal !important;
-  overflow-wrap: anywhere !important;
+#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-meta{
+  flex:0 0 auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  flex-wrap:wrap!important;
 }
-#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-view-games {
-  align-self: flex-start !important;
-  margin-top: 2px !important;
+#mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-view-games{
+  flex:0 0 auto!important;
+  align-self:flex-start!important;
+  margin-top:4px!important;
 }
-@media (min-width: 801px) and (max-width: 1050px) {
-  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-main {
-    min-height: 198px !important;
+
+/* Tablets: mantém distância entre a coluna de texto e a arte promocional. */
+@media (min-width:801px) and (max-width:1050px){
+  .mco-chome-banner.mco-promo-year-end .mco-chome-banner-copy{
+    width:42%!important;
+    padding:16px 18px!important;
   }
-  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-copy {
-    width: 42% !important;
-    padding: 16px 20px !important;
-    gap: 6px !important;
-  }
-}
-@media (max-width: 800px) {
-  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-main {
-    height: auto !important;
-    min-height: 184px !important;
-    max-height: none !important;
-    align-items: stretch !important;
-  }
-  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-copy {
-    flex: 0 1 54% !important;
-    width: 54% !important;
-    max-width: 54% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    align-self: stretch !important;
-    padding: 12px 11px !important;
-    gap: 5px !important;
+  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-copy{
+    flex-basis:42%!important;
+    width:42%!important;
+    padding:16px 18px!important;
   }
 }
-@media (max-width: 390px) {
-  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-copy {
-    flex-basis: 53% !important;
-    width: 53% !important;
-    max-width: 53% !important;
-    padding: 11px 9px !important;
+
+/* Celulares: banner mais alto, texto sem clamp e coluna limitada para não cobrir a arte. */
+@media (max-width:800px){
+  .mco-chome-banner.mco-promo-year-end{
+    min-height:218px!important;
+  }
+  .mco-chome-banner.mco-promo-year-end .mco-chome-banner-copy{
+    width:53%!important;
+    min-height:218px!important;
+    padding:13px 12px!important;
+    gap:6px!important;
+  }
+  .mco-chome-banner.mco-promo-year-end .mco-chome-banner-copy strong{
+    font-size:clamp(18px,4.5vw,23px)!important;
+    line-height:1.04!important;
+  }
+  .mco-chome-banner.mco-promo-year-end .mco-chome-banner-copy small{
+    font-size:9.5px!important;
+    line-height:1.3!important;
+  }
+  .mco-chome-banner.mco-promo-year-end .mco-chome-go{
+    padding:6px 8px!important;
+    font-size:9px!important;
+  }
+
+  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-main{
+    min-height:218px!important;
+  }
+  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-copy{
+    flex-basis:53%!important;
+    width:53%!important;
+    min-height:218px!important;
+    padding:13px 11px!important;
+    gap:6px!important;
+  }
+  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-clanding-title{
+    font-size:clamp(16px,4.4vw,20px)!important;
+    line-height:1.05!important;
+  }
+  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-clanding-desc{
+    font-size:8.5px!important;
+    line-height:1.3!important;
+  }
+  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-meta-pill,
+  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-share-compact{
+    font-size:7.5px!important;
+    padding:3px 5px!important;
+  }
+  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-view-games{
+    min-height:24px!important;
+    padding:4px 7px!important;
+    font-size:8px!important;
+  }
+}
+@media (max-width:420px){
+  .mco-chome-banner.mco-promo-year-end .mco-chome-banner-copy{
+    width:54%!important;
+    padding:12px 10px!important;
+  }
+  #mcoCategoryLanding.mco-category-hero.mco-promo-neon-campaign .mco-category-landing-copy{
+    flex-basis:54%!important;
+    width:54%!important;
+    padding:12px 9px!important;
   }
 }
 </style>
