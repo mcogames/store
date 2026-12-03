@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.43 — carrossel real do Catálogo na HOME e na categoria; Pré-vendas em parallax; versões anteriores preservadas. -->
+<!-- MCO GAMES STORE 2M.3.44 — banners compartilhados HOME/categoria, parallax visível e carrossel dinâmico do Catálogo. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -8,20 +8,21 @@
     <meta name="mco-promo-priority-version" content="NEXUS-2M.2.23-PRODUCT-EDITION-PROMO-FIRST">
     <meta name="mco-campaign-dynamic-version" content="NEXUS-2M.2.24-CAMPAIGN-DYNAMIC">
     <meta name="mco-share-copy-version" content="SITE-2M.2.62-WHATSAPP-DESKTOP-CLIPBOARD">
-    <meta name="mco-home-category-version" content="NEXUS-2M.2.31-UNIFIED-BANNER-LEFT">
+    <meta name="mco-home-category-version" content="STORE-2M.3.44-SHARED-HOME-LANDING">
     <meta name="mco-share-category-version" content="NEXUS-2M.2.42-BANNER-SAFE-TEXT">
     <meta name="mco-retro-ps5-version" content="NEXUS-2M.2.38-PS4-RETRO-LABEL">
     <meta name="mco-share-video-version" content="MCO-2M.2.61-LIMPEZA-ARTEFATOS-15S-FULLHD-60FPS">
-    <meta name="mco-theme-version" content="SITE-2M.2.44-THEME-ENGINE">
+    <meta name="mco-theme-version" content="SITE-2M.3.44-INSTITUTIONAL-HOME-HERO">
     <meta name="mco-mobile-vertical-feed-fix" content="SITE-2M.2.45-MOBILE-FIRST-IG-FEED">
     <meta name="mco-share-poster-version" content="SITE-2M.3.17-BLACK-FRIDAY-SIDE-TAG">
     <meta name="mco-share-message-version" content="SITE-2M.3.18-BLACK-FRIDAY-COPY">
     <meta name="mco-flash-offer-version" content="SITE-2M.3.21-OFERTA-RELAMPAGO-ARTE-NEXUS">
-    <meta name="mco-site-version" content="SITE-2M.3.43">
-    <meta name="mco-promo-hero-version" content="STORE-2M.3.39-CSS-NEON-ENTRY">
-    <meta name="mco-category-banners-version" content="STORE-2M.3.43-CATALOG-MARQUEE">
-    <meta name="mco-preorder-parallax-version" content="STORE-2M.3.42-TWO-LAYER-CSS">
-    <meta name="mco-catalog-carousel-version" content="STORE-2M.3.43-REAL-CATALOG-COVERS">
+    <meta name="mco-site-version" content="SITE-2M.3.44">
+    <meta name="mco-promo-hero-version" content="STORE-2M.3.44-SHARED-PROMO-HERO">
+    <meta name="mco-category-banners-version" content="STORE-2M.3.44-SHARED-HOME-LANDING">
+    <meta name="mco-preorder-parallax-version" content="STORE-2M.3.44-TWO-LAYER-MOTION-TUNED">
+    <meta name="mco-launch-parallax-version" content="STORE-2M.3.44-LAUNCH-TWO-LAYER">
+    <meta name="mco-catalog-carousel-version" content="STORE-2M.3.44-LIVE-CATALOG-COVERS">
     <meta name="mco-link-version" content="MCO-LINK-1.0">
     <meta name="mco-isgd-version" content="MCO-ISGD-1.0">
     <title>MCO GAMES | Sua Loja Digital</title>
@@ -5759,18 +5760,14 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             </select>
 
             <section id="mcoCategoryHome" aria-label="Vitrine de categorias MCO GAMES" hidden>
-                <section id="mcoThemeHero" class="mco-theme-hero" aria-label="Tema especial GTA VI — Vice City" hidden>
-                    <picture>
-                        <source media="(max-width:800px)" srcset="./tema-gta6-mobile.jpg">
-                        <img src="./tema-gta6-desktop.jpg" alt="Cenário costeiro tropical ao pôr do sol, com palmeiras, luzes neon e carro esportivo">
-                    </picture>
-                    <div class="mco-theme-hero-copy">
-                        <span class="mco-theme-kicker">TEMA ESPECIAL · VICE CITY</span>
-                        <h1>GRAND THEFT AUTO VI</h1>
-                        <p>O clima de Vice City tomou conta da MCO GAMES.</p>
-                        <a href="#mcoCategoryHomeSections" class="mco-theme-hero-cta">Explorar a loja <span aria-hidden="true">→</span></a>
+                <section id="mcoThemeHero" class="mco-theme-hero mco-brand-hero" aria-label="Destaque institucional MCO GAMES">
+                    <div class="mco-brand-hero-copy">
+                        <span class="mco-theme-kicker">MCO GAMES · JOGOS DIGITAIS</span>
+                        <h1>SEU PRÓXIMO JOGO COMEÇA AQUI.</h1>
+                        <p>PS4 e PS5 · Lançamentos · Pré-vendas · Ofertas especiais.</p>
+                        <a href="#mcoCategoryHomeSections" class="mco-theme-hero-cta">Explorar categorias <span aria-hidden="true">→</span></a>
                     </div>
-                    <span class="mco-theme-signature" aria-hidden="true">VI</span>
+                    <div class="mco-brand-hero-mark" aria-hidden="true"><span>MCO</span><small>GAMES</small></div>
                 </section>
                 <div class="mco-chome-head"><div><h2>Escolha sua próxima aventura</h2><p>Confira os destaques de cada categoria. Os jogos mudam a cada atualização.</p></div><button type="button" class="mco-chome-feed-button" onclick="mcoOpenFeedMode()">Explorar em tela cheia →</button></div>
                 <div id="mcoCategoryHomeSections"></div>
@@ -6165,7 +6162,6 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         let mcoHomeFeedMode=false;
         let mcoCategoryBannerData={};
         let mcoHomeRandomCards={};
-        const mcoCatalogCarouselOrders=new Map();
         function mcoHomePublicImage(raw){
             const v=String(raw||'').trim();
             if(!v)return '';
@@ -6235,21 +6231,23 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             background.className='mco-preorder-parallax-bg';
             background.alt='';
             background.decoding='async';
-            background.loading='lazy';
+            background.loading='eager';
             background.src='./banner-prevenda-fundo.webp';
 
             const character=document.createElement('img');
             character.className='mco-preorder-parallax-character';
             character.alt='';
             character.decoding='async';
-            character.loading='lazy';
+            character.loading='eager';
             character.src='./personagem-prevenda.webp';
             character.onerror=()=>character.remove();
 
+            let fallbackTried=false;
             background.onerror=()=>{
                 const fallback=mcoHomePublicImage(fallbackImage);
-                character.remove();
-                if(fallback&&background.src!==new URL(fallback,location.href).href){
+                if(!fallbackTried&&fallback){
+                    fallbackTried=true;
+                    character.remove();
                     background.src=fallback;
                 }else{
                     background.remove();
@@ -6259,123 +6257,148 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             layer.append(background,character);
             return layer;
         }
-        function mcoCatalogCarouselGames(list){
-            const source=Array.isArray(list)?list:[];
-            const fallbackCover='https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnOXAQFE6SWdIZy6b4OpXDWYJUjkIbnYx7gQLCRunJ3w&s=10';
-            const seen=new Set();
-            const valid=source.filter(game=>{
-                const image=String(game?.img||'').trim();
-                const identity=String(getGameRecordIdentity(game)||game?.name||image);
-                if(!image||image===fallbackCover||seen.has(identity))return false;
-                if(!/^(https?:\/\/|\/\/|\.\/)/i.test(image))return false;
-                seen.add(identity);
-                return true;
-            });
-            // Limite deliberado: o banner mostra uma seleção rotativa de capas reais,
-            // sem criar centenas de elementos/imagens e prejudicar o carregamento da loja.
-            const keyOf=game=>String(getGameRecordIdentity(game)||game?.name||game?.img||'');
-            const currentKeys=valid.map(keyOf);
-            const cachedKeys=mcoCatalogCarouselOrders.get('catalogo');
-            let ordered;
-            if(cachedKeys&&cachedKeys.length===currentKeys.length&&cachedKeys.every(key=>currentKeys.includes(key))){
-                const byKey=new Map(valid.map(game=>[keyOf(game),game]));
-                ordered=cachedKeys.map(key=>byKey.get(key)).filter(Boolean);
-            }else{
-                ordered=[...valid];
-                for(let i=ordered.length-1;i>0;i--){
-                    const j=Math.floor(Math.random()*(i+1));
-                    [ordered[i],ordered[j]]=[ordered[j],ordered[i]];
+        function mcoCreateLaunchParallax(fallbackImage=''){
+            const layer=document.createElement('span');
+            layer.className='mco-launch-parallax';
+            layer.setAttribute('aria-hidden','true');
+
+            const background=document.createElement('img');
+            background.className='mco-launch-parallax-bg';
+            background.alt='';
+            background.decoding='async';
+            background.loading='eager';
+            background.src='./banner-lancamentos-fundo.webp';
+
+            const character=document.createElement('img');
+            character.className='mco-launch-parallax-character';
+            character.alt='';
+            character.decoding='async';
+            character.loading='eager';
+            character.src='./personagem-lancamentos.webp';
+            character.onerror=()=>character.remove();
+
+            let fallbackTried=false;
+            background.onerror=()=>{
+                const fallback=mcoHomePublicImage(fallbackImage);
+                if(!fallbackTried&&fallback){
+                    fallbackTried=true;
+                    character.remove();
+                    background.src=fallback;
+                }else{
+                    background.remove();
+                    layer.classList.add('is-empty');
                 }
-                mcoCatalogCarouselOrders.set('catalogo',ordered.map(keyOf));
-            }
-            return ordered.slice(0,18);
+            };
+            layer.append(background,character);
+            return layer;
         }
+        function mcoCatalogCoverUrl(raw){
+            const value=String(raw||'').trim();
+            if(!value)return '';
+            if(value.startsWith('./'))return value;
+            try{
+                const url=new URL(value,location.href);
+                if((url.protocol==='https:'||url.protocol==='http:')&&!url.username&&!url.password)return url.href;
+            }catch(_){}
+            return '';
+        }
+        function mcoCreateCatalogCarousel(categoryGames=[]){
+            const source=Array.isArray(categoryGames)?categoryGames:[];
+            const unique=[];
+            const seen=new Set();
+            source.forEach(game=>{
+                if(!game||!isCategory(game,'Catálogo'))return;
+                const image=mcoCatalogCoverUrl(game.img);
+                if(!image)return;
+                const identity=String(getGameRecordIdentity(game)||game.uniqueKey||game.id||game.name||image);
+                if(seen.has(identity))return;
+                seen.add(identity);
+                unique.push({...game,_mcoBannerImage:image});
+            });
+            if(!unique.length)return null;
 
-        function mcoCreateCatalogCarousel(list){
-            const selected=mcoCatalogCarouselGames(list);
-            if(!selected.length)return null;
-
-            const viewport=document.createElement('span');
-            viewport.className='mco-catalog-marquee';
-            viewport.setAttribute('role','img');
-            viewport.setAttribute('aria-label',selected.length+' capas reais de jogos do Catálogo em carrossel');
-            viewport.dataset.coverCount=String(selected.length);
-
+            let ordered=unique;
+            try{
+                if(typeof getStableRandomOrder==='function')ordered=getStableRandomOrder('mco-catalog-banner',unique);
+            }catch(_){/* usa a ordem recebida se o cache ainda não estiver disponível */}
+            const selected=ordered.slice(0,14);
+            const marquee=document.createElement('span');
+            marquee.className='mco-catalog-marquee';
+            marquee.setAttribute('aria-hidden','true');
             const track=document.createElement('span');
             track.className='mco-catalog-marquee-track';
-            track.style.animationDuration=Math.max(34,selected.length*2.55)+'s';
+            track.style.setProperty('--mco-catalog-duration',Math.max(28,selected.length*3.1)+'s');
 
-            const makeGroup=groupIndex=>{
+            for(let copyIndex=0;copyIndex<2;copyIndex++){
                 const group=document.createElement('span');
                 group.className='mco-catalog-marquee-group';
                 group.setAttribute('aria-hidden','true');
-                group.dataset.copy=String(groupIndex);
                 selected.forEach((game,index)=>{
-                    const identity=String(getGameRecordIdentity(game)||game?.name||index);
-                    const cover=document.createElement('span');
-                    cover.className='mco-catalog-cover';
-                    cover.dataset.coverKey=identity;
-                    cover.title=String(game?.name||'Jogo do Catálogo');
-
+                    const tile=document.createElement('span');
+                    tile.className='mco-catalog-cover-tile';
                     const image=document.createElement('img');
+                    image.src=game._mcoBannerImage;
                     image.alt='';
+                    image.title=String(game.name||'Capa de jogo');
+                    image.loading=copyIndex===0&&index<8?'eager':'lazy';
                     image.decoding='async';
-                    image.loading=groupIndex===0&&index<8?'eager':'lazy';
-                    image.src=String(game.img||'').trim();
-                    image.onerror=()=>{
-                        // Se uma URL de capa falhar, remove as duas cópias para
-                        // manter o loop perfeitamente simétrico.
-                        track.querySelectorAll('.mco-catalog-cover').forEach(node=>{
-                            if(node.dataset.coverKey===identity)node.remove();
-                        });
-                        if(!track.querySelector('.mco-catalog-cover'))viewport.remove();
-                    };
-                    cover.append(image);
-                    group.append(cover);
+                    image.onerror=()=>tile.remove();
+                    tile.append(image);
+                    group.append(tile);
                 });
-                return group;
-            };
-
-            track.append(makeGroup(0),makeGroup(1));
-            viewport.append(track);
-            return viewport;
+                track.append(group);
+            }
+            marquee.append(track);
+            return marquee;
         }
-
-        function mcoHomeBanner(cat,config,categoryGames=[]){
-            const isPreorder=cat?.key==='pre-venda';
-            const isCatalog=cat?.key==='catalogo';
+        function mcoCreateCategoryBannerMedia(cat,config={},context={}){
+            if(cat?.key==='lancamento-em-oferta')return mcoCreateLaunchParallax(config.image);
+            if(cat?.key==='pre-venda')return mcoCreatePreorderParallax(config.image);
+            if(cat?.key==='catalogo')return mcoCreateCatalogCarousel(context.games||[]);
+            return null;
+        }
+        function mcoHomeBanner(cat,config,context={}){
             const link=document.createElement('a');
             link.className='mco-chome-banner';link.dataset.cat=cat.key;
-            link.href=mcoHomeCategoryUrl(cat.key,cat.campaignId||'');
+            link.href=mcoHomeCategoryUrl(cat.key,cat.campaignId||config.campaignId||'');
             link.setAttribute('aria-label','Abrir somente '+config.title);
-            const imgUrl=mcoHomePublicImage(config.image);
-            const catalogCarousel=isCatalog?mcoCreateCatalogCarousel(categoryGames):null;
-            if(isCatalog&&catalogCarousel){
-                link.classList.add('mco-catalog-carousel-banner');
-                link.append(catalogCarousel);
-            }else if(isPreorder){
-                link.classList.add('mco-preorder-banner');
-                link.append(mcoCreatePreorderParallax(config.image));
-            }else if(imgUrl){
-                link.classList.add('has-artwork');
-                const picture=document.createElement('picture');
-                const mobileUrl=mcoHomePublicImage(config.imageMobile);
-                let mobileSource=null;
-                if(mobileUrl){mobileSource=document.createElement('source');mobileSource.media='(max-width: 700px)';mobileSource.srcset=mobileUrl;picture.append(mobileSource);}
-                const img=document.createElement('img');img.alt='Arte promocional de '+config.title;
-                img.loading='lazy';img.decoding='async';
-                if(config.psnCampaign) {
-                    mcoPsnCampaignSetImage(img,config.image);
-                } else {
-                    img.src=imgUrl;
-                    img.onerror=()=>{
-                        if(mobileSource){mobileSource.remove();mobileSource=null;img.src=imgUrl;return;}
-                        picture.remove();link.classList.remove('has-artwork');
-                    };
+
+            if(cat.key==='promocao'&&config.campaign){
+                const artwork=mcoCreatePromoCampaignArtwork(config.campaign);
+                link.classList.add('mco-promo-banner');
+                if(artwork.isYearEnd)link.classList.add('mco-promo-year-end');
+                link.append(artwork.image);
+                if(artwork.overlay)link.append(artwork.overlay);
+            }else{
+                const media=mcoCreateCategoryBannerMedia(cat,config,context);
+                if(media){
+                    if(cat.key==='lancamento-em-oferta')link.classList.add('mco-launch-banner');
+                    if(cat.key==='pre-venda')link.classList.add('mco-preorder-banner');
+                    if(cat.key==='catalogo')link.classList.add('mco-catalog-banner');
+                    link.append(media);
+                }else{
+                    const imgUrl=mcoHomePublicImage(config.image);
+                    if(imgUrl){
+                        link.classList.add('has-artwork');
+                        const picture=document.createElement('picture');
+                        const mobileUrl=mcoHomePublicImage(config.imageMobile);
+                        let mobileSource=null;
+                        if(mobileUrl){mobileSource=document.createElement('source');mobileSource.media='(max-width: 700px)';mobileSource.srcset=mobileUrl;picture.append(mobileSource);}
+                        const img=document.createElement('img');img.className='mco-static-banner-art';img.alt='Arte promocional de '+config.title;
+                        img.loading='lazy';img.decoding='async';
+                        if(config.psnCampaign)mcoPsnCampaignSetImage(img,config.image);
+                        else{
+                            img.src=imgUrl;
+                            img.onerror=()=>{
+                                if(mobileSource){mobileSource.remove();mobileSource=null;img.src=imgUrl;return;}
+                                picture.remove();link.classList.remove('has-artwork');
+                            };
+                        }
+                        picture.append(img);link.append(picture);
+                    }
                 }
-                picture.append(img);link.append(picture);
             }
-            const text=document.createElement('span');text.className='mco-chome-banner-copy';
+            const text=document.createElement('span');text.className='mco-chome-banner-copy mco-banner-copy-animated';
             const kicker=document.createElement('span');kicker.className='mco-chome-kicker';kicker.textContent='EXPLORAR CATEGORIA';
             const heading=document.createElement('strong');heading.textContent=config.title;
             const desc=document.createElement('small');desc.textContent=config.description;
@@ -6405,9 +6428,9 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             campaigns.forEach(c=>{
                 const own=listings.filter(g=>g.campaignId===c.id);if(!own.length)return;
                 const campaignCat={...cat,key:'promocao',campaignId:c.id};
-                const config={title:c.name,description:'Ofertas da PlayStation Store · válidas até '+new Date(c.end).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),image:c.banner,imageMobile:'',psnCampaign:true};
+                const config={title:c.name,description:'Ofertas da PlayStation Store · válidas até '+new Date(c.end).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),image:c.banner,imageMobile:'',psnCampaign:true,campaign:c,campaignId:c.id};
                 const section=document.createElement('section');section.className='mco-chome-section';section.dataset.category='promocao';section.dataset.campaign=c.id;
-                section.append(mcoHomeBanner(campaignCat,config));
+                section.append(mcoHomeBanner(campaignCat,config,{games:own}));
                 const grid=document.createElement('div');grid.className='mco-chome-games';
                 mcoHomeTake4('promocao-'+c.id,own).forEach(game=>grid.append(mcoHomeGameCard(game)));
                 section.append(grid);
@@ -6437,6 +6460,74 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             return best;
         }
 
+        function mcoCreatePromoCampaignArtwork(campaign){
+            const name=String(campaign?.name||'').trim();
+            const isYearEnd=/fim\s+de\s+ano/i.test(name);
+            const image=document.createElement('img');
+            image.className='mco-promo-campaign-bg';
+            image.alt=isYearEnd?'Fundo da campanha '+name:'Banner '+name;
+            image.loading='eager';
+            image.decoding='async';
+            let overlay=null;
+
+            if(isYearEnd){
+                overlay=document.createElement('div');
+                overlay.className='mco-clanding-promo-overlay';
+                overlay.setAttribute('role','group');
+                overlay.setAttribute('aria-label','Ofertas de fim de ano');
+
+                const titleWrap=document.createElement('div');
+                titleWrap.className='mco-clanding-promo-title-wrap';
+                const lineOne=document.createElement('span');
+                lineOne.className='mco-clanding-promo-title-line mco-clanding-promo-title-line-one';
+                lineOne.textContent='OFERTAS DE';
+                const lineTwo=document.createElement('span');
+                lineTwo.className='mco-clanding-promo-title-line mco-clanding-promo-title-line-two';
+                lineTwo.textContent='FIM DE ANO';
+                titleWrap.append(lineOne,lineTwo);
+                overlay.append(titleWrap);
+
+                const best=mcoGetCampaignBestDiscount(campaign.id);
+                if(best.percent>0){
+                    const badgeWrap=document.createElement('div');
+                    badgeWrap.className='mco-clanding-promo-discount-wrap';
+                    const badge=document.createElement('div');
+                    badge.className='mco-clanding-promo-discount';
+                    badge.setAttribute('role','img');
+                    const label=document.createElement('span');
+                    label.className='mco-clanding-promo-discount-label';
+                    label.textContent='ECONOMIZE ATÉ';
+                    const value=document.createElement('strong');
+                    value.className='mco-clanding-promo-discount-value';
+                    value.textContent=best.percent+'%';
+                    value.dataset.value=best.percent+'%';
+                    badge.append(label,value);
+                    if(best.game&&best.game.name){
+                        badge.title='Maior desconto da campanha: '+best.game.name+' ('+best.percent+'%)';
+                        badge.setAttribute('aria-label','Maior desconto da campanha: '+best.percent+' por cento, no jogo '+best.game.name);
+                    }else badge.setAttribute('aria-label','Maior desconto da campanha: '+best.percent+' por cento');
+                    badgeWrap.append(badge);
+                    overlay.append(badgeWrap);
+                }
+
+                let fallbackTried=false;
+                image.onerror=()=>{
+                    if(!fallbackTried&&campaign?.banner){
+                        fallbackTried=true;
+                        if(overlay)overlay.remove();
+                        mcoPsnCampaignSetImage(image,campaign.banner);
+                    }else{
+                        image.hidden=true;
+                        if(overlay)overlay.remove();
+                    }
+                };
+                image.src='./banner-promo-fundo.webp';
+            }else{
+                mcoPsnCampaignSetImage(image,campaign?.banner);
+            }
+            return {image,overlay,isYearEnd};
+        }
+
         function mcoHomeRenderCampaignLanding(target, selectedCampaignId=''){
             const box=target||document.getElementById('mcoCategoryCampaignBanners');
             if(!box)return [];
@@ -6454,70 +6545,13 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             }
             box.classList.remove('is-fallback');
             visible.forEach(c=>{
-                const isYearEndCampaign=!!selectedCampaignId&&c.id===selectedCampaignId&&/fim\s+de\s+ano/i.test(String(c.name||''));
+                const artwork=mcoCreatePromoCampaignArtwork(c);
                 const a=document.createElement('a');
-                a.className='mco-clanding-campaign-art'+(isYearEndCampaign?' mco-clanding-campaign-art--year-end':'');
+                a.className='mco-clanding-campaign-art'+(artwork.isYearEnd?' mco-clanding-campaign-art--year-end':'');
                 a.href=mcoHomeCategoryUrl('promocao',c.id);
                 a.setAttribute('aria-label','Abrir campanha '+c.name);
-                const img=document.createElement('img');
-                img.alt=isYearEndCampaign?'Arte de fundo da campanha '+c.name:'Banner '+c.name;
-                img.loading='eager';
-                img.decoding='async';
-
-                let promoOverlay=null;
-                if(isYearEndCampaign){
-                    promoOverlay=document.createElement('div');
-                    promoOverlay.className='mco-clanding-promo-overlay';
-                    promoOverlay.setAttribute('role','group');
-                    promoOverlay.setAttribute('aria-label','Ofertas de fim de ano');
-
-                    const titleWrap=document.createElement('div');
-                    titleWrap.className='mco-clanding-promo-title-wrap';
-                    const lineOne=document.createElement('span');
-                    lineOne.className='mco-clanding-promo-title-line mco-clanding-promo-title-line-one';
-                    lineOne.textContent='OFERTAS DE';
-                    const lineTwo=document.createElement('span');
-                    lineTwo.className='mco-clanding-promo-title-line mco-clanding-promo-title-line-two';
-                    lineTwo.textContent='FIM DE ANO';
-                    titleWrap.append(lineOne,lineTwo);
-                    promoOverlay.append(titleWrap);
-
-                    const best=mcoGetCampaignBestDiscount(c.id);
-                    if(best.percent>0){
-                        const badgeWrap=document.createElement('div');
-                        badgeWrap.className='mco-clanding-promo-discount-wrap';
-                        const badge=document.createElement('div');
-                        badge.className='mco-clanding-promo-discount';
-                        badge.setAttribute('role','img');
-                        const label=document.createElement('span');
-                        label.className='mco-clanding-promo-discount-label';
-                        label.textContent='ECONOMIZE ATÉ';
-                        const value=document.createElement('strong');
-                        value.className='mco-clanding-promo-discount-value';
-                        value.textContent=best.percent+'%';
-                        value.dataset.value=best.percent+'%';
-                        badge.append(label,value);
-                        if(best.game&&best.game.name){
-                            badge.title='Maior desconto da campanha: '+best.game.name+' ('+best.percent+'%)';
-                            badge.setAttribute('aria-label','Maior desconto da campanha: '+best.percent+' por cento, no jogo '+best.game.name);
-                        }else{
-                            badge.setAttribute('aria-label','Maior desconto da campanha: '+best.percent+' por cento');
-                        }
-                        badgeWrap.append(badge);
-                        promoOverlay.append(badgeWrap);
-                    }
-
-                    // A arte enviada pelo usuário é o fundo limpo. Se o arquivo não estiver instalado,
-                    // volta à imagem cadastrada no NEXUS e oculta o texto HTML para evitar duplicidade.
-                    img.onerror=()=>{
-                        if(promoOverlay){promoOverlay.hidden=true;}
-                        a.classList.remove('mco-clanding-campaign-art--year-end');
-                        mcoPsnCampaignSetImage(img,c.banner);
-                    };
-                    img.src='./banner-promo-fundo.webp';
-                }else{
-                    mcoPsnCampaignSetImage(img,c.banner);
-                }
+                a.append(artwork.image);
+                if(artwork.overlay)a.append(artwork.overlay);
 
                 const caption=document.createElement('span');
                 caption.className='mco-clanding-campaign-caption';
@@ -6529,8 +6563,6 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     ? 'Oferta PlayStation Store'
                     : 'Válida até '+date.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
                 caption.append(title,expiry);
-                a.append(img);
-                if(promoOverlay)a.append(promoOverlay);
                 a.append(caption);
                 box.append(a);
             });
@@ -6546,7 +6578,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 if(cat.key==='promocao'&&mcoPsnCampaigns.length){mcoHomeRenderPsnCampaignSections(target,cat,listings);continue;}
                 const config=mcoHomeConfig(cat);
                 const section=document.createElement('section');section.className='mco-chome-section';section.dataset.category=cat.key;
-                section.append(mcoHomeBanner(cat,config,listings));
+                section.append(mcoHomeBanner(cat,config,{games:listings}));
                 const grid=document.createElement('div');grid.className='mco-chome-games';
                 mcoHomeTake4(cat.key,listings).forEach(game=>grid.append(mcoHomeGameCard(game)));
                 section.append(grid);
@@ -6614,14 +6646,14 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             if(landing){
                 landing.dataset.category=String(cat?.key||'');
                 const isPreorderRoute=cat?.key==='pre-venda';
-                const isCatalogRoute=cat?.key==='catalogo';
-                landing.classList.remove('mco-preorder-hero-animation','mco-catalog-hero-animation');
+                const hasSharedEntryMotion=!isPromoRoute&&!isPreorderRoute;
+                landing.classList.remove('mco-preorder-hero-animation','mco-category-banner-enter');
                 if(isPreorderRoute){
                     void landing.offsetWidth;
                     landing.classList.add('mco-preorder-hero-animation');
-                }else if(isCatalogRoute){
+                }else if(hasSharedEntryMotion){
                     void landing.offsetWidth;
-                    landing.classList.add('mco-catalog-hero-animation');
+                    landing.classList.add('mco-category-banner-enter');
                 }
                 if(!isPromoRoute){
                     landing.classList.remove('mco-promo-text-animation-test','mco-promo-neon-campaign');
@@ -6674,22 +6706,20 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             }
             if(art){
                 art.replaceChildren();
-                art.classList.remove('is-multi','is-fallback','mco-catalog-landing-art');
-                if(cat.key==='pre-venda'){
-                    art.classList.add('mco-preorder-landing-art');
-                    art.append(mcoCreatePreorderParallax(config?.image));
-                }else if(cat.key==='catalogo'){
-                    const catalogCarousel=mcoCreateCatalogCarousel(meta.catalogGames||games.filter(game=>isCategory(game,cat.category)));
-                    if(catalogCarousel){
-                        art.classList.add('mco-catalog-landing-art');
-                        art.append(catalogCarousel);
-                    }else{
+                art.classList.remove('is-multi','is-fallback','mco-preorder-landing-art','mco-launch-landing-art','mco-catalog-landing-art');
+                if(['lancamento-em-oferta','pre-venda','catalogo'].includes(cat.key)){
+                    if(cat.key==='lancamento-em-oferta')art.classList.add('mco-launch-landing-art');
+                    if(cat.key==='pre-venda')art.classList.add('mco-preorder-landing-art');
+                    if(cat.key==='catalogo')art.classList.add('mco-catalog-landing-art');
+                    const media=mcoCreateCategoryBannerMedia(cat,config,{games:meta.games||[]});
+                    if(media)art.append(media);
+                    else if(cat.key==='catalogo'){
                         art.classList.add('is-fallback');
                         const fallback=document.createElement('div');
                         fallback.className='mco-category-art-fallback';
                         const mark=document.createElement('span');mark.textContent='🎮';
-                        const heading=document.createElement('strong');heading.textContent='CATÁLOGO MCO GAMES';
-                        const sub=document.createElement('small');sub.textContent='Explore os jogos disponíveis';
+                        const heading=document.createElement('strong');heading.textContent='CATÁLOGO';
+                        const sub=document.createElement('small');sub.textContent='Capas dos jogos aparecerão aqui quando houver imagens válidas nos anúncios.';
                         fallback.append(mark,heading,sub);art.append(fallback);
                     }
                 }else if(cat.key==='promocao'){
@@ -6707,6 +6737,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                                 picture.append(source);
                             }
                             const img=document.createElement('img');
+                            img.className='mco-static-banner-art';
                             img.alt='Banner '+name;
                             img.loading='eager';
                             img.decoding='async';
@@ -15130,7 +15161,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 mcoHomeRenderCategoryLanding(matchedCategory,landingConfig,{
                     count:matches.length,
                     campaign:selectedCampaign,
-                    catalogGames:matchedCategory.key==='catalogo'?matches:[]
+                    games:matches
                 });
                 renderFilteredResults(matches,'',matchedCategory.category,platformVal);
                 return;
@@ -18251,7 +18282,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const theme=allowed.has(String(raw||'').toLowerCase())?String(raw).toLowerCase():'default';
     document.documentElement.dataset.mcoTheme=theme;
     const hero=document.getElementById('mcoThemeHero');
-    if(hero)hero.hidden=theme!=='gta6';
+    if(hero)hero.hidden=false;
     const meta=document.querySelector('meta[name="theme-color"]');
     if(meta)meta.content=theme==='gta6'?'#140d20':'#07121d';
     document.documentElement.dataset.mcoThemeReady='true';
@@ -19574,129 +19605,151 @@ body > .container { padding-top: 12px !important; }
 </style>
 
 
-<style id="mco-catalog-marquee-2m343">
-/* 2M.3.43 — carrossel contínuo com capas reais da aba Catálogo.
-   O mesmo helper é usado pela HOME e pela página exclusiva da categoria. */
-.mco-chome-banner.mco-catalog-carousel-banner{
-  background:radial-gradient(circle at 86% 45%,rgba(45,185,255,.18),transparent 34%),
-             linear-gradient(112deg,#07182b 0%,#102e4a 58%,#10203b 100%)!important;
-  border-color:rgba(91,190,232,.62)!important;
+<style id="mco-store-shared-banners-2m344">
+/* 2M.3.44 — HOME e página da categoria usam os mesmos media factories e keyframes. */
+.mco-brand-hero{
+  height:clamp(132px,13.2vw,174px)!important;min-height:132px!important;max-height:174px!important;
+  aspect-ratio:auto!important;border-color:#3d7898!important;
+  background:radial-gradient(ellipse at 82% 42%,rgba(42,190,255,.22),transparent 34%),
+             radial-gradient(ellipse at 68% 90%,rgba(201,73,174,.18),transparent 36%),
+             linear-gradient(110deg,#0b1224 0%,#132b4a 58%,#101a33 100%)!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.32)!important;
 }
-.mco-chome-banner.mco-catalog-carousel-banner::before{display:none!important}
-.mco-chome-banner.mco-catalog-carousel-banner::after{
-  z-index:0!important;
-  background:linear-gradient(90deg,rgba(5,13,27,.98) 0%,rgba(5,15,31,.94) 35%,rgba(5,18,34,.70) 53%,rgba(5,18,34,.16) 100%)!important;
-}
-.mco-chome-banner.mco-catalog-carousel-banner .mco-chome-banner-copy{
-  z-index:3!important;width:52%!important;max-width:620px!important;
-  padding:20px clamp(18px,3.7vw,42px)!important;
-}
-.mco-catalog-marquee{
-  position:absolute;top:0;right:0;bottom:0;left:36%;z-index:1;
-  display:flex;align-items:center;overflow:hidden;min-width:0;height:100%;
-  pointer-events:none;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.22) 7%,#000 19%,#000 93%,transparent 100%);
-  mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.22) 7%,#000 19%,#000 93%,transparent 100%);
-}
-.mco-catalog-marquee-track{
-  display:flex;align-items:center;flex:0 0 auto;width:max-content;height:100%;
-  animation:mcoCatalogMarquee 44s linear infinite;will-change:transform;
-}
-.mco-catalog-marquee-group{
-  display:flex;align-items:center;gap:10px;flex:0 0 auto;
-  height:100%;padding:0 10px 0 0;
-}
-.mco-catalog-cover{
-  position:relative;display:block;flex:0 0 78px;width:78px;height:116px;
-  overflow:hidden;border:1px solid rgba(146,218,255,.58);border-radius:9px;
-  background:linear-gradient(145deg,#193c5c,#101a2c);
-  box-shadow:0 8px 22px rgba(0,0,0,.38),0 0 12px rgba(48,173,235,.12);
-  transform:perspective(700px) rotateY(-5deg);
-}
-.mco-catalog-cover img{
-  display:block;width:100%;height:100%;object-fit:cover;object-position:center;
-  filter:saturate(1.04) contrast(1.03);
-}
-.mco-chome-banner.mco-catalog-carousel-banner:hover .mco-catalog-marquee-track,
-.mco-chome-banner.mco-catalog-carousel-banner:focus-visible .mco-catalog-marquee-track,
-#mcoCategoryLanding.mco-catalog-hero-animation .mco-category-landing-main:hover .mco-catalog-marquee-track{
-  animation-play-state:paused;
-}
-.mco-chome-banner.mco-catalog-carousel-banner .mco-chome-banner-copy>*{
-  opacity:0;transform:translateX(-11px);
-  animation:mcoCatalogCopyEnter .58s ease-out both;
-}
-.mco-chome-banner.mco-catalog-carousel-banner .mco-chome-banner-copy>*:nth-child(1){animation-delay:.08s}
-.mco-chome-banner.mco-catalog-carousel-banner .mco-chome-banner-copy>*:nth-child(2){animation-delay:.18s}
-.mco-chome-banner.mco-catalog-carousel-banner .mco-chome-banner-copy>*:nth-child(3){animation-delay:.29s}
-.mco-chome-banner.mco-catalog-carousel-banner .mco-chome-banner-copy>*:nth-child(4){animation-delay:.40s}
+.mco-brand-hero:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 0 54%,rgba(78,207,255,.08) 54.2% 54.6%,transparent 55%),
+             radial-gradient(circle at 82% 45%,rgba(61,213,255,.16),transparent 23%);
+  animation:mcoBrandGlow 12s ease-in-out infinite alternate}
+.mco-brand-hero:after{background:linear-gradient(90deg,rgba(5,12,25,.22),transparent 76%)!important}
+.mco-brand-hero .mco-theme-hero-copy,.mco-brand-hero picture{display:none!important}
+.mco-brand-hero-copy{position:relative;z-index:2;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;
+  width:min(68%,820px);height:100%;padding:15px clamp(20px,4vw,48px);color:#fff}
+.mco-brand-hero-copy h1{font-size:clamp(22px,3vw,38px);font-weight:950;line-height:1.02;letter-spacing:-.045em;text-shadow:0 3px 14px #000b}
+.mco-brand-hero-copy p{font-size:clamp(11px,1.08vw,14px);line-height:1.35;color:#c8dced}
+.mco-brand-hero-copy .mco-theme-kicker{font-size:10px;font-weight:950;letter-spacing:.18em;color:#79e6f5}
+.mco-brand-hero .mco-theme-hero-cta{padding:7px 12px;border-color:#72dfff;background:linear-gradient(110deg,#c83f92,#087f9f);font-size:11px}
+.mco-brand-hero-mark{position:absolute;z-index:1;right:6%;top:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transform:translateY(-50%) rotate(-5deg);color:#eafaff;text-shadow:0 0 24px rgba(64,213,255,.5);opacity:.92}
+.mco-brand-hero-mark span{font-size:clamp(40px,7vw,88px);font-weight:1000;line-height:.8;letter-spacing:-.1em}
+.mco-brand-hero-mark small{font-size:clamp(9px,1.2vw,15px);font-weight:950;letter-spacing:.38em;margin-top:9px}
+@keyframes mcoBrandGlow{0%{opacity:.65;transform:translateX(-5px)}100%{opacity:1;transform:translateX(5px)}}
 
-/* Página exclusiva do Catálogo: mesma faixa e as mesmas capas da HOME. */
-#mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-category-landing-copy{
-  flex:0 1 51%!important;width:51%!important;max-width:650px!important;
+/* Corrige a cascata de z-index: o seletor antigo .mco-chome-banner img colocava as duas camadas atrás do banner. */
+.mco-chome-banner .mco-preorder-parallax .mco-preorder-parallax-bg{z-index:0!important}
+.mco-chome-banner .mco-preorder-parallax .mco-preorder-parallax-character{z-index:1!important}
+.mco-chome-banner .mco-launch-parallax .mco-launch-parallax-bg{z-index:0!important}
+.mco-chome-banner .mco-launch-parallax .mco-launch-parallax-character{z-index:2!important}
+.mco-preorder-parallax,.mco-launch-parallax{position:absolute;inset:0;z-index:0;display:block;width:100%;height:100%;overflow:hidden;isolation:isolate;pointer-events:none}
+.mco-launch-parallax{background:linear-gradient(90deg,#15131d 0%,#5b5660 48%,#efefef 100%)}
+.mco-launch-parallax:before{content:'';position:absolute;inset:-3%;z-index:1;pointer-events:none;background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.04) 38%,rgba(255,255,255,.18) 52%,rgba(255,255,255,.02) 66%,transparent 100%);background-size:155% 100%;background-position:0% 50%;animation:mcoLaunchBackdropSweep 15s ease-in-out infinite alternate}
+.mco-launch-parallax-bg,.mco-launch-parallax-character{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:center center;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.mco-launch-parallax-bg{z-index:0;transform-origin:55% 50%;animation:mcoLaunchSceneDrift 15s ease-in-out infinite alternate;will-change:transform}
+.mco-launch-parallax-character{z-index:2;transform-origin:83% 78%;animation:mcoLaunchCharacterDrift 8.8s ease-in-out infinite alternate;filter:drop-shadow(0 3px 8px rgba(4,12,28,.14));will-change:transform}
+.mco-chome-banner.mco-launch-banner:after{background:linear-gradient(90deg,rgba(11,12,22,.94) 0%,rgba(27,25,37,.84) 35%,rgba(52,49,59,.40) 59%,rgba(15,16,26,.04) 100%)!important}
+.mco-chome-banner.mco-launch-banner .mco-chome-banner-copy{width:min(53%,680px)!important}
+#mcoCategoryLanding.mco-category-hero[data-category="lancamento-em-oferta"] .mco-category-landing-art:after{
+  background:linear-gradient(90deg,rgba(7,12,30,.96) 0%,rgba(20,18,32,.86) 34%,rgba(45,42,53,.42) 58%,rgba(7,12,30,.06) 100%)!important}
+#mcoCategoryLanding.mco-category-hero[data-category="lancamento-em-oferta"] .mco-category-landing-copy{width:min(53%,680px)!important}
+
+@keyframes mcoLaunchSceneDrift{
+  0%{transform:scale(1.006) translate3d(0,0,0)}
+  100%{transform:scale(1.035) translate3d(-8px,-2px,0)}
 }
-#mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-category-landing-art{
-  background:radial-gradient(circle at 82% 45%,rgba(45,185,255,.18),transparent 36%),
-             linear-gradient(112deg,#07182b 0%,#102e4a 58%,#10203b 100%)!important;
+@keyframes mcoLaunchBackdropSweep{0%{background-position:0% 50%;transform:scale(1.005)}100%{background-position:100% 50%;transform:scale(1.035)}}
+@keyframes mcoLaunchCharacterDrift{
+  0%{transform:translate3d(1px,0,0) scale(1.012)}
+  50%{transform:translate3d(-5px,-3px,0) scale(1.04)}
+  100%{transform:translate3d(2px,-1px,0) scale(1.022)}
 }
-#mcoCategoryLanding.mco-category-hero[data-category]:not([data-category="promocao"]) .mco-category-landing-art::after{
-  background:linear-gradient(90deg,rgba(7,12,30,.98) 0%,rgba(7,12,30,.93) 34%,rgba(7,12,30,.68) 53%,rgba(7,12,30,.08) 100%)!important;
+@keyframes mcoPreorderSceneDrift{
+  0%{transform:scale(1.008) translate3d(0,0,0)}
+  100%{transform:scale(1.038) translate3d(-10px,-2px,0)}
 }
-#mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-catalog-marquee{
-  left:36%;right:0;width:auto;
+@keyframes mcoPreorderCharacterDrift{
+  0%{transform:translate3d(1px,0,0) scale(1.012)}
+  50%{transform:translate3d(-6px,-4px,0) scale(1.045)}
+  100%{transform:translate3d(3px,-1px,0) scale(1.022)}
 }
-#mcoCategoryLanding.mco-category-hero.mco-catalog-hero-animation[data-category="catalogo"] .mco-category-landing-copy>*{
-  opacity:0;transform:translateX(-11px);
-  animation:mcoCatalogCopyEnter .58s ease-out both!important;
-}
-#mcoCategoryLanding.mco-category-hero.mco-catalog-hero-animation[data-category="catalogo"] .mco-category-landing-copy>*:nth-child(1){animation-delay:.08s!important}
-#mcoCategoryLanding.mco-category-hero.mco-catalog-hero-animation[data-category="catalogo"] .mco-category-landing-copy>*:nth-child(2){animation-delay:.18s!important}
-#mcoCategoryLanding.mco-category-hero.mco-catalog-hero-animation[data-category="catalogo"] .mco-category-landing-copy>*:nth-child(3){animation-delay:.29s!important}
-#mcoCategoryLanding.mco-category-hero.mco-catalog-hero-animation[data-category="catalogo"] .mco-category-landing-copy>*:nth-child(4){animation-delay:.40s!important}
-#mcoCategoryLanding.mco-category-hero.mco-catalog-hero-animation[data-category="catalogo"] .mco-category-landing-copy>*:nth-child(5){animation-delay:.51s!important}
-@keyframes mcoCatalogMarquee{
-  from{transform:translate3d(0,0,0)}
-  to{transform:translate3d(-50%,0,0)}
-}
-@keyframes mcoCatalogCopyEnter{
-  from{opacity:0;transform:translateX(-11px)}
-  to{opacity:1;transform:translateX(0)}
+
+/* Carrossel usa exclusivamente game.img dos jogos já classificados em Catálogo. */
+.mco-catalog-marquee{position:absolute;inset:0 0 0 44%;z-index:0;display:block;overflow:hidden;pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 10%,#000 91%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 10%,#000 91%,transparent 100%)}
+.mco-catalog-marquee-track{position:absolute;left:0;top:50%;display:flex;align-items:center;width:max-content;height:100%;transform:translateY(-50%);
+  animation:mcoCatalogMarquee var(--mco-catalog-duration,42s) linear infinite;will-change:transform}
+.mco-catalog-marquee-group{display:flex;flex:0 0 auto;align-items:center;gap:11px;height:100%;padding-right:11px}
+.mco-catalog-cover-tile{position:relative;display:block;flex:0 0 auto;width:76px;height:116px;overflow:hidden;border:1px solid rgba(155,215,255,.62);border-radius:8px;
+  background:#111c2b;box-shadow:0 8px 22px rgba(0,0,0,.42);transform:perspective(620px) rotateY(-7deg);transition:transform .25s,border-color .25s}
+.mco-catalog-cover-tile img{position:static!important;inset:auto!important;display:block;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;z-index:auto!important}
+.mco-chome-banner.mco-catalog-banner:after{background:linear-gradient(90deg,rgba(5,12,25,.97) 0%,rgba(5,12,25,.91) 34%,rgba(5,12,25,.42) 59%,rgba(5,12,25,.12) 100%)!important}
+.mco-chome-banner.mco-catalog-banner .mco-chome-banner-copy{width:min(44%,560px)!important}
+#mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-category-landing-art:after{
+  background:linear-gradient(90deg,rgba(7,12,30,.97) 0%,rgba(7,12,30,.91) 34%,rgba(7,12,30,.44) 59%,rgba(7,12,30,.12) 100%)!important}
+#mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-catalog-marquee{left:44%}
+#mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-category-landing-copy{width:min(44%,560px)!important}
+.mco-chome-banner.mco-catalog-banner:hover .mco-catalog-marquee-track,
+#mcoCategoryLanding.mco-category-hero[data-category="catalogo"]:hover .mco-catalog-marquee-track{animation-play-state:paused}
+@keyframes mcoCatalogMarquee{from{transform:translate3d(0,-50%,0)}to{transform:translate3d(-50%,-50%,0)}}
+
+/* Entrada compartilhada do texto na HOME; a página exclusiva recebe a mesma sequência. */
+.mco-chome-banner .mco-banner-copy-animated>*{opacity:0;transform:translate3d(-10px,4px,0);animation:mcoSharedBannerCopyIn .58s cubic-bezier(.2,.75,.25,1) both}
+.mco-chome-banner .mco-banner-copy-animated>*:nth-child(1){animation-delay:.07s}
+.mco-chome-banner .mco-banner-copy-animated>*:nth-child(2){animation-delay:.18s}
+.mco-chome-banner .mco-banner-copy-animated>*:nth-child(3){animation-delay:.31s}
+.mco-chome-banner .mco-banner-copy-animated>*:nth-child(4){animation-delay:.44s}
+#mcoCategoryLanding.mco-category-hero.mco-category-banner-enter[data-category]:not([data-category="promocao"]) .mco-category-landing-copy>*{
+  opacity:0!important;transform:translate3d(-10px,4px,0)!important;animation:mcoSharedBannerCopyIn .58s cubic-bezier(.2,.75,.25,1) both!important}
+#mcoCategoryLanding.mco-category-hero.mco-category-banner-enter[data-category]:not([data-category="promocao"]) .mco-category-landing-copy>*:nth-child(1){animation-delay:.07s!important}
+#mcoCategoryLanding.mco-category-hero.mco-category-banner-enter[data-category]:not([data-category="promocao"]) .mco-category-landing-copy>*:nth-child(2){animation-delay:.18s!important}
+#mcoCategoryLanding.mco-category-hero.mco-category-banner-enter[data-category]:not([data-category="promocao"]) .mco-category-landing-copy>*:nth-child(3){animation-delay:.31s!important}
+#mcoCategoryLanding.mco-category-hero.mco-category-banner-enter[data-category]:not([data-category="promocao"]) .mco-category-landing-copy>*:nth-child(4){animation-delay:.44s!important}
+#mcoCategoryLanding.mco-category-hero.mco-category-banner-enter[data-category]:not([data-category="promocao"]) .mco-category-landing-copy>*:nth-child(5){animation-delay:.56s!important}
+@keyframes mcoSharedBannerCopyIn{to{opacity:1;transform:translate3d(0,0,0)}}
+
+/* Categorias que ainda usam uma única arte recebem o mesmo zoom ambiente, sem GIF. */
+.mco-chome-banner .mco-static-banner-art,
+.mco-category-landing-art picture .mco-static-banner-art{animation:mcoStaticBannerDrift 18s ease-in-out infinite alternate;transform-origin:center center;will-change:transform}
+@keyframes mcoStaticBannerDrift{0%{transform:scale(1.006)}100%{transform:scale(1.03)}}
+
+/* A mesma arte de Promoções agora é usada na HOME e na página da campanha. */
+.mco-chome-banner>.mco-promo-campaign-bg{z-index:0!important;object-fit:cover!important;object-position:center center!important}
+.mco-clanding-campaign-art>.mco-promo-campaign-bg{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center center!important}
+.mco-promo-year-end>.mco-promo-campaign-bg,
+.mco-clanding-campaign-art--year-end>.mco-promo-campaign-bg{animation:mcoPromoBackgroundDrift 18s ease-in-out infinite alternate;will-change:transform}
+.mco-chome-banner.mco-promo-year-end:after{background:linear-gradient(90deg,rgba(3,11,25,.96) 0%,rgba(3,11,25,.89) 31%,rgba(3,11,25,.60) 55%,rgba(3,11,25,.20) 79%,rgba(3,11,25,.07) 100%)!important}
+.mco-chome-banner.mco-promo-year-end .mco-chome-banner-copy{z-index:5;width:min(40%,540px)!important;max-width:540px!important}
+.mco-chome-banner.mco-promo-year-end .mco-clanding-promo-overlay{z-index:4}
+@keyframes mcoPromoBackgroundDrift{0%{transform:scale(1.006)}100%{transform:scale(1.035)}}
+@media(min-width:801px) and (max-width:1050px){
+  .mco-chome-banner.mco-promo-year-end .mco-chome-banner-copy{width:42%!important;padding:15px 18px!important}
 }
 @media(max-width:800px){
-  .mco-chome-banner.mco-catalog-carousel-banner{height:158px!important;min-height:158px!important;max-height:158px!important}
-  .mco-chome-banner.mco-catalog-carousel-banner .mco-chome-banner-copy{
-    width:59%!important;max-width:59%!important;padding:13px 14px!important;gap:5px!important;
-  }
-  .mco-chome-banner.mco-catalog-carousel-banner .mco-chome-banner-copy strong{font-size:clamp(17px,4.4vw,22px)!important;line-height:1.08!important}
-  .mco-chome-banner.mco-catalog-carousel-banner .mco-chome-banner-copy small{font-size:10px!important;line-height:1.25!important}
-  .mco-chome-banner.mco-catalog-carousel-banner .mco-chome-go{font-size:9px!important;padding:5px 8px!important}
-  .mco-chome-banner.mco-catalog-carousel-banner .mco-catalog-marquee{left:35%;width:65%}
-  .mco-catalog-marquee-group{gap:7px;padding-right:7px}
-  .mco-catalog-cover{flex-basis:48px;width:48px;height:70px;border-radius:7px}
-  #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-category-landing-main{min-height:148px!important;height:148px!important;max-height:148px!important}
-  #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-category-landing-copy{
-    flex:0 1 61%!important;width:61%!important;max-width:none!important;min-height:148px!important;padding:13px 14px!important;
-  }
-  #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-clanding-title{font-size:clamp(18px,4.8vw,23px)!important}
-  #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-clanding-desc{font-size:10px!important}
-  #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-category-meta-pill,
-  #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-category-share-compact{font-size:9px!important;padding:4px 6px!important}
-  #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-category-view-games{font-size:9px!important;padding:5px 8px!important;min-height:26px!important}
-  #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-catalog-marquee{left:35%;width:65%}
-  #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-catalog-cover{flex-basis:42px;width:42px;height:62px}
+  .mco-brand-hero{height:126px!important;min-height:126px!important;max-height:126px!important;border-radius:14px!important}
+  .mco-brand-hero-copy{width:70%;padding:10px 14px;gap:4px}
+  .mco-brand-hero-copy h1{font-size:clamp(18px,4.5vw,25px)}
+  .mco-brand-hero-copy p{font-size:10px;max-width:95%}
+  .mco-brand-hero-copy .mco-theme-kicker{font-size:8px}
+  .mco-brand-hero-mark{right:4%}
+  .mco-chome-banner.mco-promo-year-end .mco-chome-banner-copy{width:54%!important;padding:12px 11px!important;gap:4px!important}
+  .mco-chome-banner.mco-catalog-banner .mco-chome-banner-copy{width:52%!important;padding:12px 13px!important}
+  .mco-catalog-marquee{left:53%}
+  .mco-catalog-cover-tile{width:54px;height:82px;border-radius:6px}
+  .mco-catalog-marquee-group{gap:8px;padding-right:8px}
+  .mco-catalog-marquee-track{animation-duration:var(--mco-catalog-duration,34s)}
+  .mco-chome-banner.mco-launch-banner .mco-chome-banner-copy{width:62%!important;padding:12px 13px!important}
 }
 @media(max-width:390px){
-  .mco-chome-banner.mco-catalog-carousel-banner .mco-chome-banner-copy{width:62%!important;max-width:62%!important;padding:11px!important}
-  #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-category-landing-copy{flex-basis:64%!important;width:64%!important;padding:11px!important}
-  #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-catalog-cover{flex-basis:37px;width:37px;height:55px}
+  .mco-chome-banner.mco-promo-year-end .mco-chome-banner-copy{width:52%!important;padding:11px 9px!important}
+  .mco-chome-banner.mco-catalog-banner .mco-chome-banner-copy{width:50%!important}
+  .mco-catalog-marquee{left:55%}
 }
 @media(prefers-reduced-motion:reduce){
-  .mco-catalog-marquee-track,
-  .mco-chome-banner.mco-catalog-carousel-banner .mco-chome-banner-copy>*,
-  #mcoCategoryLanding.mco-catalog-hero-animation .mco-category-landing-copy>*{
-    animation:none!important;transform:none!important;opacity:1!important;
-  }
-  .mco-catalog-marquee-group[data-copy="1"]{display:none!important}
+  .mco-brand-hero:before,.mco-launch-parallax:before,.mco-launch-parallax-bg,.mco-launch-parallax-character,
+  .mco-preorder-parallax-bg,.mco-preorder-parallax-character,
+  .mco-catalog-marquee-track,.mco-promo-year-end>.mco-promo-campaign-bg,
+  .mco-clanding-campaign-art--year-end>.mco-promo-campaign-bg,
+  .mco-chome-banner .mco-static-banner-art,.mco-category-landing-art picture .mco-static-banner-art,
+  .mco-chome-banner .mco-banner-copy-animated>*,
+  #mcoCategoryLanding.mco-category-banner-enter .mco-category-landing-copy>*{
+    animation:none!important;transform:none!important;opacity:1!important;filter:none!important}
 }
 </style>
 
