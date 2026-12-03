@@ -23,7 +23,7 @@
     <meta name="mco-category-banners-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
     <meta name="mco-preorder-parallax-version" content="STORE-2M.3.44-TWO-LAYER-MOTION-TUNED">
     <meta name="mco-launch-parallax-version" content="STORE-2M.3.44-LAUNCH-TWO-LAYER">
-    <meta name="mco-catalog-carousel-version" content="STORE-2M.3.50-GROW-HOLD-SLIDE-FADE">
+    <meta name="mco-catalog-carousel-version" content="STORE-2M.3.51-SHARP-DUAL-COVER-HIGHLIGHT">
     <meta name="mco-catalog-count-version" content="STORE-2M.3.50-CATALOG-UNIQUE-VISIBLE-COUNT">
     <meta name="mco-psn-campaign-resilience" content="STORE-2M.3.49-STALE-WHILE-REVALIDATE">
     <meta name="mco-link-version" content="MCO-LINK-1.0">
@@ -6364,7 +6364,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             const tileSize=isSmallMobile?44:(isMobile?48:78);
             const tileGap=isSmallMobile?18:(isMobile?20:30);
             const estimatedBannerWidth=Math.max(320,(window.innerWidth||1200)-48);
-            const marqueeRatio=isSmallMobile?0.45:(isMobile?0.47:0.56);
+            const marqueeRatio=isSmallMobile?0.45:(isMobile?0.47:0.57);
             const estimatedMarqueeWidth=estimatedBannerWidth*marqueeRatio;
             const minTiles=Math.max(2,Math.ceil((estimatedMarqueeWidth+tileSize*2)/(tileSize+tileGap))+1);
             const displayGames=selected.slice();
@@ -6408,7 +6408,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
              * A capa cresce, permanece em destaque numa zona segura e diminui
              * antes de alcançar a borda direita. Assim, a maior capa aparece inteira.
              */
-            const durationMs=Math.max(28000,displayGames.length*3100);
+            const durationMs=Math.max(36000,displayGames.length*4300);
             const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             let startedAt=null;
             let pausedAt=0;
@@ -6450,19 +6450,33 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     }
                 }
 
-                const groupWidth=groups[0]?.offsetWidth||displayGames.length*(tileSize+tileGap);
                 const viewportWidth=Math.max(1,marquee.clientWidth||estimatedMarqueeWidth);
                 const bannerHeight=Math.max(120,banner?.clientHeight||(isMobile?156:174));
-                const baseTileSize=Math.max(1,groups[0]?.querySelector('.mco-catalog-cover-tile')?.offsetWidth||tileSize);
                 const mobileNow=window.matchMedia('(max-width: 800px)').matches;
-                const verticalMargin=mobileNow?14:18;
-                const scaleCeiling=mobileNow?2.55:2.15;
-                const verticalMaxScale=(bannerHeight-verticalMargin)/baseTileSize;
-                // A capa também precisa caber horizontalmente no ponto de destaque.
-                // Em banners estreitos, reduzimos um pouco o máximo em vez de cortar a arte.
-                const horizontalMaxScale=(viewportWidth*.96-20)/baseTileSize;
-                const maxScale=Math.max(1,Math.min(scaleCeiling,verticalMaxScale,horizontalMaxScale));
-                const minScale=.42;
+                const smallMobileNow=window.matchMedia('(max-width: 390px)').matches;
+                const verticalMargin=mobileNow?16:18;
+                const liveGap=smallMobileNow?14:(mobileNow?16:22);
+
+                // O tamanho real do elemento passa a ser o tamanho máximo de destaque.
+                // Assim a arte não precisa ser ampliada por transform acima de 1x.
+                // A largura também reserva espaço para duas capas lado a lado.
+                const horizontalTileLimit=(viewportWidth-liveGap-20)/2;
+                const targetTileSize=Math.max(44,Math.floor(Math.min(
+                    bannerHeight-verticalMargin-2,
+                    horizontalTileLimit-2,
+                    mobileNow?104:170
+                )));
+                tiles.forEach(({tile})=>{
+                    const size=targetTileSize+'px';
+                    if(tile.style.width!==size)tile.style.width=size;
+                    if(tile.style.height!==size)tile.style.height=size;
+                });
+
+                // Medir depois de aplicar o tamanho físico evita que o trilho
+                // calcule a posição com a antiga largura de 44/48/78 px.
+                const groupWidth=groups[0]?.offsetWidth||displayGames.length*(targetTileSize+liveGap);
+                const baseTileSize=targetTileSize;
+                const minScale=mobileNow?.38:.40;
 
                 const elapsed=(paused?pausedAt:now)-startedAt-pausedTotal;
                 const cycleProgress=reducedMotion?0:((elapsed%durationMs)/durationMs);
@@ -6470,28 +6484,27 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 const trackX=-groupWidth+distance;
                 track.style.transform=`translate3d(${trackX.toFixed(2)}px,-50%,0)`;
 
-                // A capa cresce até ficar 100% visível, mantém o tamanho máximo
-                // durante o deslocamento e só então desaparece por opacidade.
-                // Não há encolhimento na saída: o próprio movimento do trilho
-                // leva a capa para a direita enquanto ela se dissolve suavemente.
-                const highlightStart=-0.08;
-                const highlightEnd=0.48;
-                const fadeOutStart=Math.max(0.64,Math.min(0.84,1-((baseTileSize*maxScale*0.5+8)/viewportWidth)-0.03));
-                const fadeOutEnd=1.08;
+                // Sequência visual: entrada pequena -> crescimento -> destaque
+                // inteiro -> deslizamento no tamanho máximo -> fade-out à direita.
+                // A capa nunca encolhe durante a saída.
+                const growStart=0.02;
+                const growEnd=0.40;
+                const fadeOutStart=0.40;
+                const fadeOutEnd=0.80;
                 tiles.forEach(({tile,copyIndex})=>{
                     if(!tile.isConnected)return;
                     const centerX=trackX+(copyIndex*groupWidth)+tile.offsetLeft+(tile.offsetWidth/2);
                     const position=centerX/viewportWidth;
 
-                    const growProgress=smoothstep((position-highlightStart)/(highlightEnd-highlightStart));
-                    const scale=minScale+((maxScale-minScale)*growProgress);
-                    const enterOpacity=smoothstep((position+0.10)/0.12);
+                    const growProgress=smoothstep((position-growStart)/(growEnd-growStart));
+                    const scale=minScale+((1-minScale)*growProgress);
+                    const enterOpacity=smoothstep((position+0.02)/0.12);
                     const exitOpacity=1-smoothstep((position-fadeOutStart)/(fadeOutEnd-fadeOutStart));
                     const opacity=clamp(enterOpacity*exitOpacity,0,1);
 
-                    // O tamanho máximo é calculado pela altura do banner. A posição
-                    // de destaque foi adiantada o suficiente para a capa caber inteira.
-                    // Na saída, mantém a escala e deixa o overflow + fade fazerem o efeito.
+                    // O tamanho de layout já é o tamanho final da capa. A escala
+                    // varia apenas de 0.38/0.40 até 1.0: não há ampliação rasterizada.
+                    // Depois do crescimento, somente a opacidade muda na saída.
                     tile.style.transform=`scale(${scale.toFixed(3)})`;
                     tile.style.opacity=opacity.toFixed(3);
                     tile.style.zIndex=String(100+Math.round(scale*100));
@@ -20253,6 +20266,91 @@ body > .container { padding-top: 12px !important; }
 }
 @media(prefers-reduced-motion:reduce){
   .mco-catalog-cover-tile{opacity:1!important;transform:scale(1)!important;}
+}
+</style>
+
+
+<style id="mco-catalog-sharp-dual-highlight-2m351">
+/* 2M.3.51 — duas capas em destaque, deslocamento levemente mais central e nitidez. */
+.mco-catalog-marquee{
+  left:43%!important;
+  overflow:hidden!important;
+  isolation:isolate;
+}
+#mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-catalog-marquee{
+  left:43%!important;
+}
+.mco-chome-banner.mco-catalog-banner .mco-chome-banner-copy{
+  width:min(43%,560px)!important;
+}
+#mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-category-landing-copy{
+  width:min(43%,560px)!important;
+}
+
+/* O trilho e as capas são controlados por um único requestAnimationFrame.
+   Desativar keyframes e camadas forçadas evita duas transformações concorrentes. */
+.mco-catalog-marquee-track{
+  animation:none!important;
+  will-change:auto!important;
+  transform-origin:left center!important;
+}
+.mco-catalog-marquee-group{
+  gap:22px!important;
+  padding-right:22px!important;
+}
+.mco-catalog-cover-tile{
+  box-sizing:border-box!important;
+  flex:0 0 auto!important;
+  width:170px;
+  height:170px;
+  aspect-ratio:1/1;
+  overflow:hidden!important;
+  animation:none!important;
+  animation-delay:0s!important;
+  transition:none!important;
+  transform-origin:center center!important;
+  backface-visibility:visible!important;
+  -webkit-backface-visibility:visible!important;
+  will-change:auto!important;
+  filter:none!important;
+}
+.mco-catalog-cover-tile img{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:contain!important;
+  object-position:center center!important;
+  image-rendering:auto!important;
+  filter:none!important;
+  transform:none!important;
+}
+
+/* Em telas menores, a área visual e o tamanho máximo são recalculados pelo JS. */
+@media(min-width:801px) and (max-width:1050px){
+  .mco-catalog-marquee{left:43%!important}
+  .mco-chome-banner.mco-catalog-banner .mco-chome-banner-copy{width:43%!important}
+  #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-category-landing-copy{width:43%!important}
+}
+@media(max-width:800px){
+  .mco-catalog-marquee{left:52%!important}
+  #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-catalog-marquee{left:52%!important}
+  .mco-chome-banner.mco-catalog-banner .mco-chome-banner-copy{width:52%!important}
+  #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-category-landing-copy{width:52%!important}
+  .mco-catalog-marquee-group{gap:16px!important;padding-right:16px!important}
+}
+@media(max-width:390px){
+  .mco-catalog-marquee{left:54%!important}
+  #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-catalog-marquee{left:54%!important}
+  .mco-chome-banner.mco-catalog-banner .mco-chome-banner-copy{width:50%!important}
+  #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-category-landing-copy{width:50%!important}
+  .mco-catalog-marquee-group{gap:14px!important;padding-right:14px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .mco-catalog-marquee-track,.mco-catalog-cover-tile{
+    animation:none!important;will-change:auto!important;
+  }
 }
 </style>
 
