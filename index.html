@@ -23,8 +23,8 @@
     <meta name="mco-category-banners-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
     <meta name="mco-preorder-parallax-version" content="STORE-2M.3.44-TWO-LAYER-MOTION-TUNED">
     <meta name="mco-launch-parallax-version" content="STORE-2M.3.44-LAUNCH-TWO-LAYER">
-    <meta name="mco-catalog-carousel-version" content="STORE-2M.3.45-SQUARE-GROWTH-LEFT-TO-RIGHT">
-    <meta name="mco-catalog-count-version" content="STORE-2M.3.49-CATALOG-SOURCE-COUNT">
+    <meta name="mco-catalog-carousel-version" content="STORE-2M.3.50-GROW-HOLD-SLIDE-FADE">
+    <meta name="mco-catalog-count-version" content="STORE-2M.3.50-CATALOG-UNIQUE-VISIBLE-COUNT">
     <meta name="mco-psn-campaign-resilience" content="STORE-2M.3.49-STALE-WHILE-REVALIDATE">
     <meta name="mco-link-version" content="MCO-LINK-1.0">
     <meta name="mco-isgd-version" content="MCO-ISGD-1.0">
@@ -6222,57 +6222,34 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             return selected;
         }
 
-        function mcoCatalogListingIdentity(game){
-            const modern=getGameModernPsnProductCode(game);
-            if(modern)return 'PSN:'+modern;
-            const base=String(game?.productBaseCode||'').trim().toUpperCase();
-            if(base&&!/^\d+$/.test(base))return 'BASE:'+base;
-            const code=String(game?.sheetId||'').trim().toUpperCase();
-            if(code&&!/^\d+$/.test(code))return 'CODE:'+code;
-            return 'RECORD:'+String(getGameRecordIdentity(game)||game?.id||game?.name||'');
-        }
-
         /*
-         * Catálogo: a fonte de contagem/listagem é a aba CATALOGO (sourceGames),
-         * não o array global já deduplicado entre categorias. Isso evita perder
-         * registros distintos do Catálogo por uma deduplicação ampla por título.
-         * A prioridade comercial continua preservada: produto ativo em Promoção,
-         * Lançamento, Pré-venda ou Oferta Relâmpago não reaparece no Catálogo.
+         * Catálogo: usa a mesma coleção pública já deduplicada por
+         * applyStoreVisibilityRules() que alimenta as demais abas.
+         * Assim, PS4/PS5 e linhas repetidas do mesmo produto contam uma vez,
+         * enquanto edições distintas continuam sendo produtos distintos.
+         * A prioridade comercial, preço válido, disponibilidade e filtro de
+         * plataforma já foram aplicados na construção de `games`.
          */
         function mcoGetCatalogListings(platform=selectedPlatformFilter){
-            const source=Array.isArray(sourceGames)&&sourceGames.length?sourceGames:(Array.isArray(games)?games:[]);
-            const higherPriority=(Array.isArray(games)?games:[]).filter(game=>
-                isCategory(game,'Promoção')||
-                isCategory(game,'Lançamento em Oferta')||
-                isCategory(game,'Pré Venda')||
-                isCategory(game,'Oferta Relâmpago')
+            const visible=Array.isArray(games)?games:[];
+            return visible.filter(game=>
+                isCategory(game,'Catálogo')&&gameMatchesPlatformFilter(game,platform)
             );
-            const seen=new Set();
-            const result=[];
-            source.forEach(game=>{
-                if(!game||!isCategory(game,'Catálogo'))return;
-                if(game.storeVisibilityMode==='OCULTO_TOTAL'||game.storeVisibilityMode==='RETORNAR_ORIGEM')return;
-                if(!hasValidStorePrice(game)||shouldHideExpiredTimedGame(game))return;
-                if(!gameMatchesPlatformFilter(game,platform))return;
-                if(higherPriority.some(other=>isSameStoreProduct(game,other)))return;
-                const identity=mcoCatalogListingIdentity(game);
-                if(!identity||seen.has(identity))return;
-                seen.add(identity);
-                result.push(game);
-            });
-            return result;
         }
 
         function mcoLogCatalogAudit(){
             const raw=Array.isArray(sourceGames)?sourceGames.filter(game=>isCategory(game,'Catálogo')):[];
             const priced=raw.filter(game=>hasValidStorePrice(game));
-            const available=mcoGetCatalogListings('ALL');
+            const uniqueAllPlatforms=mcoGetCatalogListings('ALL');
+            const uniqueCurrentFilter=mcoGetCatalogListings(selectedPlatformFilter);
             console.info('[MCO GAMES] Auditoria do Catálogo:',{
                 registrosRecebidosDaAba:raw.length,
                 registrosComPreco:priced.length,
                 registrosSemPreco:Math.max(0,raw.length-priced.length),
-                jogosDisponiveisAposPrioridade:available.length,
-                ocultosPorRegraOuPrioridade:Math.max(0,priced.length-available.length)
+                jogosUnicosDisponiveisTodasPlataformas:uniqueAllPlatforms.length,
+                jogosUnicosNoFiltroAtual:uniqueCurrentFilter.length,
+                ocultosPorPrioridadeOuRegra:Math.max(0,priced.length-uniqueAllPlatforms.length),
+                criterio:'mesma deduplicação e visibilidade das demais abas'
             });
         }
 
@@ -6480,7 +6457,11 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 const mobileNow=window.matchMedia('(max-width: 800px)').matches;
                 const verticalMargin=mobileNow?14:18;
                 const scaleCeiling=mobileNow?2.55:2.15;
-                const maxScale=Math.max(1.15,Math.min(scaleCeiling,(bannerHeight-verticalMargin)/baseTileSize));
+                const verticalMaxScale=(bannerHeight-verticalMargin)/baseTileSize;
+                // A capa também precisa caber horizontalmente no ponto de destaque.
+                // Em banners estreitos, reduzimos um pouco o máximo em vez de cortar a arte.
+                const horizontalMaxScale=(viewportWidth*.96-20)/baseTileSize;
+                const maxScale=Math.max(1,Math.min(scaleCeiling,verticalMaxScale,horizontalMaxScale));
                 const minScale=.42;
 
                 const elapsed=(paused?pausedAt:now)-startedAt-pausedTotal;
@@ -6489,25 +6470,30 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 const trackX=-groupWidth+distance;
                 track.style.transform=`translate3d(${trackX.toFixed(2)}px,-50%,0)`;
 
-                const growEnd=mobileNow ? 0.57 : 0.58;
-                const holdEnd=mobileNow ? 0.75 : 0.77;
+                // A capa cresce até ficar 100% visível, mantém o tamanho máximo
+                // durante o deslocamento e só então desaparece por opacidade.
+                // Não há encolhimento na saída: o próprio movimento do trilho
+                // leva a capa para a direita enquanto ela se dissolve suavemente.
+                const highlightStart=-0.08;
+                const highlightEnd=0.48;
+                const fadeOutStart=Math.max(0.64,Math.min(0.84,1-((baseTileSize*maxScale*0.5+8)/viewportWidth)-0.03));
+                const fadeOutEnd=1.08;
                 tiles.forEach(({tile,copyIndex})=>{
                     if(!tile.isConnected)return;
                     const centerX=trackX+(copyIndex*groupWidth)+tile.offsetLeft+(tile.offsetWidth/2);
                     const position=centerX/viewportWidth;
 
-                    const grow=smoothstep(position/growEnd);
-                    const shrink=smoothstep((position-holdEnd)/(1-holdEnd));
-                    const desiredScale=minScale+((maxScale-minScale)*grow*(1-shrink));
+                    const growProgress=smoothstep((position-highlightStart)/(highlightEnd-highlightStart));
+                    const scale=minScale+((maxScale-minScale)*growProgress);
+                    const enterOpacity=smoothstep((position+0.10)/0.12);
+                    const exitOpacity=1-smoothstep((position-fadeOutStart)/(fadeOutEnd-fadeOutStart));
+                    const opacity=clamp(enterOpacity*exitOpacity,0,1);
 
-                    // Limite geométrico: a capa só pode crescer até caber inteira
-                    // dentro da área visível do carrossel, sem ser cortada nas laterais.
-                    const leftClearanceScale=(centerX*2)/baseTileSize;
-                    const rightClearanceScale=((viewportWidth-centerX)*2)/baseTileSize;
-                    const edgeSafeScale=Math.max(0,Math.min(leftClearanceScale,rightClearanceScale));
-                    const scale=Math.max(0,Math.min(desiredScale,edgeSafeScale,maxScale));
-
+                    // O tamanho máximo é calculado pela altura do banner. A posição
+                    // de destaque foi adiantada o suficiente para a capa caber inteira.
+                    // Na saída, mantém a escala e deixa o overflow + fade fazerem o efeito.
                     tile.style.transform=`scale(${scale.toFixed(3)})`;
+                    tile.style.opacity=opacity.toFixed(3);
                     tile.style.zIndex=String(100+Math.round(scale*100));
                 });
 
@@ -20250,6 +20236,23 @@ body > .container { padding-top: 12px !important; }
 @media(prefers-reduced-motion:reduce){
   .mco-catalog-marquee-track{animation:none!important}
   .mco-catalog-cover-tile{animation:none!important}
+}
+</style>
+
+
+<style id="mco-catalog-grow-hold-slide-fade-2m350">
+/* 2M.3.50 — capas crescem, mantêm o tamanho durante a saída e desaparecem suavemente. */
+.mco-catalog-cover-tile{
+  will-change:transform,opacity!important;
+  transition:none!important;
+  transform-origin:center center!important;
+}
+.mco-catalog-cover-tile img{
+  object-fit:contain!important;
+  object-position:center center!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .mco-catalog-cover-tile{opacity:1!important;transform:scale(1)!important;}
 }
 </style>
 
