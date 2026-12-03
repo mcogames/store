@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.49 — banners consolidados, Catálogo ampliado e campanhas resilientes. -->
+<!-- MCO GAMES STORE 2M.3.53 — compartilhamento temático e neve acumulada realista. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -14,12 +14,12 @@
     <meta name="mco-retro-ps5-version" content="NEXUS-2M.2.38-PS4-RETRO-LABEL">
     <meta name="mco-share-video-version" content="MCO-2M.2.61-LIMPEZA-ARTEFATOS-15S-FULLHD-60FPS">
     <meta name="mco-theme-schema-version" content="2">
-    <meta name="mco-theme-version" content="SITE-2M.3.52-CONFIGURABLE-THEME-ENGINE-V2">
+    <meta name="mco-theme-version" content="SITE-2M.3.53-SHARE-THEME-SNOWCAP">
     <meta name="mco-mobile-vertical-feed-fix" content="SITE-2M.2.45-MOBILE-FIRST-IG-FEED">
     <meta name="mco-share-poster-version" content="SITE-2M.3.17-BLACK-FRIDAY-SIDE-TAG">
     <meta name="mco-share-message-version" content="SITE-2M.3.18-BLACK-FRIDAY-COPY">
     <meta name="mco-flash-offer-version" content="SITE-2M.3.21-OFERTA-RELAMPAGO-ARTE-NEXUS">
-    <meta name="mco-site-version" content="SITE-2M.3.52">
+    <meta name="mco-site-version" content="SITE-2M.3.53">
     <meta name="mco-promo-hero-version" content="STORE-2M.3.44-SHARED-PROMO-HERO">
     <meta name="mco-category-banners-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
     <meta name="mco-preorder-parallax-version" content="STORE-2M.3.44-TWO-LAYER-MOTION-TUNED">
@@ -12238,6 +12238,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
 
         async function buildCategoryShareCanvas(category) {
+            if (window.MCOShareTheme?.ready) await window.MCOShareTheme.ready();
             const allGames = games.filter(game => isCategory(game, category));
             if (!allGames.length) throw new Error('Categoria sem jogos disponíveis.');
             const featuredGames = getCategoryShareGames(category, allGames, 4);
@@ -12264,21 +12265,24 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             canvas.height = H;
             const ctx = canvas.getContext('2d');
             if (!ctx) throw new Error('Canvas não disponível.');
+            const shareTheme = window.MCOShareTheme ? window.MCOShareTheme.get() : {theme:'default',palette:{background:'#070e19',surface:'#132235',header:'#102b47',heading:'#ffffff',text:'#d8efff',muted:'#9fb7cd',accent:'#62d2ff',gold:'#62d2ff',border:'#335b7b',price:'#66d0ff'},effects:{cornerSnow:false},components:{banners:true}};
+            const p = shareTheme.palette;
+            const rgba = window.MCOShareTheme ? window.MCOShareTheme.rgba : ((c,a)=>c);
             ctx.textBaseline = 'alphabetic';
             ctx.textAlign = 'left';
 
             // Fundo e detalhes da identidade MCO GAMES.
             const bg = ctx.createLinearGradient(0, 0, W, H);
-            bg.addColorStop(0, '#070e19');
-            bg.addColorStop(1, '#101e30');
+            bg.addColorStop(0, p.background);
+            bg.addColorStop(1, p.surface);
             ctx.fillStyle = bg;
             ctx.fillRect(0, 0, W, H);
-            ctx.fillStyle = '#62d2ff';
+            ctx.fillStyle = p.gold;
             ctx.fillRect(0, 0, W, 7);
 
             // Banner original completo, sem object-fit:cover.
             const bx = 32, by = 28, bw = 1136, bh = 185;
-            ctx.fillStyle = '#102b47';
+            ctx.fillStyle = p.header;
             ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 19); ctx.fill();
             let banner = await mcoShareCategoryLoadImage(config.image || fallbackBanners[key]);
             if (!banner && config.image && fallbackBanners[key])
@@ -12293,18 +12297,28 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 ctx.drawImage(banner, bx + (bw-dw)/2, by + (bh-dh)/2, dw, dh);
             } else {
                 const gradient = ctx.createLinearGradient(bx, by, bx+bw, by+bh);
-                gradient.addColorStop(0,'#174968');gradient.addColorStop(1,'#242b5a');
+                gradient.addColorStop(0,p.header);gradient.addColorStop(1,p.surface);
                 ctx.fillStyle=gradient;ctx.fillRect(bx,by,bw,bh);
             }
             // O banner pode trazer título/percentual já desenhados na metade direita.
+            // No Natal, aplicamos uma tonalidade verde muito leve sem redesenhar ou
+            // ocultar textos/percentuais incorporados à arte original.
+            if (shareTheme.theme === 'natal' && shareTheme.enabled) {
+                ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.12;
+                ctx.fillStyle=p.background;ctx.fillRect(bx,by,bw,bh);ctx.restore();
+            }
             // Mantemos a sombra somente na coluna esquerda para não apagar a arte.
             const overlay = ctx.createLinearGradient(bx, 0, bx+460, 0);
-            overlay.addColorStop(0, 'rgba(2,9,21,.94)');
-            overlay.addColorStop(.72, 'rgba(2,9,21,.78)');
+            overlay.addColorStop(0, rgba(p.background,.94));
+            overlay.addColorStop(.72, rgba(p.background,.78));
             overlay.addColorStop(1, 'rgba(2,9,21,0)');
             ctx.fillStyle = overlay;ctx.fillRect(bx,by,bw,bh);
+            if (shareTheme.effects.cornerSnow && shareTheme.components.banners && shareTheme.theme === 'natal' && window.MCOShareTheme) {
+                window.MCOShareTheme.drawSnowCorner(ctx,bx+3,by+2,Math.min(154,bw*.16),34,false);
+                window.MCOShareTheme.drawSnowCorner(ctx,bx+bw-Math.min(154,bw*.16)-3,by+2,Math.min(154,bw*.16),34,true);
+            }
             ctx.restore();
-            ctx.lineWidth = 2;ctx.strokeStyle = 'rgba(103,211,255,.65)';
+            ctx.lineWidth = 2;ctx.strokeStyle = p.border;
             ctx.beginPath();ctx.roundRect(bx,by,bw,bh,19);ctx.stroke();
 
             // Coluna segura: os textos nunca avançam sobre o título/percentual da arte.
@@ -12312,24 +12326,24 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             const textMaxWidth = 390;
             ctx.save();
             ctx.beginPath();ctx.rect(textX-2,by+10,textMaxWidth+12,bh-20);ctx.clip();
-            ctx.fillStyle = '#83dfff';ctx.font = '900 15px Inter, Arial, sans-serif';
+            ctx.fillStyle = p.gold;ctx.font = '900 15px Inter, Arial, sans-serif';
             ctx.fillText('EXPLORAR CATEGORIA', textX, by+42);
-            ctx.fillStyle = '#fff';ctx.font = '900 40px Inter, Arial, sans-serif';
+            ctx.fillStyle = p.heading;ctx.font = '900 40px Inter, Arial, sans-serif';
             const heading = mcoShareCategoryFitText(ctx, config.title || getCategoryDisplayName(category), textMaxWidth);
             ctx.fillText(heading, textX, by+96);
-            ctx.fillStyle='#d8efff';ctx.font='600 17px Inter, Arial, sans-serif';
+            ctx.fillStyle=p.text;ctx.font='600 17px Inter, Arial, sans-serif';
             const description = mcoShareCategoryFitText(ctx, config.description || '', textMaxWidth);
             ctx.fillText(description, textX, by+134);
-            ctx.fillStyle = 'rgba(64,188,255,.22)';
+            ctx.fillStyle = rgba(p.accent,.24);
             ctx.beginPath();ctx.roundRect(textX,by+148,220,26,8);ctx.fill();
-            ctx.fillStyle='#fff';ctx.font='800 14px Inter, Arial, sans-serif';
+            ctx.fillStyle=p.text;ctx.font='800 14px Inter, Arial, sans-serif';
             ctx.fillText('VER TODOS OS JOGOS  →',textX+14,by+166);
             ctx.restore();
 
-            ctx.fillStyle = '#fff';ctx.font = '900 28px Inter, Arial, sans-serif';
+            ctx.fillStyle = p.heading;ctx.font = '900 28px Inter, Arial, sans-serif';
             ctx.fillText('JOGOS EM DESTAQUE', 33, 263);
             ctx.textAlign = 'right';
-            ctx.fillStyle='#9ec7e3';ctx.font='700 18px Inter, Arial, sans-serif';
+            ctx.fillStyle=p.muted;ctx.font='700 18px Inter, Arial, sans-serif';
             ctx.fillText(allGames.length + ' JOGOS NESTA CATEGORIA', 1166, 262);
             ctx.textAlign='left';
 
@@ -12339,13 +12353,13 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             for(let i=0; i<featuredGames.length; i++) {
                 const game=featuredGames[i];
                 const x=32+i*(cardW+gap), coverY=302, coverH=275;
-                ctx.fillStyle='#132235';
+                ctx.fillStyle=p.surface;
                 ctx.beginPath();ctx.roundRect(x,cardY,cardW,cardH,16);ctx.fill();
-                ctx.strokeStyle='#335b7b';ctx.lineWidth=1.5;
+                ctx.strokeStyle=p.border;ctx.lineWidth=1.5;
                 ctx.beginPath();ctx.roundRect(x,cardY,cardW,cardH,16);ctx.stroke();
                 ctx.save();
                 ctx.beginPath();ctx.roundRect(x+8,coverY,cardW-16,coverH,11);ctx.clip();
-                ctx.fillStyle='#233955';ctx.fillRect(x+8,coverY,cardW-16,coverH);
+                ctx.fillStyle=p.header;ctx.fillRect(x+8,coverY,cardW-16,coverH);
                 const cover=coverImages[i];
                 if (cover) {
                     const innerW=cardW-16;
@@ -12353,37 +12367,37 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     const sw=cover.naturalWidth*scale, sh=cover.naturalHeight*scale;
                     ctx.drawImage(cover,x+8+(innerW-sw)/2,coverY+(coverH-sh)/2,sw,sh);
                 } else {
-                    ctx.fillStyle='#7bcfff';ctx.textAlign='center';
+                    ctx.fillStyle=p.accent;ctx.textAlign='center';
                     ctx.font='900 25px Inter, Arial, sans-serif';
                     ctx.fillText('MCO GAMES',x+cardW/2,coverY+coverH/2);
                     ctx.textAlign='left';
                 }
                 ctx.restore();
 
-                ctx.fillStyle='#fff';ctx.font='800 20px Inter, Arial, sans-serif';
+                ctx.fillStyle=p.heading;ctx.font='800 20px Inter, Arial, sans-serif';
                 const lines=mcoShareCategoryLines(ctx,game.name || 'Jogo MCO GAMES',cardW-28,2);
                 lines.forEach((line,j)=>ctx.fillText(line,x+14,615+j*26));
                 const platform = typeof getGamePlatformsDisplayText==='function'
                     ? (getGamePlatformsDisplayText(game) || game.platform || 'PS4 / PS5')
                     : (game.platform || 'PS4 / PS5');
-                ctx.fillStyle='#9fb7cd';ctx.font='600 15px Inter, Arial, sans-serif';
+                ctx.fillStyle=p.muted;ctx.font='600 15px Inter, Arial, sans-serif';
                 ctx.fillText(mcoShareCategoryFitText(ctx,platform,cardW-28),x+14,696);
                 const price=Number(getGameMainPriceForCurrentFilter(game) || game.mainPrice || 0);
-                ctx.fillStyle='#89d8ff';ctx.font='700 14px Inter, Arial, sans-serif';
+                ctx.fillStyle=p.gold;ctx.font='700 14px Inter, Arial, sans-serif';
                 ctx.fillText(price>0?'A PARTIR DE':'CONSULTE AS OPÇÕES',x+14,739);
                 if (price>0) {
-                    ctx.fillStyle='#66d0ff';ctx.font='900 31px Inter, Arial, sans-serif';
+                    ctx.fillStyle=p.price;ctx.font='900 31px Inter, Arial, sans-serif';
                     ctx.fillText(mcoWholeMoney(price),x+14,783);
                 }
-                ctx.fillStyle='#284862';ctx.fillRect(x+14,806,cardW-28,1);
+                ctx.fillStyle=p.border;ctx.fillRect(x+14,806,cardW-28,1);
             }
 
             // Rodapé e CTA, mantendo o endereço clicável no texto da mensagem.
-            ctx.fillStyle='#64d0ff';ctx.font='900 28px Inter, Arial, sans-serif';
+            ctx.fillStyle=p.accent;ctx.font='900 28px Inter, Arial, sans-serif';
             ctx.fillText('MCO GAMES',32,887);
-            ctx.fillStyle='#c4d8e9';ctx.font='600 17px Inter, Arial, sans-serif';
+            ctx.fillStyle=p.text;ctx.font='600 17px Inter, Arial, sans-serif';
             ctx.fillText('Escolha seu próximo jogo. Confira a categoria completa.',32,918);
-            ctx.textAlign='right';ctx.fillStyle='#96bdda';ctx.font='700 18px Inter, Arial, sans-serif';
+            ctx.textAlign='right';ctx.fillStyle=p.muted;ctx.font='700 18px Inter, Arial, sans-serif';
             ctx.fillText('mcogames.github.io/store/',1168,909);
             ctx.textAlign='left';
             return canvas;
@@ -16017,17 +16031,20 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
 
         async function mcoBuildTwoGamePoster(entries) {
+            if (window.MCOShareTheme?.ready) await window.MCOShareTheme.ready();
             if (!Array.isArray(entries) || entries.length !== 2) throw new Error('Selecione exatamente dois jogos.');
             const W = 1200, H = 1500;
             const canvas = document.createElement('canvas');
             canvas.width = W; canvas.height = H;
             const ctx = canvas.getContext('2d');
             if (!ctx) throw new Error('Canvas não disponível.');
+            const shareTheme = window.MCOShareTheme ? window.MCOShareTheme.get() : {palette:{background:'#07111b',surface:'#0b1722',header:'#07111b',heading:'#ffffff',text:'#ffffff',muted:'#91a5b5',accent:'#18bfff',gold:'#75cfff',border:'#24465d',price:'#18bfff'}};
+            const p = shareTheme.palette;
 
             const bg = ctx.createLinearGradient(0, 0, W, H);
-            bg.addColorStop(0, '#07111b'); bg.addColorStop(.58, '#03111d'); bg.addColorStop(1, '#02070c');
+            bg.addColorStop(0, p.background); bg.addColorStop(.58, p.surface); bg.addColorStop(1, p.header);
             ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-            drawSharePosterRoundedRect(ctx, 20, 20, W - 40, H - 40, 30, '', '#0e76ab', 3);
+            drawSharePosterRoundedRect(ctx, 20, 20, W - 40, H - 40, 30, '', p.gold, 3);
 
             const logo = await getSharePosterLogoImage();
             if (logo) {
@@ -16037,13 +16054,13 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             } else {
                 drawSharePosterLogoFallback(ctx, 48, 45);
             }
-            ctx.textAlign = 'right'; ctx.fillStyle = '#75cfff'; ctx.font = '800 22px Arial, sans-serif';
+            ctx.textAlign = 'right'; ctx.fillStyle = p.gold; ctx.font = '800 22px Arial, sans-serif';
             ctx.fillText('DUAS OFERTAS EM DESTAQUE', W - 50, 68);
-            ctx.fillStyle = '#91a5b5'; ctx.font = '600 18px Arial, sans-serif';
+            ctx.fillStyle = p.muted; ctx.font = '600 18px Arial, sans-serif';
             ctx.fillText('mcogames.github.io/store', W - 50, 98);
-            ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.font = '900 34px Arial, sans-serif';
+            ctx.textAlign = 'center'; ctx.fillStyle = p.heading; ctx.font = '900 34px Arial, sans-serif';
             ctx.fillText('ESCOLHA SEUS PRÓXIMOS JOGOS', W / 2, 190);
-            ctx.fillStyle = '#91a5b5'; ctx.font = '500 20px Arial, sans-serif';
+            ctx.fillStyle = p.muted; ctx.font = '500 20px Arial, sans-serif';
             ctx.fillText('Duas ofertas selecionadas especialmente para você', W / 2, 225);
             ctx.textAlign = 'left';
 
@@ -16052,9 +16069,9 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             for (let i = 0; i < 2; i++) {
                 const { game, platforms } = entries[i];
                 const x = xs[i];
-                drawSharePosterRoundedRect(ctx, x, cardY, cardW, cardH, 24, '#0b1722', '#24465d', 2);
+                drawSharePosterRoundedRect(ctx, x, cardY, cardW, cardH, 24, p.surface, p.border, 2);
                 const imageX = x + 20, imageY = cardY + 20, imageW = cardW - 40, imageH = 500;
-                drawSharePosterRoundedRect(ctx, imageX, imageY, imageW, imageH, 18, '#07111b', '#24465d', 1);
+                drawSharePosterRoundedRect(ctx, imageX, imageY, imageW, imageH, 18, p.header, p.border, 1);
                 ctx.save(); ctx.beginPath(); ctx.roundRect(imageX, imageY, imageW, imageH, 18); ctx.clip();
                 let image = null;
                 try { image = await getSharePosterGameImage(game, mcoGetCardForGame(game)); } catch (_) {}
@@ -16067,8 +16084,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     drawSharePosterImageCover(ctx, image, imageX + 4, imageY + 4, imageW - 8, imageH - 8);
                 }
                 if (!image && !game.isCombo) {
-                    ctx.fillStyle = '#132534'; ctx.fillRect(imageX, imageY, imageW, imageH);
-                    ctx.fillStyle = '#9ab8ca'; ctx.font = '800 22px Arial, sans-serif'; ctx.textAlign = 'center';
+                    ctx.fillStyle = p.header; ctx.fillRect(imageX, imageY, imageW, imageH);
+                    ctx.fillStyle = p.muted; ctx.font = '800 22px Arial, sans-serif'; ctx.textAlign = 'center';
                     ctx.fillText('MCO GAMES', imageX + imageW / 2, imageY + imageH / 2); ctx.textAlign = 'left';
                 }
                 ctx.restore();
@@ -16076,28 +16093,28 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 const platformLabel = platforms.length
                     ? platforms.map(platform => getPlatformDisplayLabel(game, platform)).join(' / ')
                     : (game.platform || 'PLAYSTATION');
-                drawSharePosterRoundedRect(ctx, imageX + 14, imageY + 14, Math.min(340, ctx.measureText(platformLabel).width + 46), 48, 12, 'rgba(0,0,0,.84)', 'rgba(255,255,255,.18)', 1);
-                ctx.fillStyle = '#ffffff'; ctx.font = '800 20px Arial, sans-serif';
+                drawSharePosterRoundedRect(ctx, imageX + 14, imageY + 14, Math.min(340, ctx.measureText(platformLabel).width + 46), 48, 12, p.header, p.border, 1);
+                ctx.fillStyle = p.heading; ctx.font = '800 20px Arial, sans-serif';
                 ctx.fillText(platformLabel, imageX + 34, imageY + 45, imageW - 64);
 
                 let y = cardY + 565;
-                ctx.fillStyle = '#ffffff'; ctx.font = '900 34px Arial, sans-serif';
+                ctx.fillStyle = p.heading; ctx.font = '900 34px Arial, sans-serif';
                 y = drawSharePosterWrappedText(ctx, String(game.name || 'Jogo'), x + 24, y, cardW - 48, 42, 2) + 16;
 
                 const availability = getAvailabilityState(game);
                 const status = String(availability.label || 'Consulte disponibilidade');
                 ctx.font = '800 17px Arial, sans-serif';
                 const statusW = Math.min(cardW - 48, ctx.measureText(status).width + 32);
-                drawSharePosterRoundedRect(ctx, x + 24, y, statusW, 38, 19, 'rgba(6,63,43,.46)', '#159c68', 1);
-                ctx.fillStyle = '#74eab1'; ctx.fillText(status, x + 40, y + 25);
+                drawSharePosterRoundedRect(ctx, x + 24, y, statusW, 38, 19, p.header, p.gold, 1);
+                ctx.fillStyle = p.gold; ctx.fillText(status, x + 40, y + 25);
                 y += 72;
 
                 const price = Number(getSharePlatformPrice(game, platforms) || game.mainPrice || 0);
-                ctx.fillStyle = '#18bfff'; ctx.font = '900 39px Arial, sans-serif';
+                ctx.fillStyle = p.price; ctx.font = '900 39px Arial, sans-serif';
                 ctx.fillText(price > 0 ? `A partir de ${mcoWholeMoney(price)}` : 'Consulte o preço', x + 24, y);
                 y += 48;
 
-                ctx.fillStyle = '#a9bac8'; ctx.font = '600 17px Arial, sans-serif';
+                ctx.fillStyle = p.muted; ctx.font = '600 17px Arial, sans-serif';
                 const detailLines = [];
                 platforms.forEach(platform => {
                     const data = getPlatformData(game, platform);
@@ -16110,21 +16127,21 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     y = drawSharePosterWrappedText(ctx, line, x + 24, y, cardW - 48, 25, 1) + 6;
                 });
                 if (isPs4RetroOnPs5(game) && platforms.includes('PS5')) {
-                    ctx.fillStyle = '#9bdfff'; ctx.font = '700 15px Arial, sans-serif';
+                    ctx.fillStyle = p.text; ctx.font = '700 15px Arial, sans-serif';
                     y = drawSharePosterWrappedText(ctx, 'Versão PS4 jogável no PS5 por retrocompatibilidade; não é edição nativa PS5.', x + 24, y + 4, cardW - 48, 21, 2) + 4;
                 } else if (game.isPs4OnlyException) {
-                    ctx.fillStyle = '#9bdfff'; ctx.font = '700 15px Arial, sans-serif';
+                    ctx.fillStyle = p.text; ctx.font = '700 15px Arial, sans-serif';
                     y = drawSharePosterWrappedText(ctx, 'PS4 apenas · não compatível com PS5.', x + 24, y + 4, cardW - 48, 21, 2) + 4;
                 }
                 if (game.isCombo && Array.isArray(game.comboNames) && game.comboNames.length) {
-                    ctx.fillStyle = '#a9bac8'; ctx.font = '600 15px Arial, sans-serif';
+                    ctx.fillStyle = p.muted; ctx.font = '600 15px Arial, sans-serif';
                     drawSharePosterWrappedText(ctx, `Inclui: ${game.comboNames.slice(0, 3).join(' · ')}`, x + 24, Math.min(y + 2, cardY + cardH - 75), cardW - 48, 20, 2);
                 }
             }
 
-            ctx.strokeStyle = 'rgba(24,191,255,.28)'; ctx.lineWidth = 2;
+            ctx.strokeStyle = p.border; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.moveTo(50, 1400); ctx.lineTo(W - 50, 1400); ctx.stroke();
-            ctx.fillStyle = '#8ea4b5'; ctx.font = '700 20px Arial, sans-serif';
+            ctx.fillStyle = p.muted; ctx.font = '700 20px Arial, sans-serif';
             ctx.fillText('Peça pelo WhatsApp · MCO GAMES — Grandes jogos, grandes experiências!', 50, 1440);
             return canvas;
         }
@@ -17580,30 +17597,32 @@ function drawWrapped(ctx,text,x,y,maxWidth,lineHeight,maxLines=2){const words=St
 function desenharArte(d){
   const W=1200,H=1200,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
   const ctx=canvas.getContext('2d');const rrect=(...a)=>drawSharePosterRoundedRect(ctx,...a);
-  const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#090d27');bg.addColorStop(.55,'#070c1a');bg.addColorStop(1,'#10102b');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-  for(const [x,y,c] of [[0,0,'rgba(157,42,243,.30)'],[W,H,'rgba(132,50,243,.24)']]){const g=ctx.createRadialGradient(x,y,10,x,y,390);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
-  ctx.save();ctx.shadowColor='#8e3dff';ctx.shadowBlur=24;rrect(22,22,W-44,H-44,34,'','rgba(176,79,255,.78)',3);ctx.restore();
-  rrect(29,29,W-58,H-58,29,'','rgba(26,194,255,.72)',2);
+  const shareTheme=window.MCOShareTheme?window.MCOShareTheme.get():{palette:{background:'#090d27',surface:'#070c1a',header:'#10102b',heading:'#f9f6ff',text:'#eaf4ff',muted:'#b9cde0',accent:'#17d4ff',gold:'#ffd84a',border:'#456b91',price:'#18d7f4'}};
+  const themePalette=shareTheme.palette;const themeRgba=window.MCOShareTheme?window.MCOShareTheme.rgba:((c,a)=>c);const themeShade=window.MCOShareTheme?window.MCOShareTheme.shade:((c,a)=>c);
+  const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,themePalette.background);bg.addColorStop(.55,themePalette.surface);bg.addColorStop(1,themePalette.header);ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  for(const [x,y,c] of [[0,0,themeRgba(themePalette.accent,.25)],[W,H,themeRgba(themePalette.gold,.18)]]){const g=ctx.createRadialGradient(x,y,10,x,y,390);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
+  ctx.save();ctx.shadowColor=themePalette.accent;ctx.shadowBlur=24;rrect(22,22,W-44,H-44,34,'',themePalette.gold,3);ctx.restore();
+  rrect(29,29,W-58,H-58,29,'',themePalette.border,2);
   // Capa 1:1, original e inteira.
   const cx=48,cy=48,cs=690;
-  ctx.save();ctx.shadowColor='#17d4ff';ctx.shadowBlur=25;rrect(cx,cy,cs,cs,25,'#070c19','#28c9ff',5);ctx.restore();
-  ctx.save();ctx.beginPath();ctx.roundRect(cx+5,cy+5,cs-10,cs-10,21);ctx.clip();ctx.fillStyle='#14182d';ctx.fillRect(cx+5,cy+5,cs-10,cs-10);
+  ctx.save();ctx.shadowColor=themePalette.accent;ctx.shadowBlur=25;rrect(cx,cy,cs,cs,25,themePalette.header,themePalette.gold,5);ctx.restore();
+  ctx.save();ctx.beginPath();ctx.roundRect(cx+5,cy+5,cs-10,cs-10,21);ctx.clip();ctx.fillStyle=themePalette.header;ctx.fillRect(cx+5,cy+5,cs-10,cs-10);
   if(d.capa&&iw(d.capa)){ctx.save();ctx.filter='blur(22px) brightness(.42)';drawImageCover(ctx,d.capa,cx+6,cy+6,cs-12,cs-12);ctx.restore();drawImageContain(ctx,d.capa,cx+6,cy+6,cs-12,cs-12);}
-  else{ctx.fillStyle='#7f93b0';ctx.font='800 30px Arial, sans-serif';ctx.textAlign='center';ctx.fillText('Capa indisponível',cx+cs/2,cy+cs/2);ctx.textAlign='left';}
+  else{ctx.fillStyle=themePalette.muted;ctx.font='800 30px Arial, sans-serif';ctx.textAlign='center';ctx.fillText('Capa indisponível',cx+cs/2,cy+cs/2);ctx.textAlign='left';}
   ctx.restore();
   const slots=SLOTS.filter(s=>d.precos[s[0]]>0);
   const plats=['PS5','PS4'].filter(p=>slots.some(s=>s[1]===p));
   const platLabel=plats.join(' / ')||'PLAYSTATION';
   ctx.font='900 23px Arial, sans-serif';const pw=Math.min(360,ctx.measureText(platLabel).width+42);
-  rrect(cx+18,cy+18,pw,48,12,'rgba(6,8,22,.91)','#5676d8',2);ctx.fillStyle='#fff';ctx.fillText(platLabel,cx+38,cy+49,pw-35);
+  rrect(cx+18,cy+18,pw,48,12,themeRgba(themePalette.header,.96),themePalette.border,2);ctx.fillStyle=themePalette.text;ctx.fillText(platLabel,cx+38,cy+49,pw-35);
   const cat='OFERTA RELÂMPAGO';ctx.font='900 22px Arial, sans-serif';const bw=Math.min(320,ctx.measureText(cat).width+38),bx=cx+cs-bw-18;
-  rrect(bx,cy+18,bw,48,12,'rgba(75,43,8,.95)','#ffbe41',2);ctx.fillStyle='#ffe18a';ctx.textAlign='center';ctx.fillText(cat,bx+bw/2,cy+49,bw-22);ctx.textAlign='left';
+  rrect(bx,cy+18,bw,48,12,themeRgba(themePalette.surface,.97),themePalette.gold,2);ctx.fillStyle=themePalette.gold;ctx.textAlign='center';ctx.fillText(cat,bx+bw/2,cy+49,bw-22);ctx.textAlign='left';
   if(d.blackFriday&&d.etiqueta)ctx.drawImage(d.etiqueta,22,425,440,310);
   // Logo MCO a 60%.
   const rightX=785,rightW=365,lb={x:rightX+10,y:70,w:rightW-20,h:170};
   ctx.save();ctx.globalAlpha=.60;
   if(d.logo&&iw(d.logo)){const s=Math.min(lb.w/iw(d.logo),lb.h/ih(d.logo)),lw=iw(d.logo)*s,lh=ih(d.logo)*s;ctx.drawImage(d.logo,lb.x+(lb.w-lw)/2,lb.y+(lb.h-lh)/2,lw,lh);}
-  else{ctx.fillStyle='#f5f7ff';ctx.textAlign='center';ctx.font='900 82px Arial, sans-serif';ctx.fillText('MCO',lb.x+lb.w/2,lb.y+110);ctx.textAlign='left';}
+  else{ctx.fillStyle=themePalette.text;ctx.textAlign='center';ctx.font='900 82px Arial, sans-serif';ctx.fillText('MCO',lb.x+lb.w/2,lb.y+110);ctx.textAlign='left';}
   ctx.restore();
   // Etiqueta amarela: só o MENOR preço da oferta.
   const menor=slots.reduce((m,s)=>!m||d.precos[s[0]]<d.precos[m[0]]?s:m,null);
@@ -17611,44 +17630,44 @@ function desenharArte(d){
   const ref=d.comparar==='PSN'?Number(d.precoPsn||0):Number(menor&&d.normais[menor[0]]||0);
   const temDesc=ref>atual&&atual>0,desconto=temDesc?Math.round((1-atual/ref)*100):0,economia=temDesc?Math.round((ref-atual)*100)/100:0;
   const tag={x:rightX+10,y:300,w:rightW-20,h:300},tcx=tag.x+tag.w/2;
-  ctx.save();ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(tcx,262);ctx.quadraticCurveTo(tcx+40,285,tcx,330);ctx.stroke();
-  ctx.translate(tcx,tag.y+30);ctx.rotate(-.05);ctx.translate(-tcx,-(tag.y+30));ctx.shadowColor='rgba(255,190,40,.55)';ctx.shadowBlur=26;
-  const tg=ctx.createLinearGradient(tag.x,tag.y,tag.x+tag.w,tag.y+tag.h);tg.addColorStop(0,'#ffd84a');tg.addColorStop(1,'#ff9f1c');
+  ctx.save();ctx.strokeStyle=themeRgba(themePalette.text,.62);ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(tcx,262);ctx.quadraticCurveTo(tcx+40,285,tcx,330);ctx.stroke();
+  ctx.translate(tcx,tag.y+30);ctx.rotate(-.05);ctx.translate(-tcx,-(tag.y+30));ctx.shadowColor=themeRgba(themePalette.gold,.55);ctx.shadowBlur=26;
+  const tg=ctx.createLinearGradient(tag.x,tag.y,tag.x+tag.w,tag.y+tag.h);tg.addColorStop(0,themePalette.gold);tg.addColorStop(1,themeShade(themePalette.gold,-22));
   ctx.beginPath();ctx.moveTo(tcx,tag.y);ctx.lineTo(tag.x+tag.w-22,tag.y+40);ctx.quadraticCurveTo(tag.x+tag.w,tag.y+46,tag.x+tag.w,tag.y+70);ctx.lineTo(tag.x+tag.w,tag.y+tag.h-22);ctx.quadraticCurveTo(tag.x+tag.w,tag.y+tag.h,tag.x+tag.w-22,tag.y+tag.h);ctx.lineTo(tag.x+22,tag.y+tag.h);ctx.quadraticCurveTo(tag.x,tag.y+tag.h,tag.x,tag.y+tag.h-22);ctx.lineTo(tag.x,tag.y+70);ctx.quadraticCurveTo(tag.x,tag.y+46,tag.x+22,tag.y+40);ctx.closePath();ctx.fillStyle=tg;ctx.fill();ctx.shadowBlur=0;
-  ctx.fillStyle='#0a1020';ctx.beginPath();ctx.arc(tcx,tag.y+34,9,0,Math.PI*2);ctx.fill();
-  ctx.textAlign='center';ctx.fillStyle='#3b2200';ctx.font='900 22px Arial, sans-serif';ctx.fillText('A PARTIR DE',tcx,tag.y+(temDesc?84:100));
-  if(temDesc){ctx.fillStyle='#5a3a00';ctx.font='700 24px Arial, sans-serif';const ot=money(ref);ctx.fillText('de '+ot,tcx,tag.y+118);const wDe=ctx.measureText('de ').width,wO=ctx.measureText(ot).width,wA=ctx.measureText('de '+ot).width;ctx.strokeStyle='#c4102e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(tcx-wA/2+wDe,tag.y+110);ctx.lineTo(tcx-wA/2+wDe+wO,tag.y+110);ctx.stroke();}
+  ctx.fillStyle=themePalette.background;ctx.beginPath();ctx.arc(tcx,tag.y+34,9,0,Math.PI*2);ctx.fill();
+  ctx.textAlign='center';ctx.fillStyle=themePalette.background;ctx.font='900 22px Arial, sans-serif';ctx.fillText('A PARTIR DE',tcx,tag.y+(temDesc?84:100));
+  if(temDesc){ctx.fillStyle=themePalette.background;ctx.font='700 24px Arial, sans-serif';const ot=money(ref);ctx.fillText('de '+ot,tcx,tag.y+118);const wDe=ctx.measureText('de ').width,wO=ctx.measureText(ot).width,wA=ctx.measureText('de '+ot).width;ctx.strokeStyle=themePalette.accent;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(tcx-wA/2+wDe,tag.y+110);ctx.lineTo(tcx-wA/2+wDe+wO,tag.y+110);ctx.stroke();}
   const py=tag.y+(temDesc?210:222),pn=money(atual).replace(/^R\$\s*/,'');let f=92;
   const medir=()=>{ctx.font='900 '+Math.round(f*.42)+'px Arial, sans-serif';const w1=ctx.measureText('R$').width;ctx.font='900 '+f+'px Arial, sans-serif';return w1+8+ctx.measureText(pn).width;};
-  while(medir()>tag.w-40&&f>40)f-=4;const tot=medir(),x0=tcx-tot/2;ctx.textAlign='left';ctx.fillStyle='#120b00';ctx.font='900 '+Math.round(f*.42)+'px Arial, sans-serif';const wRs=ctx.measureText('R$').width;ctx.fillText('R$',x0,py-f*.48);ctx.font='900 '+f+'px Arial, sans-serif';ctx.fillText(pn,x0+wRs+8,py);
-  if(temDesc&&desconto>0){ctx.textAlign='center';ctx.fillStyle='#7a0b1f';ctx.font='900 24px Arial, sans-serif';ctx.fillText('-'+desconto+'% · economize '+money(economia),tcx,tag.y+262,tag.w-30);}
+  while(medir()>tag.w-40&&f>40)f-=4;const tot=medir(),x0=tcx-tot/2;ctx.textAlign='left';ctx.fillStyle=themePalette.background;ctx.font='900 '+Math.round(f*.42)+'px Arial, sans-serif';const wRs=ctx.measureText('R$').width;ctx.fillText('R$',x0,py-f*.48);ctx.font='900 '+f+'px Arial, sans-serif';ctx.fillText(pn,x0+wRs+8,py);
+  if(temDesc&&desconto>0){ctx.textAlign='center';ctx.fillStyle=themePalette.accent;ctx.font='900 24px Arial, sans-serif';ctx.fillText('-'+desconto+'% · economize '+money(economia),tcx,tag.y+262,tag.w-30);}
   ctx.textAlign='left';ctx.restore();
   // Condições: unidades e/ou horário.
   const lim=Number(d.limite||0),fim=d.fim,hora=fim?('ATÉ ÀS'):'',horaTxt=fim?horaCurta(fim).toUpperCase():'';
   if(lim>0||fim){
-    rrect(rightX,640,rightW,92,16,'rgba(10,18,34,.97)','#d52a45',2);const mid=rightX+rightW/2;ctx.textAlign='center';
-    if(lim>0&&fim){ctx.strokeStyle='#ffb52e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(mid,652);ctx.lineTo(mid,700);ctx.stroke();
-      ctx.fillStyle='#b9cde0';ctx.font='800 15px Arial, sans-serif';ctx.fillText('APENAS',rightX+rightW*.25,660);ctx.fillText(hora,rightX+rightW*.75,660);
-      ctx.fillStyle='#ffca3a';ctx.font='900 21px Arial, sans-serif';ctx.fillText(lim+(lim===1?' UNIDADE':' UNIDADES'),rightX+rightW*.25,687,rightW/2-18);ctx.font='900 27px Arial, sans-serif';ctx.fillText(horaTxt,rightX+rightW*.75,688,rightW/2-18);
-      rrect(rightX+12,702,rightW-24,22,10,'#b5122b','#df2944',1);ctx.fillStyle='#fff';ctx.font='900 13px Arial, sans-serif';ctx.fillText('O QUE OCORRER PRIMEIRO!',mid,717);}
-    else{ctx.fillStyle='#b9cde0';ctx.font='800 15px Arial, sans-serif';ctx.fillText(lim>0?'APENAS':hora,mid,662);ctx.fillStyle='#ffca3a';ctx.font='900 27px Arial, sans-serif';ctx.fillText(lim>0?lim+(lim===1?' UNIDADE':' UNIDADES'):horaTxt,mid,694,rightW-30);}
+    rrect(rightX,640,rightW,92,16,themeRgba(themePalette.surface,.98),themePalette.border,2);const mid=rightX+rightW/2;ctx.textAlign='center';
+    if(lim>0&&fim){ctx.strokeStyle=themePalette.gold;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(mid,652);ctx.lineTo(mid,700);ctx.stroke();
+      ctx.fillStyle=themePalette.muted;ctx.font='800 15px Arial, sans-serif';ctx.fillText('APENAS',rightX+rightW*.25,660);ctx.fillText(hora,rightX+rightW*.75,660);
+      ctx.fillStyle=themePalette.gold;ctx.font='900 21px Arial, sans-serif';ctx.fillText(lim+(lim===1?' UNIDADE':' UNIDADES'),rightX+rightW*.25,687,rightW/2-18);ctx.font='900 27px Arial, sans-serif';ctx.fillText(horaTxt,rightX+rightW*.75,688,rightW/2-18);
+      rrect(rightX+12,702,rightW-24,22,10,themePalette.accent,themePalette.gold,1);ctx.fillStyle=themePalette.text;ctx.font='900 13px Arial, sans-serif';ctx.fillText('O QUE OCORRER PRIMEIRO!',mid,717);}
+    else{ctx.fillStyle=themePalette.muted;ctx.font='800 15px Arial, sans-serif';ctx.fillText(lim>0?'APENAS':hora,mid,662);ctx.fillStyle=themePalette.gold;ctx.font='900 27px Arial, sans-serif';ctx.fillText(lim>0?lim+(lim===1?' UNIDADE':' UNIDADES'):horaTxt,mid,694,rightW-30);}
     ctx.textAlign='left';
   }
-  if(fim){rrect(rightX,737,rightW,48,14,'rgba(12,31,52,.94)','#456b91',2);ctx.textAlign='center';ctx.fillStyle='#a9c6dc';ctx.font='800 12px Arial, sans-serif';ctx.fillText('OFERTA VÁLIDA ATÉ',rightX+rightW/2,753,rightW-28);
-    ctx.fillStyle='#fff';ctx.font='900 18px Arial, sans-serif';ctx.fillText(p2(fim.getDate())+'/'+p2(fim.getMonth()+1)+' às '+horaCurta(fim),rightX+rightW/2,775,rightW-28);ctx.textAlign='left';}
+  if(fim){rrect(rightX,737,rightW,48,14,themeRgba(themePalette.surface,.97),themePalette.border,2);ctx.textAlign='center';ctx.fillStyle=themePalette.muted;ctx.font='800 12px Arial, sans-serif';ctx.fillText('OFERTA VÁLIDA ATÉ',rightX+rightW/2,753,rightW-28);
+    ctx.fillStyle=themePalette.text;ctx.font='900 18px Arial, sans-serif';ctx.fillText(p2(fim.getDate())+'/'+p2(fim.getMonth()+1)+' às '+horaCurta(fim),rightX+rightW/2,775,rightW-28);ctx.textAlign='left';}
   // Título.
-  ctx.fillStyle='#f9f6ff';ctx.font='900 39px Arial, sans-serif';const tEnd=drawWrapped(ctx,d.nome||'Jogo',50,790,700,46,2);
+  ctx.fillStyle=themePalette.heading;ctx.font='900 39px Arial, sans-serif';const tEnd=drawWrapped(ctx,d.nome||'Jogo',50,790,700,46,2);
   // Quadros de preço: só as vagas da oferta.
   const oy=Math.max(890,tEnd+54),oh=118,gap=20;
-  const box=(p,i,full)=>{const bw2=full?W-100:(W-100-gap)/2,x=full?50:50+i*(bw2+gap);rrect(x,oy,bw2,oh,20,'rgba(12,24,44,.96)','#4d78a0',2);
-    const es=slots.filter(s=>s[1]===p).map(s=>({label:s[2],v:d.precos[s[0]]}));ctx.fillStyle='#f8fbff';ctx.font='900 40px Arial, sans-serif';ctx.fillText(p,x+30,oy+76,full?150:105);
-    ctx.strokeStyle='#18d7f4';ctx.lineWidth=4;ctx.beginPath();const dx=full?x+205:x+145;ctx.moveTo(dx,oy+22);ctx.lineTo(dx,oy+96);ctx.stroke();ctx.fillStyle='#eaf4ff';
+  const box=(p,i,full)=>{const bw2=full?W-100:(W-100-gap)/2,x=full?50:50+i*(bw2+gap);rrect(x,oy,bw2,oh,20,themeRgba(themePalette.surface,.98),themePalette.border,2);
+    const es=slots.filter(s=>s[1]===p).map(s=>({label:s[2],v:d.precos[s[0]]}));ctx.fillStyle=themePalette.heading;ctx.font='900 40px Arial, sans-serif';ctx.fillText(p,x+30,oy+76,full?150:105);
+    ctx.strokeStyle=themePalette.gold;ctx.lineWidth=4;ctx.beginPath();const dx=full?x+205:x+145;ctx.moveTo(dx,oy+22);ctx.lineTo(dx,oy+96);ctx.stroke();ctx.fillStyle=themePalette.text;
     if(full){ctx.font='800 25px Arial, sans-serif';if(es.length>=2){ctx.fillText(es[0].label+': '+money(es[0].v),x+245,oy+72,360);ctx.fillText(es[1].label+': '+money(es[1].v),x+665,oy+72,390);}else if(es[0])ctx.fillText(es[0].label+': '+money(es[0].v),x+270,oy+72,650);}
     else{ctx.font='800 20px Arial, sans-serif';if(es.length===1)ctx.fillText(es[0].label+': '+money(es[0].v),x+166,oy+69,bw2-185);else{if(es[0])ctx.fillText(es[0].label+': '+money(es[0].v),x+166,oy+49,bw2-185);if(es[1])ctx.fillText(es[1].label+': '+money(es[1].v),x+166,oy+88,bw2-185);}}};
   if(plats.length===1)box(plats[0],0,true);else if(plats.length===2){box('PS5',0,false);box('PS4',1,false);}
-  const ctaY=Math.min(oy+oh+18,1076);ctx.save();ctx.shadowColor='#16dfff';ctx.shadowBlur=17;rrect(50,ctaY,1100,70,22,'#08bddd','#36e8ff',3);ctx.restore();
-  ctx.fillStyle='#06182a';ctx.font='900 29px Arial, sans-serif';ctx.textAlign='center';ctx.fillText('ACESSE A MCO GAMES',W/2,ctaY+45);
-  ctx.fillStyle='#a9b9ce';ctx.font='600 14px Arial, sans-serif';ctx.fillText('GRANDES JOGOS, GRANDES EXPERIÊNCIAS!',W/2,1164);ctx.textAlign='left';
+  const ctaY=Math.min(oy+oh+18,1076);ctx.save();ctx.shadowColor=themePalette.accent;ctx.shadowBlur=17;rrect(50,ctaY,1100,70,22,themePalette.accent,themePalette.gold,3);ctx.restore();
+  ctx.fillStyle=themePalette.text;ctx.font='900 29px Arial, sans-serif';ctx.textAlign='center';ctx.fillText('ACESSE A MCO GAMES',W/2,ctaY+45);
+  ctx.fillStyle=themePalette.muted;ctx.font='600 14px Arial, sans-serif';ctx.fillText('GRANDES JOGOS, GRANDES EXPERIÊNCIAS!',W/2,1164);ctx.textAlign='left';
   return canvas;
 }
 
@@ -17690,6 +17709,7 @@ return {desenharArte, montarTexto};
             };
         }
         async function mcoFlashPoster(game, cardEl) {
+            if (window.MCOShareTheme?.ready) await window.MCOShareTheme.ready();
             const d = mcoFlashArtData(game);
             const [capa, etiqueta, logo] = await Promise.all([
                 getSharePosterGameImage(game, cardEl).catch(() => null),
@@ -17703,6 +17723,7 @@ return {desenharArte, montarTexto};
         }
 
 async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
+    if (window.MCOShareTheme?.ready) await window.MCOShareTheme.ready();
     if (!game) throw new Error('Não encontrei o jogo para compartilhar.');
     // Oferta Relâmpago: mesma arte gerada no NEXUS. Demais jogos seguem o poster normal, sem mudança.
     if (game.flashOffer) return await mcoFlashPoster(game, cardEl);
@@ -17714,6 +17735,10 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     canvas.height = H;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas não disponível.');
+    const shareTheme = window.MCOShareTheme ? window.MCOShareTheme.get() : {palette:{background:'#090d27',surface:'#070c1a',header:'#10102b',heading:'#f9f6ff',text:'#eaf4ff',muted:'#a9b9ce',accent:'#17d4ff',gold:'#ffd84a',border:'#456b91',price:'#18d7f4'}};
+    const p = shareTheme.palette;
+    const themeRgba = window.MCOShareTheme ? window.MCOShareTheme.rgba : ((c,a)=>c);
+    const themeShade = window.MCOShareTheme ? window.MCOShareTheme.shade : ((c,a)=>c);
 
     const rrect = (x, y, w, h, r, fill, stroke = '', lineWidth = 1) =>
         drawSharePosterRoundedRect(ctx, x, y, w, h, r, fill, stroke, lineWidth);
@@ -17730,15 +17755,15 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
 
     // Fundo e moldura neon MCO.
     const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#090d27');
-    bg.addColorStop(.55, '#070c1a');
-    bg.addColorStop(1, '#10102b');
+    bg.addColorStop(0, p.background);
+    bg.addColorStop(.55, p.surface);
+    bg.addColorStop(1, p.header);
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
     for (const [x, y, color] of [
-        [0, 0, 'rgba(157,42,243,.30)'],
-        [W, H, 'rgba(132,50,243,.24)']
+        [0, 0, themeRgba(p.accent,.25)],
+        [W, H, themeRgba(p.gold,.18)]
     ]) {
         const glow = ctx.createRadialGradient(x, y, 10, x, y, 390);
         glow.addColorStop(0, color);
@@ -17748,25 +17773,25 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     }
 
     ctx.save();
-    ctx.shadowColor = '#8e3dff';
+    ctx.shadowColor = p.accent;
     ctx.shadowBlur = 24;
-    rrect(22, 22, W - 44, H - 44, 34, '', 'rgba(176,79,255,.78)', 3);
+    rrect(22, 22, W - 44, H - 44, 34, '', p.gold, 3);
     ctx.restore();
-    rrect(29, 29, W - 58, H - 58, 29, '', 'rgba(26,194,255,.72)', 2);
+    rrect(29, 29, W - 58, H - 58, 29, '', p.border, 2);
 
     // Capa quadrada, integralmente visível e sem distorção.
     const coverX = 48, coverY = 48, coverSize = 690;
     ctx.save();
-    ctx.shadowColor = '#17d4ff';
+    ctx.shadowColor = p.accent;
     ctx.shadowBlur = 25;
-    rrect(coverX, coverY, coverSize, coverSize, 25, '#070c19', '#28c9ff', 5);
+    rrect(coverX, coverY, coverSize, coverSize, 25, p.header, p.gold, 5);
     ctx.restore();
 
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(coverX + 5, coverY + 5, coverSize - 10, coverSize - 10, 21);
     ctx.clip();
-    ctx.fillStyle = '#14182d';
+    ctx.fillStyle = p.header;
     ctx.fillRect(coverX + 5, coverY + 5, coverSize - 10, coverSize - 10);
 
     let coverImage = null;
@@ -17798,8 +17823,8 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
         x: coverX + 18, y: coverY + 18, w: platformWidth, h: 48, r: 12
     };
     rrect(platformBadge.x, platformBadge.y, platformBadge.w, platformBadge.h, platformBadge.r,
-        'rgba(6,8,22,.91)', '#5676d8', 2);
-    ctx.fillStyle = '#fff';
+        themeRgba(p.header,.96), p.border, 2);
+    ctx.fillStyle = p.text;
     ctx.fillText(platformLabel, platformBadge.x + 20, platformBadge.y + 31, platformBadge.w - 35);
 
     // Categoria padronizada no canto superior direito da capa.
@@ -17826,10 +17851,10 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
         const badgeX = coverX + coverSize - badgeW - 18;
         categoryBadge = { x: badgeX, y: coverY + 18, w: badgeW, h: 48, r: 12 };
         const badgeColors = {
-            preorder: ['rgba(54,29,91,.94)', '#d5b8ff', '#ae82ff'],
-            promo: ['rgba(75,43,8,.95)', '#ffe18a', '#ffbe41'],
-            launch: ['rgba(8,48,75,.94)', '#8fe4ff', '#30beff'],
-            catalog: ['rgba(25,37,51,.94)', '#d2deea', '#9aafc4']
+            preorder: [themeRgba(p.surface,.96), p.text, p.accent],
+            promo: [themeRgba(p.surface,.97), p.gold, p.gold],
+            launch: [themeRgba(p.surface,.96), p.text, p.accent],
+            catalog: [themeRgba(p.surface,.96), p.muted, p.border]
         }[categoryKind];
 
         rrect(categoryBadge.x, categoryBadge.y, categoryBadge.w, categoryBadge.h,
@@ -17849,8 +17874,8 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
         const comboWidth = Math.min(290, ctx.measureText(comboText).width + 40);
         comboBadge = { x: coverX + 18, y: coverY + coverSize - 66, w: comboWidth, h: 46, r: 12 };
         rrect(comboBadge.x, comboBadge.y, comboBadge.w, comboBadge.h, comboBadge.r,
-            'rgba(18,14,31,.93)', '#c7a0ff', 2);
-        ctx.fillStyle = '#e6c8ff';
+            themeRgba(p.surface,.96), p.gold, 2);
+        ctx.fillStyle = p.text;
         ctx.fillText(comboText, comboBadge.x + 20, comboBadge.y + 30, comboBadge.w - 28);
     }
 
@@ -17920,7 +17945,7 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     const tag = { x: rightX + 10, y: 300, w: rightW - 20, h: 300 };
     const tagCx = tag.x + tag.w / 2;
     ctx.save();
-    ctx.strokeStyle = 'rgba(255,255,255,.55)';
+    ctx.strokeStyle = themeRgba(p.text,.62);
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(tagCx, 262);
@@ -17929,11 +17954,11 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     ctx.translate(tagCx, tag.y + 30);
     ctx.rotate(-0.05);
     ctx.translate(-tagCx, -(tag.y + 30));
-    ctx.shadowColor = 'rgba(255,190,40,.55)';
+    ctx.shadowColor = themeRgba(p.gold,.55);
     ctx.shadowBlur = 26;
     const tagGrad = ctx.createLinearGradient(tag.x, tag.y, tag.x + tag.w, tag.y + tag.h);
-    tagGrad.addColorStop(0, '#ffd84a');
-    tagGrad.addColorStop(1, '#ff9f1c');
+    tagGrad.addColorStop(0, p.gold);
+    tagGrad.addColorStop(1, themeShade(p.gold,-22));
     ctx.beginPath();
     ctx.moveTo(tagCx, tag.y);
     ctx.lineTo(tag.x + tag.w - 22, tag.y + 40);
@@ -17948,21 +17973,21 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     ctx.fillStyle = tagGrad;
     ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.fillStyle = '#0a1020';
+    ctx.fillStyle = p.background;
     ctx.beginPath();
     ctx.arc(tagCx, tag.y + 34, 9, 0, Math.PI * 2);
     ctx.fill();
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#3b2200';
+    ctx.fillStyle = p.background;
     ctx.font = '900 22px Arial, sans-serif';
     ctx.fillText(currentPrice > 0 ? 'A PARTIR DE' : 'PREÇO', tagCx, tag.y + (temDesc ? 84 : 100));
     if (temDesc) {
-        ctx.fillStyle = '#5a3a00';
+        ctx.fillStyle = p.background;
         ctx.font = '700 24px Arial, sans-serif';
         const oldTxt = money(referencePrice);
         ctx.fillText('de ' + oldTxt, tagCx, tag.y + 118);
         const wDe = ctx.measureText('de ').width, wOld = ctx.measureText(oldTxt).width, wAll = ctx.measureText('de ' + oldTxt).width;
-        ctx.strokeStyle = '#c4102e';
+        ctx.strokeStyle = p.accent;
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.moveTo(tagCx - wAll / 2 + wDe, tag.y + 110);
@@ -17981,20 +18006,20 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
         while (medir() > tag.w - 40 && f > 40) f -= 4;
         const total = medir(), x0 = tagCx - total / 2;
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#120b00';
+        ctx.fillStyle = p.background;
         ctx.font = `900 ${Math.round(f * 0.42)}px Arial, sans-serif`;
         const wRs = ctx.measureText('R$').width;
         ctx.fillText('R$', x0, priceBaseY - f * 0.48);
         ctx.font = `900 ${f}px Arial, sans-serif`;
         ctx.fillText(priceNum, x0 + wRs + 8, priceBaseY);
     } else {
-        ctx.fillStyle = '#120b00';
+        ctx.fillStyle = p.background;
         ctx.font = '900 40px Arial, sans-serif';
         ctx.fillText('Sob consulta', tagCx, priceBaseY, tag.w - 40);
     }
     if (temDesc && discount > 0) {
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#7a0b1f';
+        ctx.fillStyle = p.accent;
         ctx.font = '900 24px Arial, sans-serif';
         ctx.fillText(`-${discount}% · economize ${money(economia)}`, tagCx, tag.y + 262, tag.w - 30);
     }
@@ -18025,14 +18050,14 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
                 blackFridayConditionBadge.w,
                 blackFridayConditionBadge.h,
                 blackFridayConditionBadge.r,
-                'rgba(10,18,34,.97)',
-                '#d52a45',
+                themeRgba(p.surface,.98),
+                p.border,
                 2
             );
 
             const midX = rightX + rightW / 2;
             if (hasUnits && hasTime) {
-                ctx.strokeStyle = '#ffb52e';
+                ctx.strokeStyle = p.gold;
                 ctx.lineWidth = 3;
                 ctx.beginPath();
                 ctx.moveTo(midX, 652);
@@ -18040,27 +18065,27 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
                 ctx.stroke();
 
                 ctx.textAlign = 'center';
-                ctx.fillStyle = '#b9cde0';
+                ctx.fillStyle = p.muted;
                 ctx.font = '800 15px Arial, sans-serif';
                 ctx.fillText('APENAS', rightX + rightW * .25, 660);
                 ctx.fillText('ATÉ ÀS', rightX + rightW * .75, 660);
-                ctx.fillStyle = '#ffca3a';
+                ctx.fillStyle = p.gold;
                 ctx.font = '900 21px Arial, sans-serif';
                 ctx.fillText(`${blackFridayStock} UNIDADES`, rightX + rightW * .25, 687, rightW / 2 - 18);
                 ctx.font = '900 27px Arial, sans-serif';
                 ctx.fillText(timeLabel, rightX + rightW * .75, 688, rightW / 2 - 18);
 
-                rrect(rightX + 12, 702, rightW - 24, 22, 10, '#b5122b', '#df2944', 1);
-                ctx.fillStyle = '#fff';
+                rrect(rightX + 12, 702, rightW - 24, 22, 10, p.accent, p.gold, 1);
+                ctx.fillStyle = p.text;
                 ctx.font = '900 13px Arial, sans-serif';
                 ctx.fillText('O QUE OCORRER PRIMEIRO!', midX, 717);
                 ctx.textAlign = 'left';
             } else {
                 ctx.textAlign = 'center';
-                ctx.fillStyle = '#b9cde0';
+                ctx.fillStyle = p.muted;
                 ctx.font = '800 15px Arial, sans-serif';
                 ctx.fillText(hasUnits ? 'APENAS' : 'ATÉ ÀS', midX, 662);
-                ctx.fillStyle = '#ffca3a';
+                ctx.fillStyle = p.gold;
                 ctx.font = '900 27px Arial, sans-serif';
                 ctx.fillText(hasUnits ? `${blackFridayStock} UNIDADES` : timeLabel, midX, 694, rightW - 30);
                 ctx.textAlign = 'left';
@@ -18070,12 +18095,12 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
         if (fixedDate) {
             countdownBadge = { x: rightX, y: 737, w: rightW, h: 48, r: 14 };
             rrect(countdownBadge.x, countdownBadge.y, countdownBadge.w, countdownBadge.h,
-                countdownBadge.r, 'rgba(12,31,52,.94)', '#456b91', 2);
+                countdownBadge.r, themeRgba(p.surface,.97), p.border, 2);
             ctx.textAlign = 'center';
-            ctx.fillStyle = '#a9c6dc';
+            ctx.fillStyle = p.muted;
             ctx.font = '800 12px Arial, sans-serif';
             ctx.fillText('OFERTA VÁLIDA ATÉ', rightX + rightW / 2, 753, rightW - 28);
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = p.text;
             ctx.font = '900 18px Arial, sans-serif';
             ctx.fillText(fixedDate.value, rightX + rightW / 2, 775, rightW - 28);
             ctx.textAlign = 'left';
@@ -18084,12 +18109,12 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
         if (fixedDate) {
             countdownBadge = { x: rightX, y: 640, w: rightW, h: 80, r: 17 };
             rrect(countdownBadge.x, countdownBadge.y, countdownBadge.w, countdownBadge.h,
-                countdownBadge.r, 'rgba(12,31,52,.94)', '#456b91', 2);
+                countdownBadge.r, themeRgba(p.surface,.97), p.border, 2);
             ctx.textAlign = 'center';
-            ctx.fillStyle = '#a9c6dc';
+            ctx.fillStyle = p.muted;
             ctx.font = '800 16px Arial, sans-serif';
             ctx.fillText(fixedDate.title, rightX + rightW / 2, 669, rightW - 36);
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = p.text;
             ctx.font = '900 28px Arial, sans-serif';
             ctx.fillText(fixedDate.value, rightX + rightW / 2, 704, rightW - 36);
             ctx.textAlign = 'left';
@@ -18097,9 +18122,9 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
         const scarce = mcoScarcity(game, selectedSharePlatforms);
         if (scarce) {
             const sb = { x: rightX + 30, y: fixedDate ? 732 : 660, w: rightW - 60, h: 44 };
-            ctx.save(); ctx.shadowColor = 'rgba(255,60,90,.55)'; ctx.shadowBlur = 14;
-            rrect(sb.x, sb.y, sb.w, sb.h, 22, '#c8143a', '#ff6b85', 2); ctx.restore();
-            ctx.fillStyle = '#fff'; ctx.font = '900 20px Arial, sans-serif'; ctx.textAlign = 'center';
+            ctx.save(); ctx.shadowColor = themeRgba(p.accent,.55); ctx.shadowBlur = 14;
+            rrect(sb.x, sb.y, sb.w, sb.h, 22, p.accent, p.gold, 2); ctx.restore();
+            ctx.fillStyle = p.text; ctx.font = '900 20px Arial, sans-serif'; ctx.textAlign = 'center';
             ctx.fillText(`🔥 ÚLTIMAS ${scarce} VAGAS`, sb.x + sb.w / 2, sb.y + 29, sb.w - 16); ctx.textAlign = 'left';
         }
     }
@@ -18108,7 +18133,7 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     // evitando repetir "PS5" duas vezes quando o jogo possui uma única plataforma.
     const title = String(game.name || 'Jogo');
     const titleY = 790;
-    ctx.fillStyle = '#f9f6ff';
+    ctx.fillStyle = p.heading;
     ctx.font = '900 39px Arial, sans-serif';
     const titleEnd = drawSharePosterWrappedText(ctx, title, 50, titleY, 1090, 46, 2);
 
@@ -18117,7 +18142,7 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     let subtitleY = null;
     if (edition) {
         subtitleY = titleEnd + 24;
-        ctx.fillStyle = '#aebfd2';
+        ctx.fillStyle = p.muted;
         ctx.font = '700 22px Arial, sans-serif';
         ctx.fillText(edition.toUpperCase(), 52, subtitleY, 1090);
         subtitleBox = { x: 50, y: subtitleY - 30, w: 1090, h: 42 };
@@ -18130,7 +18155,7 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     if (summary) {
         const baseY = edition ? subtitleY + 34 : titleEnd - 2;
         const lines = (titleEnd - titleY) > 60 || edition ? 1 : 2;
-        ctx.fillStyle = '#c9d8ea';
+        ctx.fillStyle = p.text;
         ctx.font = '600 23px Arial, sans-serif';
         summaryEnd = drawSharePosterWrappedText(ctx, summary, 52, baseY, 1090, 30, lines);
         const topo = subtitleBox ? subtitleBox.y : baseY - 26;
@@ -18167,14 +18192,14 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
         const x = fullWidth ? 50 : 50 + index * (boxW + optionGap);
         const box = { x, y: optionY, w: boxW, h: optionH, r: 20 };
         optionBoxes.push(box);
-        rrect(box.x, box.y, box.w, box.h, box.r, 'rgba(12,24,44,.96)', '#4d78a0', 2);
+        rrect(box.x, box.y, box.w, box.h, box.r, themeRgba(p.surface,.98), p.border, 2);
 
         const entries = getPlatformOptions(platform);
-        ctx.fillStyle = '#f8fbff';
+        ctx.fillStyle = p.heading;
         ctx.font = '900 40px Arial, sans-serif';
         ctx.fillText(platform, box.x + 30, optionY + 76, fullWidth ? 150 : 105);
 
-        ctx.strokeStyle = '#18d7f4';
+        ctx.strokeStyle = p.gold;
         ctx.lineWidth = 4;
         ctx.beginPath();
         const dividerX = fullWidth ? box.x + 205 : box.x + 145;
@@ -18182,7 +18207,7 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
         ctx.lineTo(dividerX, optionY + 96);
         ctx.stroke();
 
-        ctx.fillStyle = '#eaf4ff';
+        ctx.fillStyle = p.text;
         if (fullWidth) {
             ctx.font = '800 25px Arial, sans-serif';
             if (entries.length >= 2) {
@@ -18222,19 +18247,19 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     const ctaY = Math.min(optionY + optionH + 18, 1076);
     const ctaBox = { x: 50, y: ctaY, w: 1100, h: 70, r: 22 };
     ctx.save();
-    ctx.shadowColor = '#16dfff';
+    ctx.shadowColor = p.accent;
     ctx.shadowBlur = 17;
-    rrect(ctaBox.x, ctaBox.y, ctaBox.w, ctaBox.h, ctaBox.r, '#08bddd', '#36e8ff', 3);
+    rrect(ctaBox.x, ctaBox.y, ctaBox.w, ctaBox.h, ctaBox.r, p.accent, p.gold, 3);
     ctx.restore();
 
-    ctx.fillStyle = '#06182a';
+    ctx.fillStyle = p.text;
     ctx.font = '900 29px Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('ACESSE A MCO GAMES', W / 2, ctaY + 45);
     ctx.textAlign = 'left';
 
     const footerY = 1164;
-    ctx.fillStyle = '#a9b9ce';
+    ctx.fillStyle = p.muted;
     ctx.font = '600 14px Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('GRANDES JOGOS, GRANDES EXPERIÊNCIAS!', W / 2, footerY);
@@ -18546,7 +18571,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </style>
 
 <style id="mco-theme-configurable-v2">
-/* MCO STORE 2M.3.52 — tokens visuais e grupos de componentes do motor de temas v2. */
+/* MCO STORE 2M.3.53 — identidade visual compartilhada também nas artes de divulgação. */
 html[data-mco-theme-engine="v2"][data-mco-theme-background="on"] body{background:var(--mco-theme-background)!important;color:var(--mco-theme-text)!important}
 html[data-mco-theme-engine="v2"][data-mco-theme-header="on"] header{background:var(--mco-theme-header)!important;border-bottom-color:var(--mco-theme-border)!important;color:var(--mco-theme-text)!important;box-shadow:0 7px 24px #0004}
 html[data-mco-theme-engine="v2"][data-mco-theme-header="on"] .brand-subtitle{color:var(--mco-theme-gold)!important}
@@ -18572,14 +18597,14 @@ html[data-mco-theme-engine="v2"] .hero-subtitle{color:var(--mco-theme-muted)!imp
 html[data-mco-theme-engine="v2"][data-mco-theme-buttons="on"] .discount-badge{background:var(--mco-theme-accent)!important;border:1px solid var(--mco-theme-gold)!important}
 html[data-mco-theme-engine="v2"][data-mco-theme-id="gta6"][data-mco-theme-background="on"] body{background:radial-gradient(1000px 520px at 85% -8%,color-mix(in srgb,var(--mco-theme-accent) 20%,transparent),transparent 62%),radial-gradient(850px 520px at 0% 20%,color-mix(in srgb,var(--mco-theme-gold) 13%,transparent),transparent 60%),var(--mco-theme-background)!important}
 .mco-theme-snow-canvas{position:fixed;inset:0;z-index:65;width:100%;height:100%;pointer-events:none;opacity:.72;mix-blend-mode:screen}
-.mco-theme-snow-cap{position:absolute;z-index:3;inset:0 0 auto;height:19px;pointer-events:none;overflow:hidden}
-.mco-theme-snow-cap::before,.mco-theme-snow-cap::after{content:'';position:absolute;top:-7px;width:96px;height:24px;background:radial-gradient(ellipse at 20% 80%,#fff 0 36%,#edf6f5 50%,transparent 73%),radial-gradient(ellipse at 58% 65%,#fff 0 30%,#eaf3f2 47%,transparent 72%);filter:drop-shadow(0 2px 2px #06180f88)}
-.mco-theme-snow-cap::before{left:-9px;border-radius:0 0 70% 0}
-.mco-theme-snow-cap::after{right:-9px;transform:scaleX(-1);border-radius:0 0 70% 0}
-@media(max-width:800px){.mco-theme-snow-canvas{opacity:.58}.mco-theme-snow-cap{height:14px}.mco-theme-snow-cap::before,.mco-theme-snow-cap::after{width:62px;height:17px}}
+.mco-theme-snow-cap{position:absolute;z-index:4;inset:0 0 auto;height:43px;pointer-events:none;overflow:hidden}
+.mco-theme-snow-cap::before,.mco-theme-snow-cap::after{content:'';position:absolute;top:-1px;width:142px;height:43px;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgNDgiPgo8ZGVmcz4KIDxsaW5lYXJHcmFkaWVudCBpZD0ic25vdyIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZiIvPjxzdG9wIG9mZnNldD0iLjQ4IiBzdG9wLWNvbG9yPSIjZjdmY2ZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYzlkY2U0Ii8+PC9saW5lYXJHcmFkaWVudD4KIDxsaW5lYXJHcmFkaWVudCBpZD0ic2hpbmUiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iLjk1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZGNlY2YyIiBzdG9wLW9wYWNpdHk9Ii40NSIvPjwvbGluZWFyR3JhZGllbnQ+CjwvZGVmcz4KPHBhdGggZD0iTTAgMEgxODBWMTVjLTggMC0xMCA3LTE3IDctOCAwLTEwLTgtMTgtNy04IDEtOCAxMS0xNyAxMS04IDAtMTAtOC0xOC03LTkgMS0xMCAxMi0xOSAxMi04IDAtMTAtOS0xOC04LTggMS0xMCAxMC0xOCA5LTktMS0xMC0xMC0xOC05LTggMS0xMCA4LTE4IDdMMCAyOFoiIGZpbGw9InVybCgjc25vdykiLz4KPHBhdGggZD0iTTAgMTRjMTAgNCAxNS0xIDIzIDIgOCA0IDEyIDEgMTgtMiA4LTQgMTQgMiAyMSA0IDkgMiAxMy00IDIxLTUgOC0xIDEzIDUgMjEgNSA5IDAgMTItNiAyMC03IDktMSAxMyA1IDIxIDQgNy0xIDEwLTUgMTUtNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIuOTIiLz4KPHBhdGggZD0iTTEwIDI2YzgtMyAxMi0xIDE4IDEgNyAzIDEwIDIgMTUtMW0zMCAxYzgtNCAxMy0yIDE4IDFtMzQtMWM4LTQgMTItMyAxOCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNiOWQwZGMiIHN0cm9rZS13aWR0aD0iMS4zIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii43Ii8+CjxnIGZpbGw9IiNmZmYiIG9wYWNpdHk9Ii45NiI+PGNpcmNsZSBjeD0iMTgiIGN5PSI4IiByPSIyLjIiLz48Y2lyY2xlIGN4PSIzMSIgY3k9IjE1IiByPSIxLjUiLz48Y2lyY2xlIGN4PSI1MyIgY3k9IjciIHI9IjEuOCIvPjxjaXJjbGUgY3g9Ijc0IiBjeT0iMTYiIHI9IjEuNiIvPjxjaXJjbGUgY3g9Ijk2IiBjeT0iOCIgcj0iMiIvPjxjaXJjbGUgY3g9IjExOSIgY3k9IjE2IiByPSIxLjYiLz48Y2lyY2xlIGN4PSIxNDMiIGN5PSI3IiByPSIyLjEiLz48Y2lyY2xlIGN4PSIxNjQiIGN5PSIxMyIgcj0iMS41Ii8+PC9nPgo8ZyBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS4zNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIuOSI+PHBhdGggZD0iTTQzIDV2OG0tMy00aDZtLTUtMyA0IDZtMC02LTQgNiIvPjxwYXRoIGQ9Ik0xMDggM3Y4bS0zLTRoNm0tNS0zIDQgNm0wLTYtNCA2Ii8+PHBhdGggZD0iTTE1NCAyNXY3bS0zLTMuNWg2bS01LTIuNSA0IDVtMC01LTQgNSIvPjwvZz4KPHBhdGggZD0iTTAgMEgxODBWNEgwWiIgZmlsbD0idXJsKCNzaGluZSkiIG9wYWNpdHk9Ii41NSIvPgo8L3N2Zz4=");background-repeat:no-repeat;background-size:100% 100%;filter:drop-shadow(0 3px 3px rgba(3,16,20,.34)) drop-shadow(0 0 1px rgba(255,255,255,.8));}
+.mco-theme-snow-cap::before{left:-3px}
+.mco-theme-snow-cap::after{right:-3px;transform:scaleX(-1)}
+@media(max-width:800px){.mco-theme-snow-canvas{opacity:.58}.mco-theme-snow-cap{height:30px}.mco-theme-snow-cap::before,.mco-theme-snow-cap::after{width:88px;height:30px}}
 @media(prefers-reduced-motion:reduce){.mco-theme-snow-canvas{display:none!important}}
 </style>
-<script id="mco-theme-engine-runtime-252">
+<script id="mco-theme-engine-runtime-253">
 (function(){
   'use strict';
   const root=document.documentElement;
@@ -18588,7 +18613,7 @@ html[data-mco-theme-engine="v2"][data-mco-theme-id="gta6"][data-mco-theme-backgr
     natal:{version:2,theme:'natal',name:'Natal MCO',palette:{background:'#062c20',surface:'#0d3828',header:'#05251a',heading:'#b52b32',text:'#f7f0e2',muted:'#d5c8aa',accent:'#a92d34',gold:'#d8b65f',border:'#8f713c',price:'#e9c76c'},components:{background:true,header:true,navigation:true,cards:true,prices:true,buttons:true,banners:true},effects:{snow:true,cornerSnow:true,snowIntensity:'low'}}
   };
   const COLOR_KEYS=['background','surface','header','heading','text','muted','accent','gold','border','price'];
-  const COMPONENT_KEYS=['background','header','navigation','cards','prices','buttons','banners'];
+  const COMPONENT_KEYS=['background','header','navigation','cards','prices','buttons','banners','sharing'];
   function safeColor(value,fallback){return /^#[0-9a-f]{6}$/i.test(String(value||''))?String(value).toLowerCase():fallback;}
   function normalizeV2(raw){
     if(!raw||Number(raw.version)!==2||!allowed.has(String(raw.theme||'').toLowerCase()))return null;
@@ -18642,7 +18667,8 @@ html[data-mco-theme-engine="v2"][data-mco-theme-id="gta6"][data-mco-theme-backgr
   }
   function applyLegacy(theme){
     stopSnow();syncCornerSnow(false);root.dataset.mcoTheme=theme;delete root.dataset.mcoThemeEngine;delete root.dataset.mcoThemeId;
-    ['background','header','navigation','cards','prices','buttons','banners'].forEach(k=>delete root.dataset['mcoTheme'+k.charAt(0).toUpperCase()+k.slice(1)]);
+    ['background','header','navigation','cards','prices','buttons','banners','sharing'].forEach(k=>delete root.dataset['mcoTheme'+k.charAt(0).toUpperCase()+k.slice(1)]);
+    delete root.dataset.mcoThemeSharing;
     COLOR_KEYS.forEach(k=>root.style.removeProperty('--mco-theme-'+k));
     const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='gta6'?'#140d20':'#07121d';root.dataset.mcoThemeReady='true';
   }
@@ -18654,6 +18680,7 @@ html[data-mco-theme-engine="v2"][data-mco-theme-id="gta6"][data-mco-theme-backgr
     const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=cfg.palette.background;
     if(cfg.effects.snow)startSnow(cfg.effects.snowIntensity);
     if(cfg.effects.cornerSnow&&cfg.components.banners)syncCornerSnow(true);
+    root.dataset.mcoThemeSharing=cfg.components.sharing?'on':'off';
     root.dataset.mcoThemeSnow=cfg.effects.snow?'on':'off';root.dataset.mcoThemeCornerSnow=cfg.effects.cornerSnow?'on':'off';root.dataset.mcoThemeReady='true';
   }
   async function loadTheme(){
@@ -18668,6 +18695,70 @@ html[data-mco-theme-engine="v2"][data-mco-theme-id="gta6"][data-mco-theme-backgr
     }catch(error){console.warn('Tema visual indisponível; mantendo o tema padrão.',error);applyLegacy('default');}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadTheme,{once:true});else loadTheme();
+})();
+</script>
+<script id="mco-share-theme-runtime-253">
+(function(){
+  'use strict';
+  const root=document.documentElement;
+  const palettes={
+    default:{background:'#070e19',surface:'#132235',header:'#102b47',heading:'#ffffff',text:'#d8efff',muted:'#9fb7cd',accent:'#62d2ff',gold:'#62d2ff',border:'#335b7b',price:'#66d0ff'},
+    gta6:{background:'#140d20',surface:'#25172f',header:'#21152c',heading:'#ff8ac4',text:'#fff0fa',muted:'#d4b5cf',accent:'#ef65ad',gold:'#68e7ee',border:'#80517e',price:'#70e5ef'},
+    natal:{background:'#062c20',surface:'#0d3828',header:'#05251a',heading:'#b52b32',text:'#f7f0e2',muted:'#d5c8aa',accent:'#a92d34',gold:'#d8b65f',border:'#8f713c',price:'#e9c76c'}
+  };
+  const keys=Object.keys(palettes.default);
+  function safeHex(value,fallback){return /^#[0-9a-f]{6}$/i.test(String(value||''))?String(value).toLowerCase():fallback;}
+  function rgba(hex,alpha){const c=safeHex(hex,'#000000');const n=parseInt(c.slice(1),16);return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${Math.max(0,Math.min(1,Number(alpha)||0))})`;}
+  function shade(hex,amount){const c=safeHex(hex,'#000000');const n=parseInt(c.slice(1),16);const out=[(n>>16)&255,(n>>8)&255,n&255].map(v=>Math.max(0,Math.min(255,Math.round(v+255*(amount/100)))));return '#'+out.map(v=>v.toString(16).padStart(2,'0')).join('');}
+  function get(){
+    const engine=root.dataset.mcoThemeEngine||'';
+    const id=(root.dataset.mcoThemeId||root.dataset.mcoTheme||'default').toLowerCase();
+    const sharingOn=engine==='v2'?root.dataset.mcoThemeSharing!=='off':true;
+    const base=palettes[id]||palettes.default;
+    const computed=getComputedStyle(root);
+    const palette={};
+    keys.forEach(k=>palette[k]=engine==='v2'&&sharingOn?safeHex(computed.getPropertyValue('--mco-theme-'+k).trim(),base[k]):(sharingOn?base[k]:palettes.default[k]));
+    return {
+      theme:sharingOn?id:'default',
+      enabled:sharingOn,
+      palette:palette,
+      components:{banners:sharingOn&&root.dataset.mcoThemeBanners!=='off'},
+      effects:{cornerSnow:sharingOn&&root.dataset.mcoThemeCornerSnow==='on'&&root.dataset.mcoThemeBanners!=='off'}
+    };
+  }
+  function ready(){
+    if(root.dataset.mcoThemeReady==='true')return Promise.resolve();
+    return new Promise(resolve=>{
+      let settled=false,observer=null;
+      const finish=()=>{if(settled)return;settled=true;if(observer)observer.disconnect();clearTimeout(timer);resolve();};
+      if(window.MutationObserver){observer=new MutationObserver(()=>{if(root.dataset.mcoThemeReady==='true')finish();});observer.observe(root,{attributes:true,attributeFilter:['data-mco-theme-ready']});}
+      const timer=setTimeout(finish,4000);
+      if(root.dataset.mcoThemeReady==='true')finish();
+    });
+  }
+  function drawSnowCorner(ctx,x,y,w,h,flip){
+    ctx.save();
+    ctx.translate(flip?x+w:x,y);
+    if(flip)ctx.scale(-1,1);
+    const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffffff');g.addColorStop(.48,'#f7fcff');g.addColorStop(1,'#c7dce5');
+    ctx.shadowColor='rgba(0,0,0,.30)';ctx.shadowBlur=5;ctx.shadowOffsetY=2;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w,0);ctx.lineTo(w,h*.38);
+    ctx.bezierCurveTo(w*.92,h*.43,w*.91,h*.67,w*.82,h*.66);
+    ctx.bezierCurveTo(w*.75,h*.65,w*.76,h*.91,w*.66,h*.83);
+    ctx.bezierCurveTo(w*.58,h*.76,w*.57,h*.60,w*.49,h*.68);
+    ctx.bezierCurveTo(w*.40,h*.78,w*.39,h*.96,w*.29,h*.84);
+    ctx.bezierCurveTo(w*.21,h*.75,w*.18,h*.65,w*.10,h*.70);
+    ctx.lineTo(0,h*.59);ctx.closePath();ctx.fillStyle=g;ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    ctx.strokeStyle='rgba(255,255,255,.96)';ctx.lineWidth=Math.max(1,w*.009);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(w*.04,h*.19);ctx.bezierCurveTo(w*.20,h*.27,w*.26,h*.17,w*.38,h*.24);ctx.bezierCurveTo(w*.51,h*.31,w*.58,h*.18,w*.70,h*.22);ctx.bezierCurveTo(w*.81,h*.27,w*.87,h*.17,w*.98,h*.20);ctx.strokeStyle='rgba(255,255,255,.82)';ctx.lineWidth=Math.max(1,w*.012);ctx.stroke();
+    const grains=[[.15,.39,1.7],[.27,.48,1.2],[.43,.39,1.5],[.58,.48,1.1],[.73,.39,1.6],[.88,.48,1.2]];
+    ctx.fillStyle='rgba(255,255,255,.95)';grains.forEach(([gx,gy,r])=>{ctx.beginPath();ctx.arc(w*gx,h*gy,r*Math.max(.8,w/140),0,Math.PI*2);ctx.fill();});
+    const flakes=[[.33,.18,4],[.66,.13,3.5],[.88,.30,3]];
+    ctx.strokeStyle='rgba(255,255,255,.94)';ctx.lineWidth=Math.max(1,w*.009);ctx.lineCap='round';
+    flakes.forEach(([fx,fy,size])=>{const cx=w*fx,cy=h*fy,r=size*Math.max(.8,w/140);ctx.beginPath();ctx.moveTo(cx-r,cy);ctx.lineTo(cx+r,cy);ctx.moveTo(cx,cy-r);ctx.lineTo(cx,cy+r);ctx.moveTo(cx-r*.7,cy-r*.7);ctx.lineTo(cx+r*.7,cy+r*.7);ctx.moveTo(cx-r*.7,cy+r*.7);ctx.lineTo(cx+r*.7,cy-r*.7);ctx.stroke();});
+    ctx.restore();
+  }
+  window.MCOShareTheme={get,rgba,shade,drawSnowCorner,ready};
 })();
 </script>
 
