@@ -1,8 +1,8 @@
 /*
  * MCO Universal SVG Share Engine
- * Version: 1.0.0
- * Converts Canvas-style drawing commands into native SVG elements, then rasterizes
- * the SVG at the requested output resolution. No theme CSS or external renderer dependency.
+ * Version: 1.1.0
+ * Converts Canvas-style drawing commands into native SVG elements, preserves image aspect ratios,
+ * embeds the highest-resolution available source, then rasterizes at the requested output resolution.
  */
 (function (global) {
   'use strict';
@@ -334,7 +334,7 @@
       if (!raw) throw new Error('Não foi possível identificar a origem de uma imagem da arte.');
       try { return new URL(raw, global.location.href).href; } catch (_) { return raw; }
     }
-    drawImage(image, ...args) {
+    _drawImageWithFit(image, fit, args) {
       const href = this._imageHref(image);
       const iw = image.naturalWidth || image.videoWidth || image.width || 1;
       const ih = image.naturalHeight || image.videoHeight || image.height || 1;
@@ -349,31 +349,42 @@
       if (this.state.filter && this.state.filter !== 'none') effects.push(this.state.filter);
       if (this.state.shadowBlur > 0) effects.push(`drop-shadow(${this.state.shadowOffsetX}px ${this.state.shadowOffsetY}px ${this.state.shadowBlur}px ${this.state.shadowColor})`);
       const style = effects.length ? `filter:${effects.join(' ')};` : '';
+      const preserve = fit === 'stretch' ? 'none' : fit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet';
+
       if (args.length === 8) {
+        // Mantém a região de origem solicitada e, se as proporções divergirem,
+        // recorta proporcionalmente em vez de deformar a imagem.
         const nested = svgEl('svg');
         nested.setAttribute('x', String(dx)); nested.setAttribute('y', String(dy));
         nested.setAttribute('width', String(dw)); nested.setAttribute('height', String(dh));
         nested.setAttribute('viewBox', `${sx} ${sy} ${sw} ${sh}`);
-        nested.setAttribute('preserveAspectRatio', 'none'); nested.setAttribute('overflow', 'hidden');
+        nested.setAttribute('preserveAspectRatio', preserve);
+        nested.setAttribute('overflow', 'hidden');
         if (opacity < 1) nested.setAttribute('opacity', String(opacity));
         if (style) nested.setAttribute('style', style);
         const img = svgEl('image');
         img.setAttribute('x', '0'); img.setAttribute('y', '0');
         img.setAttribute('width', String(iw)); img.setAttribute('height', String(ih));
-        img.setAttribute('preserveAspectRatio', 'none');
+        img.setAttribute('preserveAspectRatio', fit === 'stretch' ? 'none' : 'xMidYMid meet');
         img.setAttribute('href', href); img.setAttributeNS(XLINK_NS, 'xlink:href', href);
         nested.appendChild(img); this.currentGroup.appendChild(nested);
       } else {
         const img = svgEl('image');
         img.setAttribute('x', String(dx)); img.setAttribute('y', String(dy));
         img.setAttribute('width', String(dw)); img.setAttribute('height', String(dh));
-        img.setAttribute('preserveAspectRatio', 'none');
+        img.setAttribute('preserveAspectRatio', preserve);
         img.setAttribute('href', href); img.setAttributeNS(XLINK_NS, 'xlink:href', href);
         if (opacity < 1) img.setAttribute('opacity', String(opacity));
         if (style) img.setAttribute('style', style);
         this.currentGroup.appendChild(img);
       }
     }
+    // Comportamento padrão: mostra a imagem inteira sem alterar sua proporção.
+    drawImage(image, ...args) { return this._drawImageWithFit(image, 'contain', args); }
+    // Use somente para texturas/faixas cujo desenho exige preencher toda a caixa.
+    drawImageStretch(image, ...args) { return this._drawImageWithFit(image, 'stretch', args); }
+    // Preenche toda a caixa preservando proporção, recortando apenas o excedente.
+    drawImageCover(image, ...args) { return this._drawImageWithFit(image, 'cover', args); }
     setLineDash(values) { this.state.lineDash = Array.isArray(values) ? [...values] : null; }
     getSvg() { return this.svg; }
     serialize() {
@@ -452,7 +463,7 @@
       context.fillRect(0, 0, outputWidth, outputHeight);
       context.drawImage(image, 0, 0, outputWidth, outputHeight);
       canvas.__mcoSvgSource = svgSource;
-      canvas.__mcoExport = { format: 'svg-to-png', width: outputWidth, height: outputHeight, engine: 'MCO Universal SVG Share Engine 1.0.0' };
+      canvas.__mcoExport = { format: 'svg-to-png', width: outputWidth, height: outputHeight, engine: 'MCO Universal SVG Share Engine 1.1.0' };
       return canvas;
     } finally {
       URL.revokeObjectURL(objectUrl);
@@ -488,7 +499,7 @@
   }
 
   const api = {
-    version: '1.0.0',
+    version: '1.1.0',
     output: { width: 2160, height: 2160, mimeType: 'image/png' },
     createSurface,
     waitForFonts: () => document.fonts?.ready || Promise.resolve(),

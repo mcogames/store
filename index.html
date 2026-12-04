@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.66 — menu compacto de compartilhamento: IMAGEM + MAIS. -->
+<!-- MCO GAMES STORE 2M.3.67 — SVG com proporção preservada e seleção de capas em maior resolução. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -10,18 +10,18 @@
     <meta name="mco-campaign-dynamic-version" content="NEXUS-2M.2.24-CAMPAIGN-DYNAMIC">
     <meta name="mco-share-copy-version" content="SITE-2M.2.62-WHATSAPP-DESKTOP-CLIPBOARD">
     <meta name="mco-home-category-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
-    <meta name="mco-share-category-version" content="SITE-2M.3.66-SVG-2160-ENGINE-MEDIA-MENU">
+    <meta name="mco-share-category-version" content="SITE-2M.3.67-SVG-ASPECT-HIRES-2160">
     <meta name="mco-retro-ps5-version" content="NEXUS-2M.2.38-PS4-RETRO-LABEL">
-    <meta name="mco-share-video-version" content="MCO-2M.3.66-SVG-2160-META-SCALE-MEDIA-MENU">
+    <meta name="mco-share-video-version" content="MCO-2M.3.67-SVG-ASPECT-HIRES-2160">
     <meta name="mco-theme-schema-version" content="2">
     <meta name="mco-theme-version" content="SITE-2M.3.63-PROMO-VITRINE-CHRISTMAS">
     <meta name="mco-mobile-vertical-feed-fix" content="SITE-2M.2.45-MOBILE-FIRST-IG-FEED">
-    <meta name="mco-share-poster-version" content="SITE-2M.3.66-UNIVERSAL-SVG-SHARE-ENGINE-MEDIA-MENU">
+    <meta name="mco-share-poster-version" content="SITE-2M.3.67-UNIVERSAL-SVG-ASPECT-HIRES">
     <meta name="mco-svg-share-engine-version" content="MCO-UNIVERSAL-SVG-1.0.0-PNG-2160">
     <meta name="mco-share-message-version" content="SITE-2M.3.18-BLACK-FRIDAY-COPY">
-    <meta name="mco-flash-offer-version" content="SITE-2M.3.66-SVG-2160-POSTER-MEDIA-MENU">
-    <meta name="mco-site-version" content="SITE-2M.3.66">
-    <meta name="mco-share-media-menu-version" content="SITE-2M.3.66-IMAGE-MORE-SVG-PNG-VIDEO">
+    <meta name="mco-flash-offer-version" content="SITE-2M.3.67-SVG-ASPECT-HIRES-POSTER">
+    <meta name="mco-site-version" content="SITE-2M.3.67">
+    <meta name="mco-share-media-menu-version" content="SITE-2M.3.67-IMAGE-MORE-SVG-PNG-VIDEO-ASPECT-HIRES">
     <meta name="mco-promo-hero-version" content="STORE-2M.3.44-SHARED-PROMO-HERO">
     <meta name="mco-category-banners-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
     <meta name="mco-preorder-parallax-version" content="STORE-2M.3.44-TWO-LAYER-MOTION-TUNED">
@@ -9801,28 +9801,131 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             return task;
         }
 
-        async function loadImageForCanvas(imgElement) {
-            if (!imgElement) throw new Error('Imagem da capa não encontrada.');
+        const mcoShareLoadedImageCache = new Map();
 
-            const sourceUrl = imgElement.currentSrc || imgElement.src;
-            if (!sourceUrl) throw new Error('URL da capa não encontrada.');
+        function mcoParseShareSrcset(srcset, basePriority = 300) {
+            return String(srcset || '').split(/,\s*(?![^()]*\))/).map((part, index) => {
+                const match = part.trim().match(/^(\S+)(?:\s+([\d.]+)(w|x))?$/i);
+                if (!match || /^data:/i.test(match[1])) return null;
+                const descriptorValue = Number(match[2] || 1);
+                const descriptorType = String(match[3] || 'x').toLowerCase();
+                const resolutionScore = descriptorType === 'w'
+                    ? descriptorValue
+                    : descriptorValue * 1200;
+                return { url: match[1], priority: basePriority + resolutionScore, source: 'srcset', descriptor: match[2] ? `${match[2]}${descriptorType}` : '1x', index };
+            }).filter(Boolean);
+        }
 
-            // Primeiro tenta uma cópia segura via proxy.
-            const dataUrl = await getImageDataUrlForCanvas(sourceUrl);
+        function mcoGetShareImageCandidates(imgElement, fallbackUrl = '') {
+            const candidates = [];
+            const seen = new Set();
+            const add = (url, priority, source) => {
+                const rawValue = String(url || '').trim();
+                if (!rawValue || /^javascript:/i.test(rawValue)) return;
+                let value = rawValue;
+                if (!/^(data:|blob:)/i.test(value)) {
+                    try { value = new URL(value, window.location.href).href; } catch (_) {}
+                }
+                if (seen.has(value)) return;
+                seen.add(value);
+                candidates.push({ url: value, priority, source });
+            };
 
-            if (dataUrl) {
-                const safeImage = new Image();
-                safeImage.decoding = 'async';
-                safeImage.src = dataUrl;
-                await safeImage.decode();
-                return safeImage;
+            if (imgElement) {
+                // Atributos explícitos de imagem original/HD têm prioridade máxima, quando existirem.
+                [
+                    'data-original', 'data-original-src', 'data-full', 'data-full-src',
+                    'data-hires', 'data-high-res', 'data-src-original', 'data-image-original',
+                    'data-src', 'data-lazy-src'
+                ].forEach((attribute, index) => add(imgElement.getAttribute?.(attribute), 1000000 - index, attribute));
+
+                const picture = imgElement.closest?.('picture');
+                picture?.querySelectorAll?.('source[srcset], source[data-srcset]')?.forEach(source => {
+                    const sourceSet = source.getAttribute('srcset') || source.getAttribute('data-srcset');
+                    mcoParseShareSrcset(sourceSet, 500000).forEach(item => add(item.url, item.priority, 'picture-srcset'));
+                });
+                const imageSrcset = imgElement.getAttribute?.('srcset') || imgElement.getAttribute?.('data-srcset');
+                mcoParseShareSrcset(imageSrcset, 500000).forEach(item => add(item.url, item.priority, 'img-srcset'));
             }
 
-            // Fallback: usa a imagem já carregada pelo navegador.
-            if (imgElement.complete && imgElement.naturalWidth > 0) {
-                return imgElement;
-            }
+            // game.img é o endereço canônico da capa, não a miniatura CSS exibida no card.
+            add(fallbackUrl, 400000, 'game-original');
+            add(imgElement?.currentSrc, 300000, 'currentSrc');
+            add(imgElement?.getAttribute?.('src') || imgElement?.src, 200000, 'src');
 
+            return candidates.sort((a, b) => b.priority - a.priority).slice(0, 6);
+        }
+
+        async function mcoLoadShareImageCandidate(candidate, imgElement) {
+            const sourceUrl = candidate.url;
+            if (mcoShareLoadedImageCache.has(sourceUrl)) return mcoShareLoadedImageCache.get(sourceUrl);
+
+            const task = (async () => {
+                // Primeiro tenta obter uma cópia incorporável para SVG/CORS.
+                const dataUrl = await getImageDataUrlForCanvas(sourceUrl);
+                if (dataUrl) {
+                    const safeImage = new Image();
+                    safeImage.decoding = 'async';
+                    safeImage.src = dataUrl;
+                    if (typeof safeImage.decode === 'function') await safeImage.decode();
+                    else await new Promise((resolve, reject) => {
+                        safeImage.onload = resolve;
+                        safeImage.onerror = reject;
+                    });
+                    return safeImage.naturalWidth > 0 ? safeImage : null;
+                }
+
+                // Se a URL é a mesma já carregada pelo card, reutiliza o recurso do navegador.
+                const current = imgElement?.currentSrc || '';
+                const declared = imgElement?.getAttribute?.('src') || imgElement?.src || '';
+                if (imgElement?.complete && imgElement.naturalWidth > 0 &&
+                    (sourceUrl === current || sourceUrl === declared)) return imgElement;
+
+                const candidateImage = new Image();
+                candidateImage.decoding = 'async';
+                if (!/^(data:|blob:)/i.test(sourceUrl)) candidateImage.crossOrigin = 'anonymous';
+                candidateImage.src = sourceUrl;
+                try {
+                    if (typeof candidateImage.decode === 'function') await candidateImage.decode();
+                    else await new Promise((resolve, reject) => {
+                        candidateImage.onload = resolve;
+                        candidateImage.onerror = reject;
+                    });
+                } catch (_) { return null; }
+                return candidateImage.naturalWidth > 0 ? candidateImage : null;
+            })();
+
+            mcoShareLoadedImageCache.set(sourceUrl, task);
+            const image = await task;
+            if (!image) mcoShareLoadedImageCache.delete(sourceUrl);
+            while (mcoShareLoadedImageCache.size > 18) {
+                mcoShareLoadedImageCache.delete(mcoShareLoadedImageCache.keys().next().value);
+            }
+            return image;
+        }
+
+        // MCO 2M.3.67: escolhe a maior fonte realmente disponível (srcset/original/game.img), sem inventar URLs.
+        // O PNG 2160 usa o vetor em alta resolução; a nitidez de capas raster depende da resolução da fonte original.
+        async function loadImageForCanvas(imgElement, fallbackUrl = '') {
+            if (!imgElement && !fallbackUrl) throw new Error('Imagem da capa não encontrada.');
+            const candidates = mcoGetShareImageCandidates(imgElement, fallbackUrl);
+            if (!candidates.length) throw new Error('URL da capa não encontrada.');
+
+            // Carrega candidatos de maior prioridade e escolhe o maior arquivo realmente disponível.
+            const loaded = await Promise.all(candidates.map(candidate =>
+                mcoLoadShareImageCandidate(candidate, imgElement).then(image => image ? {
+                    image,
+                    area: (image.naturalWidth || image.width || 0) * (image.naturalHeight || image.height || 0),
+                    priority: candidate.priority
+                } : null).catch(() => null)
+            ));
+            const best = loaded.filter(Boolean).sort((a, b) =>
+                b.area - a.area || b.priority - a.priority
+            )[0];
+            if (best?.image) return best.image;
+
+            // Último fallback: se o navegador já carregou uma capa válida, não bloqueia o compartilhamento.
+            if (imgElement?.complete && imgElement.naturalWidth > 0) return imgElement;
             throw new Error('A capa não pôde ser carregada para a imagem de compartilhamento.');
         }
 
@@ -12303,6 +12406,16 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             try { return await tryImage(url.href); } catch (_) { return null; }
         }
 
+        async function mcoShareCategoryLoadGameImage(game) {
+            if (!game) return null;
+            const card = typeof mcoGetCardForGame === 'function' ? mcoGetCardForGame(game) : null;
+            const cardImage = card?.querySelector('.card-img');
+            if (cardImage) {
+                try { return await loadImageForCanvas(cardImage, game.img); } catch (_) { /* usa URL canônica */ }
+            }
+            return await mcoShareCategoryLoadImage(game.img);
+        }
+
         function mcoShareCategoryFitText(ctx, text, maxWidth, minChars = 8) {
             const original = String(text || '').trim();
             let result = original;
@@ -12342,7 +12455,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             const featuredGames = getCategoryShareGames(category, allGames, 4);
             // Carrega as capas em paralelo para evitar espera acumulada no celular.
             const coverImagesPromise = Promise.all(featuredGames.map(game =>
-                mcoShareCategoryLoadImage(game.img).catch(() => null)
+                mcoShareCategoryLoadGameImage(game).catch(() => null)
             ));
             const key = categoryKey(category);
             const item = MCO_HOME_CATEGORIES.find(x => x.key === key);
@@ -12614,7 +12727,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             const isNatalShare = !!(shareTheme.enabled && shareTheme.theme === 'natal');
             const christmasAssetsPromise = isNatalShare ? prepareChristmasShareAssets() : Promise.resolve(null);
             const coverImagesPromise = Promise.all(context.featuredGames.map(game =>
-                mcoShareCategoryLoadImage(game.img).catch(() => null)
+                mcoShareCategoryLoadGameImage(game).catch(() => null)
             ));
             const [christmasAssets, coverImages] = await Promise.all([christmasAssetsPromise, coverImagesPromise]);
 
@@ -12850,7 +12963,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             ctx.textAlign = 'left';
             ctx.restore();
             if (isNatalShare && christmasAssets?.snowIcicles) {
-                ctx.drawImage(christmasAssets.snowIcicles, ctaBox.x + 8, ctaBox.y - 14, ctaBox.w - 16, 40);
+                // Textura de gelo é uma faixa decorativa: a compressão vertical é intencional para cobrir o CTA.
+                ctx.drawImageStretch(christmasAssets.snowIcicles, ctaBox.x + 8, ctaBox.y - 14, ctaBox.w - 16, 40);
             }
 
             // Logo natalina aprovada e rodapé institucional.
@@ -17700,7 +17814,8 @@ async function getSharePosterGameImage(
     if (cardImage) {
         try {
             return await loadImageForCanvas(
-                cardImage
+                cardImage,
+                game && game.img
             );
         } catch (_) {
         }
@@ -19031,7 +19146,8 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     ctx.textAlign = 'left';
     if (isNatalShare && christmasAssets) {
         drawNatalSparkles([[96, ctaY + 34, 4, .16], [1104, ctaY + 34, 4, .16]]);
-        ctx.drawImage(christmasAssets.snowIcicles, ctaBox.x + 8, ctaBox.y - 14, ctaBox.w - 16, 40);
+        // Textura de gelo é uma faixa decorativa: a compressão vertical é intencional para cobrir o CTA.
+                ctx.drawImageStretch(christmasAssets.snowIcicles, ctaBox.x + 8, ctaBox.y - 14, ctaBox.w - 16, 40);
     }
 
     const footerY = 1164;
