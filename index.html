@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.64 — ajustes finais da vitrine de compartilhamento de Promoções. -->
+<!-- MCO GAMES STORE 2M.3.65 — Universal SVG Share Engine / PNG 2160. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -10,16 +10,17 @@
     <meta name="mco-campaign-dynamic-version" content="NEXUS-2M.2.24-CAMPAIGN-DYNAMIC">
     <meta name="mco-share-copy-version" content="SITE-2M.2.62-WHATSAPP-DESKTOP-CLIPBOARD">
     <meta name="mco-home-category-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
-    <meta name="mco-share-category-version" content="NEXUS-2M.2.42-BANNER-SAFE-TEXT">
+    <meta name="mco-share-category-version" content="SITE-2M.3.65-SVG-2160-ENGINE">
     <meta name="mco-retro-ps5-version" content="NEXUS-2M.2.38-PS4-RETRO-LABEL">
-    <meta name="mco-share-video-version" content="MCO-2M.2.61-LIMPEZA-ARTEFATOS-15S-FULLHD-60FPS">
+    <meta name="mco-share-video-version" content="MCO-2M.3.65-SVG-2160-META-SCALE">
     <meta name="mco-theme-schema-version" content="2">
     <meta name="mco-theme-version" content="SITE-2M.3.63-PROMO-VITRINE-CHRISTMAS">
     <meta name="mco-mobile-vertical-feed-fix" content="SITE-2M.2.45-MOBILE-FIRST-IG-FEED">
-    <meta name="mco-share-poster-version" content="SITE-2M.3.64-PROMO-VITRINE-SHARE-FIXES">
+    <meta name="mco-share-poster-version" content="SITE-2M.3.65-UNIVERSAL-SVG-SHARE-ENGINE">
+    <meta name="mco-svg-share-engine-version" content="MCO-UNIVERSAL-SVG-1.0.0-PNG-2160">
     <meta name="mco-share-message-version" content="SITE-2M.3.18-BLACK-FRIDAY-COPY">
-    <meta name="mco-flash-offer-version" content="SITE-2M.3.21-OFERTA-RELAMPAGO-ARTE-NEXUS">
-    <meta name="mco-site-version" content="SITE-2M.3.64">
+    <meta name="mco-flash-offer-version" content="SITE-2M.3.65-SVG-2160-POSTER">
+    <meta name="mco-site-version" content="SITE-2M.3.65">
     <meta name="mco-promo-hero-version" content="STORE-2M.3.44-SHARED-PROMO-HERO">
     <meta name="mco-category-banners-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
     <meta name="mco-preorder-parallax-version" content="STORE-2M.3.44-TWO-LAYER-MOTION-TUNED">
@@ -72,6 +73,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="./assets/js/mco-share-engine.js"></script>
     
     <!-- PapaParse para leitura robusta do CSV -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
@@ -11311,7 +11313,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 assets={base,dark,layers,textLines,meta};poster.__mco261=assets;
             }
 
-            const scale=W*.965/1080;
+            const posterScale=(W*.965)/poster.width;
             const drawPosterFull=()=>{
                 const pw=W*.965,ph=pw*(poster.height/poster.width),px=(W-pw)/2,py=(H-ph)/2;
                 ctx.drawImage(poster,px,py,pw,ph);
@@ -11322,10 +11324,10 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             function drawLayer(layer,dx=0,dy=0,alpha=1,scaleFactor=1,rotation=0){
                 if(!layer||alpha<=.001)return;
                 const isScreenLayer=layer.kind==='cta';
-                const x=(isScreenLayer?layer.x*W/1080:px+layer.x*scale)+dx;
-                const y=(isScreenLayer?layer.y*H/1920:py+layer.y*scale)+dy;
-                const w=(isScreenLayer?layer.w*W/1080:layer.w*scale)*scaleFactor;
-                const h=(isScreenLayer?layer.h*H/1920:layer.h*scale)*scaleFactor;
+                const x=(isScreenLayer?layer.x*W/1080:px+layer.x*posterScale)+dx;
+                const y=(isScreenLayer?layer.y*H/1920:py+layer.y*posterScale)+dy;
+                const w=(isScreenLayer?layer.w*W/1080:layer.w*posterScale)*scaleFactor;
+                const h=(isScreenLayer?layer.h*H/1920:layer.h*posterScale)*scaleFactor;
                 ctx.save();ctx.globalAlpha=clamp(alpha);
                 ctx.translate(x+w/2,y+h/2);if(rotation)ctx.rotate(rotation);ctx.drawImage(layer.canvas,-w/2,-h/2,w,h);ctx.restore();
             }
@@ -12239,6 +12241,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
         async function buildCategoryShareCanvas(category) {
             if (window.MCOShareTheme?.ready) await window.MCOShareTheme.ready();
+            await window.MCOShareEngine.waitForFonts();
             const allGames = games.filter(game => isCategory(game, category));
             if (!allGames.length) throw new Error('Categoria sem jogos disponíveis.');
             const featuredGames = getCategoryShareGames(category, allGames, 4);
@@ -12260,11 +12263,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             };
 
             const W = 1200, H = 950;
-            const canvas = document.createElement('canvas');
-            canvas.width = W;
-            canvas.height = H;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) throw new Error('Canvas não disponível.');
+            const surface = window.MCOShareEngine.createSurface(W, H);
+            const ctx = surface.ctx;
             const shareTheme = window.MCOShareTheme ? window.MCOShareTheme.get() : {theme:'default',palette:{background:'#070e19',surface:'#132235',header:'#102b47',heading:'#ffffff',text:'#d8efff',muted:'#9fb7cd',accent:'#62d2ff',gold:'#62d2ff',border:'#335b7b',price:'#66d0ff'},effects:{cornerSnow:false},components:{banners:true}};
             const p = shareTheme.palette;
             const rgba = window.MCOShareTheme ? window.MCOShareTheme.rgba : ((c,a)=>c);
@@ -12289,6 +12289,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 banner = await mcoShareCategoryLoadImage(fallbackBanners[key]);
             if (!banner && config.imageMobile)
                 banner = await mcoShareCategoryLoadImage(config.imageMobile);
+            await window.MCOShareEngine.embedImages([banner], getImageDataUrlForCanvas);
             ctx.save();
             ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 19); ctx.clip();
             if (banner) {
@@ -12349,6 +12350,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
             // Quatro cards aleatórios, iguais ao conceito da HOME.
             const coverImages = await coverImagesPromise;
+            await window.MCOShareEngine.embedImages(coverImages, getImageDataUrlForCanvas);
             const gap=18, cardW=270.5, cardY=291, cardH=539;
             for(let i=0; i<featuredGames.length; i++) {
                 const game=featuredGames[i];
@@ -12400,10 +12402,14 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             ctx.textAlign='right';ctx.fillStyle=p.muted;ctx.font='700 18px Inter, Arial, sans-serif';
             ctx.fillText('mcogames.github.io/store/',1168,909);
             ctx.textAlign='left';
-            return canvas;
+            const svgSource = surface.serialize();
+            const outputCanvas = await window.MCOShareEngine.renderToCanvas(svgSource, 2160, 1710);
+            outputCanvas.__mcoSvgSource = svgSource;
+            outputCanvas.__mcoShareTemplate = 'category';
+            return outputCanvas;
         }
 
-        /* MCO STORE 2M.3.64 — Vitrine promocional para compartilhamento.
+        /* MCO STORE 2M.3.65 — Vitrine promocional via Universal SVG Share Engine.
          * Promoções usa o mesmo banner de campanha, os quatro destaques já
          * selecionados pela HOME, preços/descontos oficiais e contagem de jogos
          * únicos da coleção `games` (já deduplicada pelas regras da loja).
@@ -12503,6 +12509,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
         async function buildPromoVitrineShareCanvas(context) {
             if (window.MCOShareTheme?.ready) await window.MCOShareTheme.ready();
+            await window.MCOShareEngine.waitForFonts();
             const shareTheme = window.MCOShareTheme ? window.MCOShareTheme.get() : {
                 theme: 'default', enabled: false,
                 palette: { background:'#070e19', surface:'#132235', header:'#102b47', heading:'#ffffff', text:'#d8efff', muted:'#9fb7cd', accent:'#62d2ff', gold:'#62d2ff', border:'#335b7b', price:'#66d0ff' }
@@ -12516,12 +12523,9 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             ));
             const [christmasAssets, coverImages] = await Promise.all([christmasAssetsPromise, coverImagesPromise]);
 
-            const W = 1200, H = 1140;
-            const canvas = document.createElement('canvas');
-            canvas.width = W;
-            canvas.height = H;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) throw new Error('Canvas não disponível.');
+            const W = 1200, H = 1200;
+            const surface = window.MCOShareEngine.createSurface(W, H);
+            const ctx = surface.ctx;
 
             // Fundo e moldura seguem o tema publicado no NEXUS.
             const background = ctx.createLinearGradient(0, 0, W, H);
@@ -12559,6 +12563,12 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 const config = mcoHomeConfig(MCO_HOME_CATEGORIES.find(item => item.key === 'promocao'));
                 banner = await mcoShareCategoryLoadImage(config.image || './banner-promocao.jpg');
             }
+            await window.MCOShareEngine.embedImages([
+                banner, ...coverImages,
+                christmasAssets?.cornerOrnament,
+                christmasAssets?.snowIcicles,
+                christmasAssets?.natalLogo
+            ], getImageDataUrlForCanvas);
 
             ctx.save();
             ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 20); ctx.clip();
@@ -12779,7 +12789,16 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             ctx.font = '600 13px Inter, Arial, sans-serif';
             ctx.fillText('PS4  ·  PS5  ·  JOGOS DIGITAIS', 205, 1080);
 
-            return canvas;
+            const svgSource = surface.serialize();
+            const outputCanvas = await window.MCOShareEngine.renderToCanvas(svgSource, 2160, 2160);
+            outputCanvas.__mcoSvgSource = svgSource;
+            outputCanvas.__mcoShareTemplate = 'promotion-vitrine';
+            outputCanvas.__mcoShareMeta = {
+                sourceWidth: W, sourceHeight: H, outputWidth: 2160, outputHeight: 2160,
+                uniqueGames: context.count, featuredGames: context.featuredGames.length,
+                campaignTitle: context.title
+            };
+            return outputCanvas;
         }
 
         function mcoBuildPromoVitrineShareMessage(context) {
@@ -17985,9 +18004,11 @@ function drawWrapped(ctx,text,x,y,maxWidth,lineHeight,maxLines=2){const words=St
  * d = { nome, capa:Image|null, precos:{SLOT:valor} (só as vagas da oferta), normais:{SLOT:valor}, precoPsn,
  *       comparar:'MCO'|'PSN', limite, fim:Date, blackFriday:boolean, etiqueta:Image|null, logo:Image|null }
  */
-function desenharArte(d){
-  const W=1200,H=1200,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
-  const ctx=canvas.getContext('2d');const rrect=(...a)=>drawSharePosterRoundedRect(ctx,...a);
+async function desenharArte(d){
+  await window.MCOShareEngine.waitForFonts();
+  const W=1200,H=1200,surface=window.MCOShareEngine.createSurface(W,H);
+  const ctx=surface.ctx;const rrect=(...a)=>drawSharePosterRoundedRect(ctx,...a);
+  await window.MCOShareEngine.embedImages([d.capa,d.etiqueta,d.logo], getImageDataUrlForCanvas);
   const shareTheme=window.MCOShareTheme?window.MCOShareTheme.get():{palette:{background:'#090d27',surface:'#070c1a',header:'#10102b',heading:'#f9f6ff',text:'#eaf4ff',muted:'#b9cde0',accent:'#17d4ff',gold:'#ffd84a',border:'#456b91',price:'#18d7f4'}};
   const themePalette=shareTheme.palette;const themeRgba=window.MCOShareTheme?window.MCOShareTheme.rgba:((c,a)=>c);const themeShade=window.MCOShareTheme?window.MCOShareTheme.shade:((c,a)=>c);
   const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,themePalette.background);bg.addColorStop(.55,themePalette.surface);bg.addColorStop(1,themePalette.header);ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
@@ -18050,7 +18071,8 @@ function desenharArte(d){
   ctx.fillStyle=themePalette.heading;ctx.font='900 39px Arial, sans-serif';const tEnd=drawWrapped(ctx,d.nome||'Jogo',50,790,700,46,2);
   // Quadros de preço: só as vagas da oferta.
   const oy=Math.max(890,tEnd+54),oh=118,gap=20;
-  const box=(p,i,full)=>{const bw2=full?W-100:(W-100-gap)/2,x=full?50:50+i*(bw2+gap);rrect(x,oy,bw2,oh,20,themeRgba(themePalette.surface,.98),themePalette.border,2);
+  const optionBoxes=[];
+  const box=(p,i,full)=>{const bw2=full?W-100:(W-100-gap)/2,x=full?50:50+i*(bw2+gap);optionBoxes.push({x,y:oy,w:bw2,h:oh,r:20});rrect(x,oy,bw2,oh,20,themeRgba(themePalette.surface,.98),themePalette.border,2);
     const es=slots.filter(s=>s[1]===p).map(s=>({label:s[2],v:d.precos[s[0]]}));ctx.fillStyle=themePalette.heading;ctx.font='900 40px Arial, sans-serif';ctx.fillText(p,x+30,oy+76,full?150:105);
     ctx.strokeStyle=themePalette.gold;ctx.lineWidth=4;ctx.beginPath();const dx=full?x+205:x+145;ctx.moveTo(dx,oy+22);ctx.lineTo(dx,oy+96);ctx.stroke();ctx.fillStyle=themePalette.text;
     if(full){ctx.font='800 25px Arial, sans-serif';if(es.length>=2){ctx.fillText(es[0].label+': '+money(es[0].v),x+245,oy+72,360);ctx.fillText(es[1].label+': '+money(es[1].v),x+665,oy+72,390);}else if(es[0])ctx.fillText(es[0].label+': '+money(es[0].v),x+270,oy+72,650);}
@@ -18059,7 +18081,22 @@ function desenharArte(d){
   const ctaY=Math.min(oy+oh+18,1076);ctx.save();ctx.shadowColor=themePalette.accent;ctx.shadowBlur=17;rrect(50,ctaY,1100,70,22,themePalette.accent,themePalette.gold,3);ctx.restore();
   ctx.fillStyle=themePalette.text;ctx.font='900 29px Arial, sans-serif';ctx.textAlign='center';ctx.fillText('ACESSE A MCO GAMES',W/2,ctaY+45);
   ctx.fillStyle=themePalette.muted;ctx.font='600 14px Arial, sans-serif';ctx.fillText('GRANDES JOGOS, GRANDES EXPERIÊNCIAS!',W/2,1164);ctx.textAlign='left';
-  return canvas;
+  const svgSource=surface.serialize();
+  const outputCanvas=await window.MCOShareEngine.renderToCanvas(svgSource,2160,2160);
+  outputCanvas.__mcoPosterLayerMeta=window.MCOShareEngine.scalePosterMeta({
+    layout:'flash-offer-square',
+    cover:{x:cx,y:cy,w:cs,h:cs,r:25},
+    header:lb,
+    platformBadge:{x:cx+18,y:cy+18,w:pw,h:48,r:12},
+    categoryBadge:{x:bx,y:cy+18,w:bw,h:48,r:12},
+    priceCard:tag,
+    title:{x:50,y:752,w:700,h:100},
+    optionCards,
+    cta:{x:50,y:ctaY,w:1100,h:70,r:22},
+    footer:{x:50,y:1144,w:1100,h:40}
+  },2160/W);
+  outputCanvas.__mcoSvgSource=svgSource;
+  return outputCanvas;
 }
 
 /* ---------- texto do WhatsApp ---------- */
@@ -18145,17 +18182,15 @@ async function prepareChristmasShareAssets() {
 
 async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     if (window.MCOShareTheme?.ready) await window.MCOShareTheme.ready();
+    await window.MCOShareEngine.waitForFonts();
     if (!game) throw new Error('Não encontrei o jogo para compartilhar.');
     // Oferta Relâmpago: mesma arte gerada no NEXUS. Demais jogos seguem o poster normal, sem mudança.
     if (game.flashOffer) return await mcoFlashPoster(game, cardEl);
 
     // Arte quadrada 1:1: capa à esquerda, marca/preço à direita e opções abaixo.
     const W = 1200, H = 1200;
-    const canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas não disponível.');
+    const surface = window.MCOShareEngine.createSurface(W, H);
+    const ctx = surface.ctx;
     const shareTheme = window.MCOShareTheme ? window.MCOShareTheme.get() : {palette:{background:'#090d27',surface:'#070c1a',header:'#10102b',heading:'#f9f6ff',text:'#eaf4ff',muted:'#a9b9ce',accent:'#17d4ff',gold:'#ffd84a',border:'#456b91',price:'#18d7f4'}};
     const p = shareTheme.palette;
     const themeRgba = window.MCOShareTheme ? window.MCOShareTheme.rgba : ((c,a)=>c);
@@ -18344,6 +18379,9 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     }
 
     const christmasAssets = isNatalShare ? await prepareChristmasShareAssets() : null;
+    if (christmasAssets) await window.MCOShareEngine.embedImages([
+        christmasAssets.natalLogo, christmasAssets.cornerOrnament, christmasAssets.snowIcicles
+    ], getImageDataUrlForCanvas);
 
     const rrect = (x, y, w, h, r, fill, stroke = '', lineWidth = 1) =>
         drawSharePosterRoundedRect(ctx, x, y, w, h, r, fill, stroke, lineWidth);
@@ -18412,12 +18450,15 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     if (game.isCombo) {
         const comboImages = await getSharePosterComboImages(game);
         if (comboImages.length) {
+            await window.MCOShareEngine.embedImages(comboImages, getImageDataUrlForCanvas);
             drawSharePosterComboMosaic(ctx, comboImages, coverX + 6, coverY + 6, coverSize - 12, coverSize - 12);
         } else {
             coverImage = await getSharePosterGameImage(game, cardEl);
+            await window.MCOShareEngine.embedImages([coverImage], getImageDataUrlForCanvas);
         }
     } else {
         coverImage = await getSharePosterGameImage(game, cardEl);
+        await window.MCOShareEngine.embedImages([coverImage], getImageDataUrlForCanvas);
     }
 
     if (coverImage) {
@@ -18498,6 +18539,7 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     if (blackFriday) {
         const blackFridayTagImage = await getMcoBlackFridayTagImage();
         if (blackFridayTagImage) {
+            await window.MCOShareEngine.embedImages([blackFridayTagImage], getImageDataUrlForCanvas);
             blackFridayTagBox = { x: 22, y: 425, w: 440, h: 310, r: 0 };
             ctx.drawImage(
                 blackFridayTagImage,
@@ -18515,6 +18557,7 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     const logo = isNatalShare && christmasAssets?.natalLogo
         ? christmasAssets.natalLogo
         : await getSharePosterLogoImage();
+    await window.MCOShareEngine.embedImages([logo], getImageDataUrlForCanvas);
 
     ctx.save();
     ctx.globalAlpha = 0.60;
@@ -18904,7 +18947,7 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     ctx.textAlign = 'left';
 
     // Metadados também alimentam a animação de vídeo do compartilhamento.
-    canvas.__mcoPosterLayerMeta = {
+    const posterLayerMeta = {
         layout: 'square-two-column-refined',
         cover: { x: coverX, y: coverY, w: coverSize, h: coverSize },
         platformBadge,
@@ -18928,7 +18971,12 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
         options: { x: 50, y: optionY, w: W - 100, h: optionH }
     };
 
-    return canvas;
+    const svgSource = surface.serialize();
+    const outputCanvas = await window.MCOShareEngine.renderToCanvas(svgSource, 2160, 2160);
+    outputCanvas.__mcoSvgSource = svgSource;
+    outputCanvas.__mcoPosterLayerMeta = window.MCOShareEngine.scalePosterMeta(posterLayerMeta, 2160 / W);
+    outputCanvas.__mcoShareTemplate = 'individual-game';
+    return outputCanvas;
 }
 
 
@@ -19209,7 +19257,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </style>
 
 <style id="mco-theme-configurable-v2">
-/* MCO STORE 2M.3.64 — compartilhamento da vitrine promocional natalina. */
+/* MCO STORE 2M.3.65 — compartilhamento da vitrine promocional via SVG. */
 html[data-mco-theme-engine="v2"][data-mco-theme-background="on"] body{background:var(--mco-theme-background)!important;color:var(--mco-theme-text)!important}
 html[data-mco-theme-engine="v2"][data-mco-theme-header="on"] header{background:var(--mco-theme-header)!important;border-bottom-color:var(--mco-theme-border)!important;color:var(--mco-theme-text)!important;box-shadow:0 7px 24px #0004}
 html[data-mco-theme-engine="v2"][data-mco-theme-header="on"] .brand-subtitle{color:var(--mco-theme-gold)!important}
