@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.54 — compartilhamento natalino refinado nas artes de jogos. -->
+<!-- MCO GAMES STORE 2M.3.55 — compartilhamento natalino refinado com neve e composição premium. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -14,12 +14,12 @@
     <meta name="mco-retro-ps5-version" content="NEXUS-2M.2.38-PS4-RETRO-LABEL">
     <meta name="mco-share-video-version" content="MCO-2M.2.61-LIMPEZA-ARTEFATOS-15S-FULLHD-60FPS">
     <meta name="mco-theme-schema-version" content="2">
-    <meta name="mco-theme-version" content="SITE-2M.3.54-SHARE-THEME-CHRISTMAS-GAME-POSTERS">
+    <meta name="mco-theme-version" content="SITE-2M.3.55-CHRISTMAS-GAME-SHARE-PREMIUM">
     <meta name="mco-mobile-vertical-feed-fix" content="SITE-2M.2.45-MOBILE-FIRST-IG-FEED">
-    <meta name="mco-share-poster-version" content="SITE-2M.3.54-THEMED-GAME-SHARE-POSTERS">
+    <meta name="mco-share-poster-version" content="SITE-2M.3.55-THEMED-GAME-SHARE-POSTERS">
     <meta name="mco-share-message-version" content="SITE-2M.3.18-BLACK-FRIDAY-COPY">
     <meta name="mco-flash-offer-version" content="SITE-2M.3.21-OFERTA-RELAMPAGO-ARTE-NEXUS">
-    <meta name="mco-site-version" content="SITE-2M.3.54">
+    <meta name="mco-site-version" content="SITE-2M.3.55">
     <meta name="mco-promo-hero-version" content="STORE-2M.3.44-SHARED-PROMO-HERO">
     <meta name="mco-category-banners-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
     <meta name="mco-preorder-parallax-version" content="STORE-2M.3.44-TWO-LAYER-MOTION-TUNED">
@@ -17750,44 +17750,107 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
         ctx.translate(x, y);
         if (flip) ctx.scale(-1, 1);
         ctx.lineCap = 'round';
-        const needles = [
-            [0, 0, 108, 30], [6, 10, 112, 46], [14, 18, 102, 62], [22, 30, 92, 78],
-            [4, 2, 84, 16], [18, 8, 98, 26], [34, 18, 86, 38]
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = 'rgba(0,0,0,.18)';
+        ctx.shadowBlur = 10 * scale;
+
+        // Galho principal
+        ctx.strokeStyle = '#5b321f';
+        ctx.lineWidth = 8 * scale;
+        ctx.beginPath();
+        ctx.moveTo(4 * scale, 7 * scale);
+        ctx.quadraticCurveTo(50 * scale, 18 * scale, 112 * scale, 36 * scale);
+        ctx.stroke();
+
+        const stems = [
+            [18, 10, -26, 22], [32, 12, -18, 34], [44, 16, -6, 40], [58, 19, 10, 42],
+            [74, 24, 24, 44], [90, 28, 40, 46], [102, 32, 54, 42]
         ];
-        needles.forEach(([sx, sy, ex, ey], idx) => {
-            ctx.beginPath();
-            ctx.moveTo(sx * scale, sy * scale);
-            ctx.lineTo(ex * scale, ey * scale);
-            ctx.strokeStyle = idx % 2 ? '#1c6247' : '#2f8b66';
-            ctx.lineWidth = (8 - (idx % 3)) * scale;
-            ctx.stroke();
+        stems.forEach(([sx, sy, ex, ey], i) => {
+            const hueA = i % 2 ? '#205c3f' : '#2b7b55';
+            const hueB = i % 2 ? '#1d6a49' : '#348c63';
+            for (let n = 0; n < 9; n += 1) {
+                const t = n / 8;
+                const px = (sx + (ex - sx) * t) * scale;
+                const py = (sy + (ey - sy) * t) * scale;
+                const len = (16 - t * 5) * scale;
+                ctx.strokeStyle = n % 2 ? hueA : hueB;
+                ctx.lineWidth = (3.6 - t * .9) * scale;
+                ctx.beginPath();
+                ctx.moveTo(px, py);
+                ctx.lineTo(px - len * .82, py - len * .35);
+                ctx.moveTo(px, py);
+                ctx.lineTo(px - len * .68, py + len * .58);
+                ctx.stroke();
+            }
         });
-        ctx.fillStyle = '#c3343b';
-        [[82, 24, 7], [98, 44, 6], [63, 52, 6]].forEach(([cx, cy, r]) => {
+
+        // Frutinhas / ornamentos pequenos
+        ctx.shadowBlur = 6 * scale;
+        [[80, 17, 4.2], [95, 27, 4.8], [67, 30, 4.4]].forEach(([cx, cy, r]) => {
+            ctx.fillStyle = '#c63c43';
             ctx.beginPath();
             ctx.arc(cx * scale, cy * scale, r * scale, 0, Math.PI * 2);
             ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.38)';
+            ctx.beginPath();
+            ctx.arc((cx - 1.3) * scale, (cy - 1.5) * scale, (r * .34) * scale, 0, Math.PI * 2);
+            ctx.fill();
         });
-        ctx.fillStyle = 'rgba(255,255,255,.97)';
-        ctx.strokeStyle = 'rgba(214,229,235,.95)';
-        ctx.lineWidth = 1.4 * scale;
+
+        // Neve acumulada natural sobre o topo do galho.
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(252,253,255,.98)';
+        ctx.strokeStyle = 'rgba(210,224,232,.95)';
+        ctx.lineWidth = 1.3 * scale;
         ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.bezierCurveTo(26 * scale, -8 * scale, 62 * scale, -5 * scale, 116 * scale, 4 * scale);
-        ctx.lineTo(108 * scale, 15 * scale);
-        ctx.bezierCurveTo(82 * scale, 9 * scale, 44 * scale, 8 * scale, 12 * scale, 14 * scale);
+        ctx.moveTo(0, 8 * scale);
+        ctx.bezierCurveTo(16 * scale, -4 * scale, 38 * scale, 0, 52 * scale, 6 * scale);
+        ctx.bezierCurveTo(64 * scale, -2 * scale, 82 * scale, 1 * scale, 94 * scale, 8 * scale);
+        ctx.bezierCurveTo(104 * scale, 3 * scale, 114 * scale, 8 * scale, 118 * scale, 14 * scale);
+        ctx.lineTo(110 * scale, 21 * scale);
+        ctx.bezierCurveTo(94 * scale, 18 * scale, 76 * scale, 18 * scale, 62 * scale, 20 * scale);
+        ctx.bezierCurveTo(44 * scale, 22 * scale, 26 * scale, 20 * scale, 8 * scale, 22 * scale);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        [[30, 11], [58, 7], [86, 13]].forEach(([fx, fy]) => {
-            const r = 3.8 * scale;
+        ctx.restore();
+    }
+
+    function drawNatalSnowDrift(x, y, w, h, flip = false) {
+        if (!isNatalShare) return;
+        ctx.save();
+        if (flip) {
+            ctx.translate(x + w, 0);
+            ctx.scale(-1, 1);
+            x = 0;
+        }
+        ctx.shadowColor = 'rgba(0,0,0,.14)';
+        ctx.shadowBlur = 10;
+        const base = ctx.createLinearGradient(0, y, 0, y + h);
+        base.addColorStop(0, 'rgba(255,255,255,.99)');
+        base.addColorStop(.78, 'rgba(245,249,251,.98)');
+        base.addColorStop(1, 'rgba(228,237,242,.98)');
+        ctx.fillStyle = base;
+        ctx.beginPath();
+        ctx.moveTo(x, y + h * .28);
+        ctx.bezierCurveTo(x + w * .10, y + h * .02, x + w * .20, y + h * .02, x + w * .28, y + h * .20);
+        ctx.bezierCurveTo(x + w * .40, y - h * .02, x + w * .56, y + h * .04, x + w * .66, y + h * .18);
+        ctx.bezierCurveTo(x + w * .78, y + h * .06, x + w * .90, y + h * .10, x + w, y + h * .02);
+        ctx.lineTo(x + w, y + h * .58);
+        ctx.bezierCurveTo(x + w * .82, y + h * .66, x + w * .68, y + h * .60, x + w * .56, y + h * .72);
+        ctx.bezierCurveTo(x + w * .42, y + h * .62, x + w * .24, y + h * .76, x, y + h * .62);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(205,220,229,.92)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255,255,255,.55)';
+        [[.18,.38],[.44,.30],[.72,.42]].forEach(([px,py])=>{
             ctx.beginPath();
-            ctx.moveTo(fx * scale - r, fy * scale);
-            ctx.lineTo(fx * scale + r, fy * scale);
-            ctx.moveTo(fx * scale, fy * scale - r);
-            ctx.lineTo(fx * scale, fy * scale + r);
-            ctx.strokeStyle = 'rgba(255,255,255,.92)';
-            ctx.stroke();
+            ctx.arc(x + w * px, y + h * py, Math.max(1.6, w * .018), 0, Math.PI * 2);
+            ctx.fill();
         });
         ctx.restore();
     }
@@ -17832,29 +17895,29 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
 
     function drawNatalLogoHat(box) {
         if (!isNatalShare || !box) return;
-        const hatW = 102, hatH = 72;
-        const hx = box.x + box.w - 128;
-        const hy = box.y + 2;
+        const hatW = 76, hatH = 52;
+        const hx = box.x + box.w - 98;
+        const hy = box.y - 2;
         ctx.save();
-        ctx.translate(hx, hy + 18);
-        ctx.rotate(0.18);
-        ctx.translate(-hx, -(hy + 18));
-        ctx.shadowColor = 'rgba(0,0,0,.22)';
-        ctx.shadowBlur = 10;
+        ctx.translate(hx + 24, hy + 18);
+        ctx.rotate(0.12);
+        ctx.translate(-(hx + 24), -(hy + 18));
+        ctx.shadowColor = 'rgba(0,0,0,.18)';
+        ctx.shadowBlur = 8;
         ctx.fillStyle = '#bf3138';
         ctx.beginPath();
-        ctx.moveTo(hx + 18, hy + hatH - 18);
-        ctx.quadraticCurveTo(hx + 58, hy - 12, hx + hatW - 8, hy + 18);
-        ctx.quadraticCurveTo(hx + 82, hy + 36, hx + 44, hy + hatH - 8);
+        ctx.moveTo(hx + 8, hy + hatH - 16);
+        ctx.quadraticCurveTo(hx + 28, hy + 2, hx + hatW - 16, hy + 16);
+        ctx.quadraticCurveTo(hx + hatW - 8, hy + 28, hx + 48, hy + hatH - 4);
         ctx.closePath();
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.fillStyle = '#fffdf7';
         ctx.beginPath();
-        ctx.roundRect(hx + 4, hy + hatH - 26, hatW - 28, 22, 11);
+        ctx.roundRect(hx + 2, hy + hatH - 19, hatW - 18, 16, 8);
         ctx.fill();
         ctx.beginPath();
-        ctx.arc(hx + hatW - 8, hy + 24, 11, 0, Math.PI * 2);
+        ctx.arc(hx + hatW - 7, hy + 18, 8, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
     }
@@ -17901,11 +17964,9 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     if (isNatalShare) {
         drawNatalPineCluster(54, 34, 1, false);
         drawNatalPineCluster(W - 54, 34, 1, true);
-        if (drawShareSnowCorner) {
-            drawShareSnowCorner(ctx, 41, 31, 168, 40, false);
-            drawShareSnowCorner(ctx, W - 41 - 168, 31, 168, 40, true);
-        }
-        drawNatalSparkles([[244, 98, 9, .88], [962, 96, 11, .92], [1110, 288, 9, .75]]);
+        drawNatalSnowDrift(40, 30, 158, 34, false);
+        drawNatalSnowDrift(W - 40 - 158, 30, 158, 34, true);
+        drawNatalSparkles([[224, 92, 8, .58], [986, 102, 9, .54]]);
     }
 
     // Capa quadrada, integralmente visível e sem distorção.
@@ -18159,12 +18220,10 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     ctx.textAlign = 'left';
     ctx.restore();
     if (isNatalShare) {
-        drawNatalPineCluster(tag.x + 8, tag.y + 10, .62, false);
-        drawNatalPineCluster(tag.x + tag.w - 8, tag.y + 10, .62, true);
-        if (drawShareSnowCorner) {
-            drawShareSnowCorner(ctx, tag.x + 10, tag.y + 8, 64, 18, false);
-            drawShareSnowCorner(ctx, tag.x + tag.w - 74, tag.y + 8, 64, 18, true);
-        }
+        drawNatalPineCluster(tag.x + 10, tag.y + 12, .54, false);
+        drawNatalPineCluster(tag.x + tag.w - 10, tag.y + 12, .54, true);
+        drawNatalSnowDrift(tag.x + 12, tag.y + 8, 56, 14, false);
+        drawNatalSnowDrift(tag.x + tag.w - 68, tag.y + 8, 56, 14, true);
     }
     const priceCard = { x: rightX - 10, y: 250, w: rightW + 20, h: 370, r: 2 };
 
@@ -18274,7 +18333,7 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     // evitando repetir "PS5" duas vezes quando o jogo possui uma única plataforma.
     const title = String(game.name || 'Jogo');
     const titleY = 790;
-    ctx.fillStyle = p.heading;
+    ctx.fillStyle = isNatalShare ? '#c63d44' : p.heading;
     ctx.font = '900 39px Arial, sans-serif';
     const titleEnd = drawSharePosterWrappedText(ctx, title, 50, titleY, 1090, 46, 2);
 
@@ -18283,7 +18342,7 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     let subtitleY = null;
     if (edition) {
         subtitleY = titleEnd + 24;
-        ctx.fillStyle = p.muted;
+        ctx.fillStyle = isNatalShare ? '#f2ead5' : p.muted;
         ctx.font = '700 22px Arial, sans-serif';
         ctx.fillText(edition.toUpperCase(), 52, subtitleY, 1090);
         subtitleBox = { x: 50, y: subtitleY - 30, w: 1090, h: 42 };
@@ -18296,7 +18355,7 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     if (summary) {
         const baseY = edition ? subtitleY + 34 : titleEnd - 2;
         const lines = (titleEnd - titleY) > 60 || edition ? 1 : 2;
-        ctx.fillStyle = p.text;
+        ctx.fillStyle = isNatalShare ? '#fffaf0' : p.text;
         ctx.font = '600 23px Arial, sans-serif';
         summaryEnd = drawSharePosterWrappedText(ctx, summary, 52, baseY, 1090, 30, lines);
         const topo = subtitleBox ? subtitleBox.y : baseY - 26;
@@ -18336,7 +18395,7 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
         rrect(box.x, box.y, box.w, box.h, box.r, themeRgba(p.surface,.98), p.border, 2);
 
         const entries = getPlatformOptions(platform);
-        ctx.fillStyle = p.heading;
+        ctx.fillStyle = isNatalShare ? '#f3efd9' : p.heading;
         ctx.font = '900 40px Arial, sans-serif';
         ctx.fillText(platform, box.x + 30, optionY + 76, fullWidth ? 150 : 105);
 
@@ -18348,7 +18407,7 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
         ctx.lineTo(dividerX, optionY + 96);
         ctx.stroke();
 
-        ctx.fillStyle = p.text;
+        ctx.fillStyle = isNatalShare ? '#fffaf0' : p.text;
         if (fullWidth) {
             ctx.font = '800 25px Arial, sans-serif';
             if (entries.length >= 2) {
@@ -18418,10 +18477,8 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     ctx.textAlign = 'left';
     if (isNatalShare) {
         drawNatalSparkles([[92, ctaY + 36, 8, .85], [1108, ctaY + 36, 8, .85], [600, ctaY + 18, 7, .7]]);
-        if (drawShareSnowCorner) {
-            drawShareSnowCorner(ctx, ctaBox.x + 8, ctaBox.y - 2, 84, 18, false);
-            drawShareSnowCorner(ctx, ctaBox.x + ctaBox.w - 92, ctaBox.y - 2, 84, 18, true);
-        }
+        drawNatalSnowDrift(ctaBox.x + 8, ctaBox.y - 3, 82, 15, false);
+        drawNatalSnowDrift(ctaBox.x + ctaBox.w - 90, ctaBox.y - 3, 82, 15, true);
     }
 
     const footerY = 1164;
@@ -18737,7 +18794,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </style>
 
 <style id="mco-theme-configurable-v2">
-/* MCO STORE 2M.3.54 — identidade visual compartilhada também nas artes de divulgação. */
+/* MCO STORE 2M.3.55 — identidade visual compartilhada também nas artes de divulgação. */
 html[data-mco-theme-engine="v2"][data-mco-theme-background="on"] body{background:var(--mco-theme-background)!important;color:var(--mco-theme-text)!important}
 html[data-mco-theme-engine="v2"][data-mco-theme-header="on"] header{background:var(--mco-theme-header)!important;border-bottom-color:var(--mco-theme-border)!important;color:var(--mco-theme-text)!important;box-shadow:0 7px 24px #0004}
 html[data-mco-theme-engine="v2"][data-mco-theme-header="on"] .brand-subtitle{color:var(--mco-theme-gold)!important}
