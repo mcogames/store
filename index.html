@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.60 — composição natalina refinada no compartilhamento. -->
+<!-- MCO GAMES STORE 2M.3.61 — composição natalina refinada no compartilhamento. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -14,12 +14,12 @@
     <meta name="mco-retro-ps5-version" content="NEXUS-2M.2.38-PS4-RETRO-LABEL">
     <meta name="mco-share-video-version" content="MCO-2M.2.61-LIMPEZA-ARTEFATOS-15S-FULLHD-60FPS">
     <meta name="mco-theme-schema-version" content="2">
-    <meta name="mco-theme-version" content="SITE-2M.3.60-CHRISTMAS-SHARE-COMPOSITION">
+    <meta name="mco-theme-version" content="SITE-2M.3.61-CHRISTMAS-SHARE-COMPOSITION">
     <meta name="mco-mobile-vertical-feed-fix" content="SITE-2M.2.45-MOBILE-FIRST-IG-FEED">
-    <meta name="mco-share-poster-version" content="SITE-2M.3.60-THEMED-GAME-SHARE-POSTERS">
+    <meta name="mco-share-poster-version" content="SITE-2M.3.61-THEMED-GAME-SHARE-POSTERS">
     <meta name="mco-share-message-version" content="SITE-2M.3.18-BLACK-FRIDAY-COPY">
     <meta name="mco-flash-offer-version" content="SITE-2M.3.21-OFERTA-RELAMPAGO-ARTE-NEXUS">
-    <meta name="mco-site-version" content="SITE-2M.3.60">
+    <meta name="mco-site-version" content="SITE-2M.3.61">
     <meta name="mco-promo-hero-version" content="STORE-2M.3.44-SHARED-PROMO-HERO">
     <meta name="mco-category-banners-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
     <meta name="mco-preorder-parallax-version" content="STORE-2M.3.44-TWO-LAYER-MOTION-TUNED">
@@ -18136,10 +18136,10 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     }
     ctx.restore();
     if (isNatalShare && christmasAssets) {
-        // Gorro sobre o M da logomarca, espelhado horizontalmente.
-        const hatW = 84, hatH = 84;
-        const hatX = logoBox.x + 5;
-        const hatY = logoBox.y - 14;
+        // Gorro ajustado sobre o M da logomarca, espelhado horizontalmente.
+        const hatW = 74, hatH = 74;
+        const hatX = logoBox.x + 18;
+        const hatY = logoBox.y - 2;
         ctx.save();
         ctx.translate(hatX + hatW, 0);
         ctx.scale(-1, 1);
@@ -18508,13 +18508,8 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     ctx.fillText('ACESSE A MCO GAMES', W / 2, ctaY + 45);
     ctx.textAlign = 'left';
     if (isNatalShare && christmasAssets) {
-        drawNatalSparkles([[96, ctaY + 34, 5, .22], [1104, ctaY + 34, 5, .22]]);
-        ctx.drawImage(christmasAssets.snowIcicles, ctaBox.x + 8, ctaBox.y - 13, 142, 39);
-        ctx.save();
-        ctx.translate(W, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(christmasAssets.snowIcicles, ctaBox.x + 8, ctaBox.y - 13, 142, 39);
-        ctx.restore();
+        drawNatalSparkles([[96, ctaY + 34, 4, .16], [1104, ctaY + 34, 4, .16]]);
+        ctx.drawImage(christmasAssets.snowIcicles, ctaBox.x + 8, ctaBox.y - 14, ctaBox.w - 16, 40);
     }
 
     const footerY = 1164;
@@ -18830,7 +18825,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </style>
 
 <style id="mco-theme-configurable-v2">
-/* MCO STORE 2M.3.60 — composição natalina refinada no compartilhamento. */
+/* MCO STORE 2M.3.61 — composição natalina refinada no compartilhamento. */
 html[data-mco-theme-engine="v2"][data-mco-theme-background="on"] body{background:var(--mco-theme-background)!important;color:var(--mco-theme-text)!important}
 html[data-mco-theme-engine="v2"][data-mco-theme-header="on"] header{background:var(--mco-theme-header)!important;border-bottom-color:var(--mco-theme-border)!important;color:var(--mco-theme-text)!important;box-shadow:0 7px 24px #0004}
 html[data-mco-theme-engine="v2"][data-mco-theme-header="on"] .brand-subtitle{color:var(--mco-theme-gold)!important}
