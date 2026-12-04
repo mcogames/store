@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.53 — compartilhamento temático e neve acumulada realista. -->
+<!-- MCO GAMES STORE 2M.3.54 — compartilhamento natalino refinado nas artes de jogos. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -14,12 +14,12 @@
     <meta name="mco-retro-ps5-version" content="NEXUS-2M.2.38-PS4-RETRO-LABEL">
     <meta name="mco-share-video-version" content="MCO-2M.2.61-LIMPEZA-ARTEFATOS-15S-FULLHD-60FPS">
     <meta name="mco-theme-schema-version" content="2">
-    <meta name="mco-theme-version" content="SITE-2M.3.53-SHARE-THEME-SNOWCAP">
+    <meta name="mco-theme-version" content="SITE-2M.3.54-SHARE-THEME-CHRISTMAS-GAME-POSTERS">
     <meta name="mco-mobile-vertical-feed-fix" content="SITE-2M.2.45-MOBILE-FIRST-IG-FEED">
-    <meta name="mco-share-poster-version" content="SITE-2M.3.17-BLACK-FRIDAY-SIDE-TAG">
+    <meta name="mco-share-poster-version" content="SITE-2M.3.54-THEMED-GAME-SHARE-POSTERS">
     <meta name="mco-share-message-version" content="SITE-2M.3.18-BLACK-FRIDAY-COPY">
     <meta name="mco-flash-offer-version" content="SITE-2M.3.21-OFERTA-RELAMPAGO-ARTE-NEXUS">
-    <meta name="mco-site-version" content="SITE-2M.3.53">
+    <meta name="mco-site-version" content="SITE-2M.3.54">
     <meta name="mco-promo-hero-version" content="STORE-2M.3.44-SHARED-PROMO-HERO">
     <meta name="mco-category-banners-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
     <meta name="mco-preorder-parallax-version" content="STORE-2M.3.44-TWO-LAYER-MOTION-TUNED">
@@ -17739,6 +17739,125 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     const p = shareTheme.palette;
     const themeRgba = window.MCOShareTheme ? window.MCOShareTheme.rgba : ((c,a)=>c);
     const themeShade = window.MCOShareTheme ? window.MCOShareTheme.shade : ((c,a)=>c);
+    const isNatalShare = !!(shareTheme.enabled && shareTheme.theme === 'natal');
+    const drawShareSnowCorner = window.MCOShareTheme && typeof window.MCOShareTheme.drawSnowCorner === 'function'
+        ? window.MCOShareTheme.drawSnowCorner
+        : null;
+
+    function drawNatalPineCluster(x, y, scale = 1, flip = false) {
+        if (!isNatalShare) return;
+        ctx.save();
+        ctx.translate(x, y);
+        if (flip) ctx.scale(-1, 1);
+        ctx.lineCap = 'round';
+        const needles = [
+            [0, 0, 108, 30], [6, 10, 112, 46], [14, 18, 102, 62], [22, 30, 92, 78],
+            [4, 2, 84, 16], [18, 8, 98, 26], [34, 18, 86, 38]
+        ];
+        needles.forEach(([sx, sy, ex, ey], idx) => {
+            ctx.beginPath();
+            ctx.moveTo(sx * scale, sy * scale);
+            ctx.lineTo(ex * scale, ey * scale);
+            ctx.strokeStyle = idx % 2 ? '#1c6247' : '#2f8b66';
+            ctx.lineWidth = (8 - (idx % 3)) * scale;
+            ctx.stroke();
+        });
+        ctx.fillStyle = '#c3343b';
+        [[82, 24, 7], [98, 44, 6], [63, 52, 6]].forEach(([cx, cy, r]) => {
+            ctx.beginPath();
+            ctx.arc(cx * scale, cy * scale, r * scale, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.fillStyle = 'rgba(255,255,255,.97)';
+        ctx.strokeStyle = 'rgba(214,229,235,.95)';
+        ctx.lineWidth = 1.4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(26 * scale, -8 * scale, 62 * scale, -5 * scale, 116 * scale, 4 * scale);
+        ctx.lineTo(108 * scale, 15 * scale);
+        ctx.bezierCurveTo(82 * scale, 9 * scale, 44 * scale, 8 * scale, 12 * scale, 14 * scale);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        [[30, 11], [58, 7], [86, 13]].forEach(([fx, fy]) => {
+            const r = 3.8 * scale;
+            ctx.beginPath();
+            ctx.moveTo(fx * scale - r, fy * scale);
+            ctx.lineTo(fx * scale + r, fy * scale);
+            ctx.moveTo(fx * scale, fy * scale - r);
+            ctx.lineTo(fx * scale, fy * scale + r);
+            ctx.strokeStyle = 'rgba(255,255,255,.92)';
+            ctx.stroke();
+        });
+        ctx.restore();
+    }
+
+    function drawNatalSparkles(points) {
+        if (!isNatalShare || !Array.isArray(points)) return;
+        ctx.save();
+        ctx.lineCap = 'round';
+        points.forEach(([x, y, size = 10, alpha = .92]) => {
+            ctx.strokeStyle = `rgba(234, 199, 108, ${alpha})`;
+            ctx.lineWidth = Math.max(1.8, size * .18);
+            ctx.beginPath();
+            ctx.moveTo(x - size, y); ctx.lineTo(x + size, y);
+            ctx.moveTo(x, y - size); ctx.lineTo(x, y + size);
+            ctx.stroke();
+            ctx.lineWidth = Math.max(1.2, size * .10);
+            ctx.beginPath();
+            ctx.moveTo(x - size * .7, y - size * .7); ctx.lineTo(x + size * .7, y + size * .7);
+            ctx.moveTo(x - size * .7, y + size * .7); ctx.lineTo(x + size * .7, y - size * .7);
+            ctx.stroke();
+            ctx.fillStyle = `rgba(255, 248, 214, ${Math.min(1, alpha + .05)})`;
+            ctx.beginPath(); ctx.arc(x, y, Math.max(1.6, size * .11), 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.restore();
+    }
+
+    function drawNatalBackgroundFlakes() {
+        if (!isNatalShare) return;
+        const flakes = [
+            [124, 224, 3.2, .22], [202, 264, 2.4, .18], [1090, 168, 2.6, .22], [1026, 214, 2.1, .18],
+            [772, 924, 2.8, .16], [1112, 862, 2.2, .20], [140, 1010, 2.6, .18], [1038, 1014, 2.1, .18]
+        ];
+        ctx.save();
+        flakes.forEach(([x, y, r, a]) => {
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255,255,255,${a})`;
+            ctx.fill();
+        });
+        ctx.restore();
+    }
+
+    function drawNatalLogoHat(box) {
+        if (!isNatalShare || !box) return;
+        const hatW = 102, hatH = 72;
+        const hx = box.x + box.w - 128;
+        const hy = box.y + 2;
+        ctx.save();
+        ctx.translate(hx, hy + 18);
+        ctx.rotate(0.18);
+        ctx.translate(-hx, -(hy + 18));
+        ctx.shadowColor = 'rgba(0,0,0,.22)';
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = '#bf3138';
+        ctx.beginPath();
+        ctx.moveTo(hx + 18, hy + hatH - 18);
+        ctx.quadraticCurveTo(hx + 58, hy - 12, hx + hatW - 8, hy + 18);
+        ctx.quadraticCurveTo(hx + 82, hy + 36, hx + 44, hy + hatH - 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#fffdf7';
+        ctx.beginPath();
+        ctx.roundRect(hx + 4, hy + hatH - 26, hatW - 28, 22, 11);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(hx + hatW - 8, hy + 24, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
 
     const rrect = (x, y, w, h, r, fill, stroke = '', lineWidth = 1) =>
         drawSharePosterRoundedRect(ctx, x, y, w, h, r, fill, stroke, lineWidth);
@@ -17771,6 +17890,7 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, W, H);
     }
+    drawNatalBackgroundFlakes();
 
     ctx.save();
     ctx.shadowColor = p.accent;
@@ -17778,6 +17898,15 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     rrect(22, 22, W - 44, H - 44, 34, '', p.gold, 3);
     ctx.restore();
     rrect(29, 29, W - 58, H - 58, 29, '', p.border, 2);
+    if (isNatalShare) {
+        drawNatalPineCluster(54, 34, 1, false);
+        drawNatalPineCluster(W - 54, 34, 1, true);
+        if (drawShareSnowCorner) {
+            drawShareSnowCorner(ctx, 41, 31, 168, 40, false);
+            drawShareSnowCorner(ctx, W - 41 - 168, 31, 168, 40, true);
+        }
+        drawNatalSparkles([[244, 98, 9, .88], [962, 96, 11, .92], [1110, 288, 9, .75]]);
+    }
 
     // Capa quadrada, integralmente visível e sem distorção.
     const coverX = 48, coverY = 48, coverSize = 690;
@@ -17914,6 +18043,10 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
         drawSharePosterLogoFallback(ctx, logoBox.x, logoBox.y, logoBox.w, logoBox.h);
     }
     ctx.restore();
+    if (isNatalShare) {
+        drawNatalLogoHat(logoBox);
+        drawNatalSparkles([[972, 132, 8, .78], [1084, 146, 10, .9]]);
+    }
 
     // Preço principal e desconto continuam sendo calculados pelos dados comerciais atuais.
     const currentPrice = Number((blackFriday
@@ -18025,6 +18158,14 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     }
     ctx.textAlign = 'left';
     ctx.restore();
+    if (isNatalShare) {
+        drawNatalPineCluster(tag.x + 8, tag.y + 10, .62, false);
+        drawNatalPineCluster(tag.x + tag.w - 8, tag.y + 10, .62, true);
+        if (drawShareSnowCorner) {
+            drawShareSnowCorner(ctx, tag.x + 10, tag.y + 8, 64, 18, false);
+            drawShareSnowCorner(ctx, tag.x + tag.w - 74, tag.y + 8, 64, 18, true);
+        }
+    }
     const priceCard = { x: rightX - 10, y: 250, w: rightW + 20, h: 370, r: 2 };
 
     // Prazo normal de Pré-venda/Promoção; no modo Black Friday, estoque + horário limite.
@@ -18246,17 +18387,42 @@ async function buildMcoSharePoster(game, cardEl, sharePlatforms = null) {
     // CTA e slogan dentro da moldura, com margem inferior segura.
     const ctaY = Math.min(optionY + optionH + 18, 1076);
     const ctaBox = { x: 50, y: ctaY, w: 1100, h: 70, r: 22 };
+    const ctaFill = isNatalShare ? (() => {
+        const grad = ctx.createLinearGradient(ctaBox.x, ctaBox.y, ctaBox.x + ctaBox.w, ctaBox.y + ctaBox.h);
+        grad.addColorStop(0, themeShade(p.background, 18));
+        grad.addColorStop(.52, themeShade(p.surface, 12));
+        grad.addColorStop(1, themeShade(p.header, 20));
+        return grad;
+    })() : p.accent;
+    const ctaTextColor = isNatalShare ? p.gold : p.text;
     ctx.save();
-    ctx.shadowColor = p.accent;
+    ctx.shadowColor = isNatalShare ? themeRgba(p.gold,.42) : p.accent;
     ctx.shadowBlur = 17;
-    rrect(ctaBox.x, ctaBox.y, ctaBox.w, ctaBox.h, ctaBox.r, p.accent, p.gold, 3);
+    rrect(ctaBox.x, ctaBox.y, ctaBox.w, ctaBox.h, ctaBox.r, ctaFill, p.gold, 3);
     ctx.restore();
+    if (isNatalShare) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,.18)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ctaBox.x + 24, ctaBox.y + 18);
+        ctx.lineTo(ctaBox.x + ctaBox.w - 24, ctaBox.y + 18);
+        ctx.stroke();
+        ctx.restore();
+    }
 
-    ctx.fillStyle = p.text;
+    ctx.fillStyle = ctaTextColor;
     ctx.font = '900 29px Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('ACESSE A MCO GAMES', W / 2, ctaY + 45);
     ctx.textAlign = 'left';
+    if (isNatalShare) {
+        drawNatalSparkles([[92, ctaY + 36, 8, .85], [1108, ctaY + 36, 8, .85], [600, ctaY + 18, 7, .7]]);
+        if (drawShareSnowCorner) {
+            drawShareSnowCorner(ctx, ctaBox.x + 8, ctaBox.y - 2, 84, 18, false);
+            drawShareSnowCorner(ctx, ctaBox.x + ctaBox.w - 92, ctaBox.y - 2, 84, 18, true);
+        }
+    }
 
     const footerY = 1164;
     ctx.fillStyle = p.muted;
@@ -18571,7 +18737,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </style>
 
 <style id="mco-theme-configurable-v2">
-/* MCO STORE 2M.3.53 — identidade visual compartilhada também nas artes de divulgação. */
+/* MCO STORE 2M.3.54 — identidade visual compartilhada também nas artes de divulgação. */
 html[data-mco-theme-engine="v2"][data-mco-theme-background="on"] body{background:var(--mco-theme-background)!important;color:var(--mco-theme-text)!important}
 html[data-mco-theme-engine="v2"][data-mco-theme-header="on"] header{background:var(--mco-theme-header)!important;border-bottom-color:var(--mco-theme-border)!important;color:var(--mco-theme-text)!important;box-shadow:0 7px 24px #0004}
 html[data-mco-theme-engine="v2"][data-mco-theme-header="on"] .brand-subtitle{color:var(--mco-theme-gold)!important}
