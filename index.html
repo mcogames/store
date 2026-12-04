@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.63 — vitrine promocional natalina com quatro destaques reais. -->
+<!-- MCO GAMES STORE 2M.3.64 — ajustes finais da vitrine de compartilhamento de Promoções. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -16,10 +16,10 @@
     <meta name="mco-theme-schema-version" content="2">
     <meta name="mco-theme-version" content="SITE-2M.3.63-PROMO-VITRINE-CHRISTMAS">
     <meta name="mco-mobile-vertical-feed-fix" content="SITE-2M.2.45-MOBILE-FIRST-IG-FEED">
-    <meta name="mco-share-poster-version" content="SITE-2M.3.63-PROMO-VITRINE-SHARE">
+    <meta name="mco-share-poster-version" content="SITE-2M.3.64-PROMO-VITRINE-SHARE-FIXES">
     <meta name="mco-share-message-version" content="SITE-2M.3.18-BLACK-FRIDAY-COPY">
     <meta name="mco-flash-offer-version" content="SITE-2M.3.21-OFERTA-RELAMPAGO-ARTE-NEXUS">
-    <meta name="mco-site-version" content="SITE-2M.3.63">
+    <meta name="mco-site-version" content="SITE-2M.3.64">
     <meta name="mco-promo-hero-version" content="STORE-2M.3.44-SHARED-PROMO-HERO">
     <meta name="mco-category-banners-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
     <meta name="mco-preorder-parallax-version" content="STORE-2M.3.44-TWO-LAYER-MOTION-TUNED">
@@ -12403,7 +12403,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             return canvas;
         }
 
-        /* MCO STORE 2M.3.63 — Vitrine promocional para compartilhamento.
+        /* MCO STORE 2M.3.64 — Vitrine promocional para compartilhamento.
          * Promoções usa o mesmo banner de campanha, os quatro destaques já
          * selecionados pela HOME, preços/descontos oficiais e contagem de jogos
          * únicos da coleção `games` (já deduplicada pelas regras da loja).
@@ -12581,8 +12581,15 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             ctx.font = '900 14px Inter, Arial, sans-serif';
             ctx.fillText('MCO GAMES  ·  PROMOÇÕES', bx + 28, by + 38);
             ctx.fillStyle = '#ffffff';
-            ctx.font = '900 37px Inter, Arial, sans-serif';
-            const campaignTitle = mcoShareCategoryFitText(ctx, context.title, 445, 12);
+            // Reduz a fonte somente o necessário para manter o nome completo da campanha.
+            // Não usa reticências: "Descontos de fim de ano" deve aparecer integralmente.
+            const campaignTitle = String(context.title || 'Promoções').trim();
+            let campaignTitleSize = 37;
+            ctx.font = `900 ${campaignTitleSize}px Inter, Arial, sans-serif`;
+            while (ctx.measureText(campaignTitle).width > 485 && campaignTitleSize > 27) {
+                campaignTitleSize -= 1;
+                ctx.font = `900 ${campaignTitleSize}px Inter, Arial, sans-serif`;
+            }
             ctx.fillText(campaignTitle, bx + 28, by + 86);
             ctx.fillStyle = '#e7f1ff';
             ctx.font = '600 16px Inter, Arial, sans-serif';
@@ -12638,11 +12645,11 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             ctx.fillStyle = p.heading;
             ctx.font = '900 27px Inter, Arial, sans-serif';
             ctx.textAlign = 'left';
-            ctx.fillText('4 JOGOS EM DESTAQUE', 34, 294);
+            ctx.fillText('DESTAQUES DA CAMPANHA', 34, 294);
             ctx.textAlign = 'right';
             ctx.fillStyle = p.muted;
             ctx.font = '800 17px Inter, Arial, sans-serif';
-            ctx.fillText(context.count.toLocaleString('pt-BR') + ' JOGOS NA CAMPANHA', 1166, 293);
+            ctx.fillText('4 JOGOS EM DESTAQUE', 1166, 293);
             ctx.textAlign = 'left';
 
             // Quatro jogos escolhidos pela HOME: capa, plataforma, preço anterior, atual e desconto.
@@ -12733,7 +12740,9 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             ctx.shadowBlur = 0;
             ctx.fillStyle = p.gold;
             ctx.font = '900 31px Inter, Arial, sans-serif';
-            ctx.textAlign = 'center'; ctx.fillText('VEJA', W / 2, ctaBox.y + 48); ctx.textAlign = 'left';
+            ctx.textAlign = 'center';
+            ctx.fillText('VEJA TODAS AS PROMOÇÕES', W / 2, ctaBox.y + 48);
+            ctx.textAlign = 'left';
             ctx.restore();
             if (isNatalShare && christmasAssets?.snowIcicles) {
                 ctx.drawImage(christmasAssets.snowIcicles, ctaBox.x + 8, ctaBox.y - 14, ctaBox.w - 16, 40);
@@ -12741,8 +12750,18 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
             // Logo natalina aprovada e rodapé institucional.
             if (isNatalShare && christmasAssets?.natalLogo) {
-                ctx.save(); ctx.globalAlpha = .92;
-                ctx.drawImage(christmasAssets.natalLogo, 22, 986, 145, 145);
+                // A logo original é horizontal (1200 × 523). Encaixa em uma caixa
+                // proporcional para nunca achatar nem esticar o desenho.
+                const logo = christmasAssets.natalLogo;
+                const logoNaturalW = logo.naturalWidth || logo.width || 1;
+                const logoNaturalH = logo.naturalHeight || logo.height || 1;
+                const logoBox = { x: 30, y: 1010, w: 160, h: 70 };
+                const logoScale = Math.min(logoBox.w / logoNaturalW, logoBox.h / logoNaturalH);
+                const logoW = logoNaturalW * logoScale;
+                const logoH = logoNaturalH * logoScale;
+                ctx.save();
+                ctx.globalAlpha = .96;
+                ctx.drawImage(logo, logoBox.x, logoBox.y + (logoBox.h - logoH) / 2, logoW, logoH);
                 ctx.restore();
             } else {
                 ctx.fillStyle = p.accent; ctx.font = '900 23px Inter, Arial, sans-serif';
@@ -12772,7 +12791,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             ];
             if (context.bestDiscount.percent > 0) lines.push('💥 Economize até *' + context.bestDiscount.percent + '%*.');
             if (context.validity) lines.push('⏰ ' + context.validity + '.');
-            lines.push('', 'Confira na imagem 4 jogos em destaque.', '', '👉 *VEJA:* ' + context.shareUrl, '', '*MCO GAMES — Grandes jogos, grandes experiências!*');
+            lines.push('', 'Confira na imagem 4 jogos em destaque.', '', '👉 *VEJA TODAS AS PROMOÇÕES:* ' + context.shareUrl, '', '*MCO GAMES — Grandes jogos, grandes experiências!*');
             return lines.join('\n');
         }
 
@@ -19190,7 +19209,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </style>
 
 <style id="mco-theme-configurable-v2">
-/* MCO STORE 2M.3.63 — compartilhamento da vitrine promocional natalina. */
+/* MCO STORE 2M.3.64 — compartilhamento da vitrine promocional natalina. */
 html[data-mco-theme-engine="v2"][data-mco-theme-background="on"] body{background:var(--mco-theme-background)!important;color:var(--mco-theme-text)!important}
 html[data-mco-theme-engine="v2"][data-mco-theme-header="on"] header{background:var(--mco-theme-header)!important;border-bottom-color:var(--mco-theme-border)!important;color:var(--mco-theme-text)!important;box-shadow:0 7px 24px #0004}
 html[data-mco-theme-engine="v2"][data-mco-theme-header="on"] .brand-subtitle{color:var(--mco-theme-gold)!important}
