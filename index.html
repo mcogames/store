@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.67 — SVG com proporção preservada e seleção de capas em maior resolução. -->
+<!-- MCO GAMES STORE 2M.3.68 — SVG com proporção preservada e seleção de capas em maior resolução. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -10,18 +10,18 @@
     <meta name="mco-campaign-dynamic-version" content="NEXUS-2M.2.24-CAMPAIGN-DYNAMIC">
     <meta name="mco-share-copy-version" content="SITE-2M.2.62-WHATSAPP-DESKTOP-CLIPBOARD">
     <meta name="mco-home-category-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
-    <meta name="mco-share-category-version" content="SITE-2M.3.67-SVG-ASPECT-HIRES-2160">
+    <meta name="mco-share-category-version" content="SITE-2M.3.68-SVG-ASPECT-HIRES-2160">
     <meta name="mco-retro-ps5-version" content="NEXUS-2M.2.38-PS4-RETRO-LABEL">
     <meta name="mco-share-video-version" content="MCO-2M.3.67-SVG-ASPECT-HIRES-2160">
     <meta name="mco-theme-schema-version" content="2">
     <meta name="mco-theme-version" content="SITE-2M.3.63-PROMO-VITRINE-CHRISTMAS">
     <meta name="mco-mobile-vertical-feed-fix" content="SITE-2M.2.45-MOBILE-FIRST-IG-FEED">
-    <meta name="mco-share-poster-version" content="SITE-2M.3.67-UNIVERSAL-SVG-ASPECT-HIRES">
+    <meta name="mco-share-poster-version" content="SITE-2M.3.68-UNIVERSAL-SVG-ASPECT-HIRES">
     <meta name="mco-svg-share-engine-version" content="MCO-UNIVERSAL-SVG-1.0.0-PNG-2160">
     <meta name="mco-share-message-version" content="SITE-2M.3.18-BLACK-FRIDAY-COPY">
-    <meta name="mco-flash-offer-version" content="SITE-2M.3.67-SVG-ASPECT-HIRES-POSTER">
-    <meta name="mco-site-version" content="SITE-2M.3.67">
-    <meta name="mco-share-media-menu-version" content="SITE-2M.3.67-IMAGE-MORE-SVG-PNG-VIDEO-ASPECT-HIRES">
+    <meta name="mco-flash-offer-version" content="SITE-2M.3.68-SVG-ASPECT-HIRES-POSTER">
+    <meta name="mco-site-version" content="SITE-2M.3.68">
+    <meta name="mco-share-media-menu-version" content="SITE-2M.3.68-IMAGE-MORE-SVG-PNG-VIDEO-ASPECT-HIRES">
     <meta name="mco-promo-hero-version" content="STORE-2M.3.44-SHARED-PROMO-HERO">
     <meta name="mco-category-banners-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
     <meta name="mco-preorder-parallax-version" content="STORE-2M.3.44-TWO-LAYER-MOTION-TUNED">
@@ -16395,13 +16395,24 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             const pixBox = document.querySelector('#paymentOverlay .payment-total-box'); if (pixBox) pixBox.style.display = 'none';
             box.style.display = 'none'; link.style.display = 'none'; wa.style.display = 'none';
             txt.innerText = 'Gerando seu link seguro de pagamento…';
-            const itens = selectedCart.map(item => {
-                const game = games.find(g => g.id === item.gameId) || {};
-                const it = { aba: game.sheetName || '', codigo: game.sheetId || '', plataforma: item.platform, modalidade: item.type };
-                // Veio da aba OFERTA RELÂMPAGO: o servidor recusa se a oferta já tiver acabado (nunca cobra o preço normal).
-                if (game.flashOffer && game.flashOffer.id) it.oferta = game.flashOffer.id;
-                return it;
-            });
+            let itens;
+            try {
+                itens = selectedCart.map(item => {
+                    const game = games.find(g => g.id === item.gameId);
+                    if (!game || !game.sheetName || !game.sheetId) {
+                        throw new Error('O anúncio mudou ou saiu da vitrine. Atualize a loja e selecione o jogo novamente.');
+                    }
+                    const it = { aba: game.sheetName, codigo: game.sheetId, plataforma: item.platform, modalidade: item.type,
+                        precoExibido: mcoPriceInt(item.price) };
+                    // A oferta relâmpago marcada nunca pode virar silenciosamente preço normal.
+                    if (game.flashOffer && game.flashOffer.id) it.oferta = game.flashOffer.id;
+                    return it;
+                });
+            } catch (e) {
+                txt.innerText = String(e?.message || e);
+                wa.style.display = '';
+                return;
+            }
             try {
                 const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
                 const timer = setTimeout(() => ctrl && ctrl.abort(), 25000);
@@ -16419,8 +16430,18 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 box.style.display = ''; link.style.display = 'block'; wa.style.display = '';
             } catch (err) {
                 const msg = String(err && err.name === 'AbortError' ? 'O servidor demorou para responder.' : (err && err.message) || err);
-                txt.innerText = `Não conseguimos gerar o link agora (${msg}). Fale com a gente pelo WhatsApp que geramos a cobrança para você.`;
-                wa.style.display = '';
+                const anuncioAtualizado = /mudou de categoria|mudou ou saiu da vitrine|preço deste anúncio foi atualizado|não possui anúncio comercial ativo|anúncio não encontrado/i.test(msg);
+                if (anuncioAtualizado) {
+                    // Nunca cria um link com preco/categoria divergentes. Cliente atualiza e escolhe novamente.
+                    txt.innerText = msg + ' Nenhum pagamento foi criado.';
+                    link.innerText = '↻ Atualizar a loja';
+                    link.href = window.location.href;
+                    link.style.display = 'block';
+                    wa.style.display = 'none';
+                } else {
+                    txt.innerText = `Não conseguimos gerar o link agora (${msg}). Fale com a gente pelo WhatsApp que geramos a cobrança para você.`;
+                    wa.style.display = '';
+                }
             }
         }
 
