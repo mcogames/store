@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.68 — SVG com proporção preservada e seleção de capas em maior resolução. -->
+<!-- MCO GAMES STORE 2M.3.69 — correção do viewport mobile e dock de compra sempre visível. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -16,11 +16,12 @@
     <meta name="mco-theme-schema-version" content="2">
     <meta name="mco-theme-version" content="SITE-2M.3.63-PROMO-VITRINE-CHRISTMAS">
     <meta name="mco-mobile-vertical-feed-fix" content="SITE-2M.2.45-MOBILE-FIRST-IG-FEED">
+    <meta name="mco-mobile-feed-viewport-fit" content="SITE-2M.3.69-AUTO-AVAILABLE-HEIGHT-DOCK-VISIBLE">
     <meta name="mco-share-poster-version" content="SITE-2M.3.68-UNIVERSAL-SVG-ASPECT-HIRES">
     <meta name="mco-svg-share-engine-version" content="MCO-UNIVERSAL-SVG-1.0.0-PNG-2160">
     <meta name="mco-share-message-version" content="SITE-2M.3.18-BLACK-FRIDAY-COPY">
     <meta name="mco-flash-offer-version" content="SITE-2M.3.68-SVG-ASPECT-HIRES-POSTER">
-    <meta name="mco-site-version" content="SITE-2M.3.68">
+    <meta name="mco-site-version" content="SITE-2M.3.69">
     <meta name="mco-share-media-menu-version" content="SITE-2M.3.68-IMAGE-MORE-SVG-PNG-VIDEO-ASPECT-HIRES">
     <meta name="mco-promo-hero-version" content="STORE-2M.3.44-SHARED-PROMO-HERO">
     <meta name="mco-category-banners-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
@@ -3839,7 +3840,7 @@ async function copyShareText(text) {
     display: block !important;
     width: 100% !important;
     height: var(--mco-feed-height) !important;
-    min-height: 480px !important;
+    min-height: var(--mco-feed-height) !important;
     max-height: none !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
@@ -3866,7 +3867,7 @@ async function copyShareText(text) {
     flex-direction: column !important;
     width: 100% !important;
     height: var(--mco-feed-height) !important;
-    min-height: 480px !important;
+    min-height: var(--mco-feed-height) !important;
     max-height: var(--mco-feed-height) !important;
     margin: 0 !important;
     padding: 2px 0 !important;
@@ -4043,11 +4044,11 @@ async function copyShareText(text) {
 @media (max-width: 800px) and (max-height: 690px) {
   #igViewer.mco-vertical-feed {
     --mco-feed-height: calc(100svh - 100px);
-    min-height: 450px !important;
+    min-height: var(--mco-feed-height) !important;
   }
 
   .mco-feed-page {
-    min-height: 450px !important;
+    min-height: var(--mco-feed-height) !important;
   }
 
   .mco-feed-page .ig-post .card-img-container {
@@ -4084,7 +4085,7 @@ async function copyShareText(text) {
     display: block !important;
     width: 100% !important;
     height: var(--mco-feed-height) !important;
-    min-height: 480px !important;
+    min-height: var(--mco-feed-height) !important;
 
     overflow: hidden !important;
     overscroll-behavior: none !important;
@@ -4157,8 +4158,20 @@ async function copyShareText(text) {
    * precisar de scroll interno.
    */
   .mco-feed-page .ig-post .card-img-container {
-    height: min(calc(100vw - 16px), 39dvh) !important;
-    min-height: 165px !important;
+    height: max(
+      72px,
+      min(
+        calc(100vw - 16px),
+        39dvh,
+        calc(
+          var(--mco-feed-height)
+          - var(--mco-shell-header-h)
+          - var(--mco-shell-dock-h)
+          - 88px
+        )
+      )
+    ) !important;
+    min-height: 0 !important;
     max-height: 345px !important;
   }
 
@@ -4212,12 +4225,24 @@ async function copyShareText(text) {
 @media (max-width: 800px) and (max-height: 690px) {
   #igViewer.mco-vertical-feed {
     --mco-feed-height: calc(100svh - 100px);
-    min-height: 445px !important;
+    min-height: var(--mco-feed-height) !important;
   }
 
   .mco-feed-page .ig-post .card-img-container {
-    height: min(calc(100vw - 16px), 33dvh) !important;
-    min-height: 145px !important;
+    height: max(
+      72px,
+      min(
+        calc(100vw - 16px),
+        31dvh,
+        calc(
+          var(--mco-feed-height)
+          - var(--mco-shell-header-h)
+          - var(--mco-shell-dock-h)
+          - 84px
+        )
+      )
+    ) !important;
+    min-height: 0 !important;
   }
 
   .mco-feed-page .ig-post .card-info {
@@ -4843,11 +4868,6 @@ async function copyShareText(text) {
     min-width: 42px !important;
   }
 
-  .mco-mobile-dynamic-card .card-img-container {
-    height: min(calc(100vw - 16px), 35svh) !important;
-    max-height: 330px !important;
-  }
-
   .mco-mobile-dynamic-card .card-info {
     padding: 4px 9px 4px !important;
     gap: 2px !important;
@@ -4906,10 +4926,6 @@ async function copyShareText(text) {
     min-width: 39px !important;
   }
 
-  .mco-mobile-dynamic-card .card-img-container {
-    height: min(calc(100vw - 16px), 31svh) !important;
-    min-height: 140px !important;
-  }
 }
 </style>
 
@@ -14667,6 +14683,144 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
 
 
+        function syncMobileFeedViewportHeight(
+            viewer
+        ) {
+            if (
+                !viewer ||
+                !window.matchMedia('(max-width: 800px)').matches
+            ) {
+                return 0;
+            }
+
+            const visualViewportHeight =
+                window.visualViewport &&
+                window.visualViewport.height
+                    ? window.visualViewport.height
+                    : window.innerHeight;
+
+            const viewportHeight =
+                Math.max(
+                    1,
+                    Math.round(visualViewportHeight)
+                );
+
+            const viewerTop =
+                Math.max(
+                    0,
+                    Math.round(
+                        viewer.getBoundingClientRect().top
+                    )
+                );
+
+            const computed =
+                window.getComputedStyle(viewer);
+
+            const headerHeight =
+                parseFloat(
+                    computed.getPropertyValue('--mco-shell-header-h')
+                ) || 34;
+
+            const dockHeight =
+                parseFloat(
+                    computed.getPropertyValue('--mco-shell-dock-h')
+                ) || 198;
+
+            const minimumStageHeight = 160;
+
+            const minimumFeedHeight =
+                Math.min(
+                    viewportHeight - 16,
+                    Math.ceil(
+                        headerHeight +
+                        dockHeight +
+                        minimumStageHeight
+                    )
+                );
+
+            const availableHeight =
+                viewportHeight -
+                viewerTop -
+                8;
+
+            const defaultHeight =
+                viewportHeight - 116;
+
+            const targetHeight =
+                Math.max(
+                    minimumFeedHeight,
+                    Math.min(
+                        defaultHeight,
+                        availableHeight
+                    )
+                );
+
+            viewer.style.setProperty(
+                '--mco-feed-height',
+                `${targetHeight}px`
+            );
+
+            return targetHeight;
+        }
+
+
+        function bindMobileFeedViewportSync() {
+            if (
+                window.__mcoMobileFeedViewportSyncBound
+            ) {
+                return;
+            }
+
+            window.__mcoMobileFeedViewportSyncBound = true;
+
+            const resync = () => {
+                const viewer =
+                    document.getElementById(
+                        'igViewer'
+                    );
+
+                if (
+                    !viewer ||
+                    !viewer.classList.contains('mco-vertical-feed')
+                ) {
+                    return;
+                }
+
+                requestAnimationFrame(
+                    () => {
+                        syncMobileFeedViewportHeight(
+                            viewer
+                        );
+
+                        resetInstagramFeedTrack(
+                            viewer
+                        );
+                    }
+                );
+            };
+
+            window.addEventListener(
+                'resize',
+                resync,
+                { passive: true }
+            );
+
+            window.addEventListener(
+                'orientationchange',
+                resync,
+                { passive: true }
+            );
+
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener(
+                    'resize',
+                    resync,
+                    { passive: true }
+                );
+            }
+        }
+
+
         function createMobileFeedShell(
             viewer
         ) {
@@ -14796,6 +14950,12 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             viewer.appendChild(
                 dock
             );
+
+            syncMobileFeedViewportHeight(
+                viewer
+            );
+
+            bindMobileFeedViewportSync();
 
             const categoriesButton =
                 dock.querySelector(
