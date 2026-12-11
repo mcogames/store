@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.71 — vitrines mobile em carrossel alternado e interações protegidas. -->
+<!-- MCO GAMES STORE 2M.3.73 — PLEX Cinematic Game Detail Page V1. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -23,7 +23,7 @@
     <meta name="mco-svg-share-engine-version" content="MCO-UNIVERSAL-SVG-1.0.0-PNG-2160">
     <meta name="mco-share-message-version" content="SITE-2M.3.18-BLACK-FRIDAY-COPY">
     <meta name="mco-flash-offer-version" content="SITE-2M.3.68-SVG-ASPECT-HIRES-POSTER">
-    <meta name="mco-site-version" content="SITE-2M.3.72-DESKTOP-CAROUSELS-MOBILE-SCROLL-FEED">
+    <meta name="mco-site-version" content="SITE-2M.3.73-PLEX-CINEMATIC-DETAIL-PAGE-MOBILE-DESKTOP">
     <meta name="mco-share-media-menu-version" content="SITE-2M.3.68-IMAGE-MORE-SVG-PNG-VIDEO-ASPECT-HIRES">
     <meta name="mco-promo-hero-version" content="STORE-2M.3.44-SHARED-PROMO-HERO">
     <meta name="mco-category-banners-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
@@ -3196,6 +3196,9 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 }
 </style>
 
+
+
+
 </head>
 <body>
 
@@ -3365,6 +3368,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     </div>
                 </div>
             </section>
+            <section id="mcoPlexDetailPage" class="mco-plex-detail-page" aria-label="Detalhes do jogo" hidden></section>
             <button type="button" id="mcoHomeFeedBack" class="mco-chome-feed-back" onclick="goToStoreHome(event)" hidden>← Voltar à HOME</button>
             <div class="ig-layout" id="instagramLayout">
                 <section class="ig-feed" aria-label="Visualização de jogos">
@@ -6606,7 +6610,15 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 offerPs4SecondaryBase: col(29, 'Oferta PS4 Secundária - Estoque Base', 'Oferta PS4 Secundaria - Estoque Base'),
                 offerUntil: col(30, 'Oferta Especial - Válida Até', 'Oferta Especial - Valida Ate'),
                 campaignId: col(33, 'CAMPANHA_PSN_ID', 'Campanha PSN ID'),
-                storeVisibilityMode: col(35, 'SITUACAO_VITRINE_PSN', 'Situacao Vitrine PSN')
+                storeVisibilityMode: col(35, 'SITUACAO_VITRINE_PSN', 'Situacao Vitrine PSN'),
+                // Artes PLEX — colunas opcionais preenchidas pelo NEXUS.
+                banner: col(36, 'BANNER', 'URL BANNER', 'BACKDROP', 'ARTE PANORAMICA', 'ARTE PANORÂMICA'),
+                logo: col(37, 'LOGO', 'LOGO DO JOGO', 'URL LOGO'),
+                screenshot1: col(38, 'SCREENSHOT 1', 'SCREENSHOT1', 'IMAGEM 1'),
+                screenshot2: col(39, 'SCREENSHOT 2', 'SCREENSHOT2', 'IMAGEM 2'),
+                screenshot3: col(40, 'SCREENSHOT 3', 'SCREENSHOT3', 'IMAGEM 3'),
+                screenshot4: col(41, 'SCREENSHOT 4', 'SCREENSHOT4', 'IMAGEM 4'),
+                screenshots: col(42, 'SCREENSHOTS', 'GALERIA', 'IMAGENS DO JOGO')
             };
 
             const money = value => {
@@ -6785,6 +6797,14 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 const imgUrl = imgRaw && /^https?:\/\//i.test(imgRaw)
                     ? imgRaw
                     : "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnOXAQFE6SWdIZy6b4OpXDWYJUjkIbnYx7gQLCRunJ3w&s=10";
+                const assetUrl = value => {
+                    const url = text(value);
+                    return /^https?:\/\//i.test(url) ? url : '';
+                };
+                const screenshots = [
+                    ...arrayField(row[C.screenshots]),
+                    row[C.screenshot1], row[C.screenshot2], row[C.screenshot3], row[C.screenshot4]
+                ].map(assetUrl).filter(Boolean).slice(0, 8);
 
                 const sheetId = text(row[C.id]) || `${sheetName}-${i}`;
                 const recordKey = `${sheetName.toUpperCase()}::${sheetId}`;
@@ -6841,7 +6861,10 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     campaignId: sheetName.toUpperCase()==='PROMOCAO'?text(row[C.campaignId]).trim().toUpperCase():'',
                     storeVisibilityMode: text(row[C.storeVisibilityMode]).trim().toUpperCase(),
                     psnCampaign: null,
-                    img: imgUrl
+                    img: imgUrl,
+                    banner: assetUrl(row[C.banner]),
+                    logo: assetUrl(row[C.logo]),
+                    screenshots
                 });
 
                 const game = parsedGames[parsedGames.length - 1];
@@ -7403,7 +7426,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
         function buyGameDirect(event, gameId) {
             event.stopPropagation();
-            if(window.matchMedia('(max-width: 800px)').matches&&!mcoIsCurrentFeedGame(gameId))return;
+            if(window.matchMedia('(max-width: 800px)').matches&&!mcoIsCurrentFeedGame(gameId)&&!document.body.classList.contains('mco-plex-detail-active'))return;
 
             // Revalida a Oferta Especial no clique de compra para nunca manter
             // no carrinho um preço que acabou de expirar.
@@ -8312,60 +8335,36 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
             const search = document.getElementById('searchInput');
             const categorySelect = document.getElementById('categorySelect');
-            const mobileViewport=window.matchMedia('(max-width: 800px)').matches;
-            const openScrollableHomeRail=mobileViewport&&openOptions&&openOptions.source==='home-rail';
 
             if (!selectedSearchGameId) {
                 searchBeforeProductMode = search ? search.value.trim() : '';
-                mcoProductReturnContext=null;
-                if(window.matchMedia('(max-width: 800px)').matches){
-                    const home=document.getElementById('mcoCategoryHome');
-                    const params=new URLSearchParams(window.location.search);
-                    const openedFromSharedProduct=params.has('jogo')||params.has('g');
-                    mcoProductReturnContext={
-                        search:searchBeforeProductMode,
-                        category:instagramCategory,
-                        index:instagramIndex,
-                        home:!!(home&&!home.hidden),
-                        homeFeedMode:!!mcoHomeFeedMode,
-                        categoryRoute:mcoCategoryRoute,
-                        campaignRouteId:mcoCampaignRouteId,
-                        url:openedFromSharedProduct?getStoreBaseUrl():window.location.href
-                    };
-                }
+                const home = document.getElementById('mcoCategoryHome');
+                const params = new URLSearchParams(window.location.search);
+                const openedFromSharedProduct = params.has('jogo') || params.has('g');
+                mcoProductReturnContext = {
+                    search: searchBeforeProductMode,
+                    category: instagramCategory,
+                    index: instagramIndex,
+                    home: !!(home && !home.hidden),
+                    homeFeedMode: !!mcoHomeFeedMode,
+                    categoryRoute: mcoCategoryRoute,
+                    campaignRouteId: mcoCampaignRouteId,
+                    catalogCategory: categorySelect ? categorySelect.value : 'ALL',
+                    platformFilter: selectedPlatformFilter,
+                    sortMode: selectedSortMode,
+                    url: openedFromSharedProduct ? getStoreBaseUrl() : window.location.href
+                };
             }
 
             if (updateUrl && search && search.value.trim()) {
-                recordGameInterest(
-                    game,
-                    4,
-                    'search',
-                    search.value.trim()
-                );
+                recordGameInterest(game, 4, 'search', search.value.trim());
             }
 
             rememberViewedGame(game);
-
-            if(openScrollableHomeRail){
-                // A HOME shelf selection starts the vertical feed at that game,
-                // but keeps the rest of its category available for swipe navigation.
-                selectedSearchGameId=null;
-                if(search)search.value='';
-                if(categorySelect)categorySelect.value='ALL';
-                mcoCategoryRoute='';
-                mcoCampaignRouteId=String(openOptions.campaignId||'').trim();
-                mcoHomeFeedMode=true;
-                instagramCategory=String(openOptions.category||game.category||'ALL').trim()||'ALL';
-                instagramIndex=0;
-                instagramInitialTargetGameRef=String(getGameInternalIdentity(game)||game.id||'').trim();
-            }else{
-                selectedSearchGameId = game.id;
-                if (search) search.value = game.name;
-                if (categorySelect) categorySelect.value = 'ALL';
-                instagramCategory = 'ALL';
-                instagramIndex = 0;
-                instagramInitialTargetGameRef='';
-            }
+            selectedSearchGameId = game.id;
+            if (search) search.value = game.name;
+            if (categorySelect) categorySelect.value = 'ALL';
+            instagramInitialTargetGameRef = '';
             instagramTransitionDirection = 0;
 
             updateSearchClearButton();
@@ -8376,46 +8375,46 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             }
 
             renderGames();
-
-            if (window.matchMedia('(min-width: 801px)').matches) {
-                setTimeout(() => {
-                    const card = document.querySelector('.mco-product-card-wrap .card');
-                    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }, 80);
-            }
-
             updateSeoForGame(game);
 
-            if (
-                window.matchMedia('(max-width: 800px)').matches &&
-                typeof closeCompactMobileSearch === 'function'
-            ) {
+            if (window.matchMedia('(max-width: 800px)').matches && typeof closeCompactMobileSearch === 'function') {
                 closeCompactMobileSearch(true);
             }
-
+            if (typeof toggleInstagramPopup === 'function') toggleInstagramPopup(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
             return true;
         }
 
         function backFromProductMode(updateHistory = true) {
-            const context=mcoProductReturnContext;
+            const context = mcoProductReturnContext;
             selectedSearchGameId = null;
             const input = document.getElementById('searchInput');
-            if (input) input.value = context ? (context.search || '') : (searchBeforeProductMode || '');
-            if(context){
-                instagramCategory=context.category||'ALL';
-                instagramIndex=Math.max(0,Number(context.index)||0);
-                mcoCategoryRoute=context.categoryRoute||'';
-                mcoCampaignRouteId=context.campaignRouteId||'';
-                mcoHomeFeedMode=context.home?false:true;
-            }else{
-                instagramCategory='ALL';
-                instagramIndex=0;
-                mcoCategoryRoute='';
-                mcoCampaignRouteId='';
-                mcoHomeFeedMode=false;
+            const categorySelect = document.getElementById('categorySelect');
+
+            if (context) {
+                if (input) input.value = context.search || '';
+                instagramCategory = context.category || 'ALL';
+                instagramIndex = Math.max(0, Number(context.index) || 0);
+                mcoCategoryRoute = context.categoryRoute || '';
+                mcoCampaignRouteId = context.campaignRouteId || '';
+                mcoHomeFeedMode = !!context.homeFeedMode;
+                if (categorySelect) categorySelect.value = context.catalogCategory || 'ALL';
+                if (context.platformFilter) selectedPlatformFilter = context.platformFilter;
+                if (context.sortMode) selectedSortMode = context.sortMode;
+                syncPlatformFilterUi();
+                syncSortUi();
+            } else {
+                if (input) input.value = searchBeforeProductMode || '';
+                instagramCategory = 'ALL';
+                instagramIndex = 0;
+                mcoCategoryRoute = '';
+                mcoCampaignRouteId = '';
+                mcoHomeFeedMode = false;
+                if (categorySelect) categorySelect.value = 'ALL';
             }
-            mcoProductReturnContext=null;
-            searchBeforeProductMode='';
+
+            mcoProductReturnContext = null;
+            searchBeforeProductMode = '';
             updateSearchClearButton();
             if (updateHistory && window.history && window.history.replaceState) {
                 window.history.replaceState({}, '', context?.url || getStoreBaseUrl());
@@ -8424,6 +8423,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             renderGames();
             updateSearchSuggestions();
             if (input && input.value && window.matchMedia('(min-width: 801px)').matches) input.focus();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         async function copyDirectGameLink(gameId, resolvedUrl) {
@@ -9541,7 +9541,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
         async function shareGameOffer(event, gameId) {
             event.stopPropagation();
-            if(window.matchMedia('(max-width: 800px)').matches&&!mcoIsCurrentFeedGame(gameId))return;
+            if(window.matchMedia('(max-width: 800px)').matches&&!mcoIsCurrentFeedGame(gameId)&&!document.body.classList.contains('mco-plex-detail-active'))return;
 
             const game = games.find(g => g.id === gameId);
             if (!game) return;
@@ -13857,6 +13857,197 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             }
         }
 
+        function mcoPlexSafeImageUrl(value) {
+            const raw = String(value || '').trim();
+            if (!raw) return '';
+            try {
+                const url = new URL(raw, window.location.href);
+                return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
+            } catch (_) { return ''; }
+        }
+
+        function mcoPlexSetDetailMode(active) {
+            document.body.classList.toggle('mco-plex-detail-active', !!active);
+            const page = document.getElementById('mcoPlexDetailPage');
+            if (page) {
+                page.hidden = !active;
+                if (!active) page.replaceChildren();
+            }
+        }
+
+        function mcoPlexGetScreenshots(game) {
+            const raw = Array.isArray(game && game.screenshots) ? game.screenshots : [];
+            return raw.map(item => mcoPlexSafeImageUrl(
+                typeof item === 'string' ? item : (item && (item.url || item.src))
+            )).filter(Boolean).slice(0, 8);
+        }
+
+        function mcoPlexRenderDetailPage(game) {
+            const page = document.getElementById('mcoPlexDetailPage');
+            if (!page || !game) return false;
+
+            mcoPlexSetDetailMode(true);
+            if (typeof mcoHomeDestroyCarouselRails === 'function') mcoHomeDestroyCarouselRails();
+            if (typeof mcoHomeSetVisibility === 'function') mcoHomeSetVisibility(false, false);
+            if (typeof setFeatureSectionsVisible === 'function') setFeatureSectionsVisible(false);
+            if (typeof toggleInstagramPopup === 'function') toggleInstagramPopup(false);
+
+            const posterUrl = mcoPlexSafeImageUrl(game.img);
+            // O NEXUS poderá fornecer banner/logo/screenshots futuramente.
+            // Até lá, a capa cadastrada continua sendo o fallback visual, sem inventar arte.
+            const dedicatedBannerUrl = mcoPlexSafeImageUrl(game.banner || game.backdrop);
+            const bannerUrl = dedicatedBannerUrl || posterUrl;
+            const logoUrl = mcoPlexSafeImageUrl(game.logo);
+            const categoryLabel = String((game.psnCampaign && game.psnCampaign.name) || game.category || 'JOGO').trim();
+            const platformLabel = String(getGamePlatformsDisplayText(game) || game.platform || 'PlayStation').trim();
+            const title = String(game.name || 'Jogo').trim();
+            const screenshots = mcoPlexGetScreenshots(game);
+            const description = String(
+                (typeof getGameSummary === 'function' ? getGameSummary(game) : '') || game.description || ''
+            ).trim();
+
+            page.innerHTML = `
+                <div class="mco-plex-page-shell">
+                    <section class="mco-plex-hero ${dedicatedBannerUrl ? '' : 'mco-plex-hero-cover-fallback'}" aria-label="Destaque de ${escapeHtml(title)}">
+                        <div class="mco-plex-hero-ambient" aria-hidden="true">${bannerUrl ? `<img src="${escapeHtml(bannerUrl)}" alt="" decoding="async">` : ''}</div>
+                        <div class="mco-plex-hero-art" aria-hidden="true">${bannerUrl ? `<img src="${escapeHtml(bannerUrl)}" alt="" fetchpriority="high" decoding="async">` : ''}</div>
+                        <div class="mco-plex-hero-shade" aria-hidden="true"></div>
+                        <div class="mco-plex-hero-topbar">
+                            <button type="button" class="mco-plex-back" data-mco-plex-back>← Voltar</button>
+                            <button type="button" class="mco-plex-copy-link" data-mco-plex-copy>↗ Copiar link</button>
+                        </div>
+                        <div class="mco-plex-hero-title-wrap">
+                            <span class="mco-plex-kicker">${escapeHtml(categoryLabel)}</span>
+                            ${logoUrl ? `<img class="mco-plex-title-logo" src="${escapeHtml(logoUrl)}" alt="${escapeHtml(title)}" decoding="async">` : `<h1 class="mco-plex-title">${escapeHtml(title)}</h1>`}
+                            <div class="mco-plex-hero-meta">
+                                <span class="mco-plex-meta-pill">${escapeHtml(platformLabel)}</span>
+                                ${game.isCombo ? `<span class="mco-plex-meta-pill">COMBO · ${Number(game.comboCount || 0) || (Array.isArray(game.comboNames) ? game.comboNames.length : 0)} JOGOS</span>` : ''}
+                            </div>
+                        </div>
+                        <button type="button" class="mco-plex-hero-cta" data-mco-plex-buy>Ver opções de compra ↓</button>
+                    </section>
+                    <div class="mco-plex-content">
+                        <section class="mco-plex-product-layout" aria-label="Opções de compra">
+                            <div id="mcoPlexCardMount"></div>
+                        </section>
+                        <section class="mco-plex-about" id="mcoPlexAbout" ${description ? '' : 'hidden'}>
+                            <h2 class="mco-plex-section-title">Sobre o jogo</h2>
+                            <p class="mco-plex-about-copy" id="mcoPlexAboutCopy"></p>
+                        </section>
+                        <section class="mco-plex-gallery" id="mcoPlexGallery" ${screenshots.length ? '' : 'hidden'}>
+                            <h2 class="mco-plex-section-title">Imagens do jogo</h2>
+                            <div class="mco-plex-gallery-grid" id="mcoPlexGalleryGrid"></div>
+                        </section>
+                        <section class="mco-plex-related" id="mcoPlexRelated" hidden>
+                            <h2 class="mco-plex-section-title">Continue explorando</h2>
+                            <div class="mco-plex-related-grid" id="mcoPlexRelatedGrid"></div>
+                        </section>
+                    </div>
+                </div>`;
+
+            const card = createCardElement(game);
+            card.classList.add('mco-plex-detail-card');
+            const cover = card.querySelector('.card-img-container');
+            if (cover) {
+                cover.removeAttribute('onclick');
+                cover.classList.remove('mco-open-product');
+                cover.setAttribute('aria-label', 'Capa de ' + title);
+                const bulkPick = cover.querySelector('.mco-bulk-share-pick');
+                if (bulkPick) bulkPick.remove();
+            }
+            const cardTitle = card.querySelector('.card-title');
+            if (cardTitle) cardTitle.remove();
+            const info = card.querySelector('.card-info');
+            if (info) {
+                const heading = document.createElement('div');
+                heading.className = 'mco-plex-purchase-heading';
+                heading.textContent = 'Escolha sua plataforma e edição';
+                info.insertBefore(heading, info.firstChild);
+            }
+            const mount = document.getElementById('mcoPlexCardMount');
+            if (mount) mount.appendChild(card);
+
+            const aboutCopy = document.getElementById('mcoPlexAboutCopy');
+            if (aboutCopy) aboutCopy.textContent = description;
+
+            const galleryGrid = document.getElementById('mcoPlexGalleryGrid');
+            if (galleryGrid) {
+                screenshots.forEach((url, index) => {
+                    const frame = document.createElement('div');
+                    frame.className = 'mco-plex-gallery-item';
+                    const img = document.createElement('img');
+                    img.src = url;
+                    img.alt = 'Imagem ' + (index + 1) + ' de ' + title;
+                    img.loading = 'lazy';
+                    img.decoding = 'async';
+                    frame.appendChild(img);
+                    galleryGrid.appendChild(frame);
+                });
+            }
+
+            const relatedGrid = document.getElementById('mcoPlexRelatedGrid');
+            const relatedSection = document.getElementById('mcoPlexRelated');
+            if (relatedGrid && relatedSection && Array.isArray(games)) {
+                const currentKey = categoryKey(game.category);
+                let related = games.filter(item => item && String(item.id) !== String(game.id) && categoryKey(item.category) === currentKey);
+                if (related.length < 3) {
+                    const seen = new Set(related.map(item => String(item.id)));
+                    games.forEach(item => {
+                        if (item && String(item.id) !== String(game.id) && !seen.has(String(item.id)) && related.length < 6) {
+                            related.push(item); seen.add(String(item.id));
+                        }
+                    });
+                }
+                related = related.slice(0, 6);
+                related.forEach(item => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'mco-plex-related-card';
+                    button.setAttribute('aria-label', 'Ver detalhes de ' + String(item.name || 'jogo'));
+                    const imageUrl = mcoPlexSafeImageUrl(item.img);
+                    if (imageUrl) {
+                        const img = document.createElement('img');
+                        img.src = imageUrl;
+                        img.alt = '';
+                        img.loading = 'lazy';
+                        img.decoding = 'async';
+                        button.appendChild(img);
+                    } else {
+                        const placeholder = document.createElement('span');
+                        placeholder.className = 'mco-plex-related-placeholder';
+                        placeholder.textContent = '🎮';
+                        button.appendChild(placeholder);
+                    }
+                    const name = document.createElement('span');
+                    name.className = 'mco-plex-related-name';
+                    name.textContent = String(item.name || 'Jogo');
+                    button.appendChild(name);
+                    const price = document.createElement('span');
+                    price.className = 'mco-plex-related-price';
+                    const amount = Number(getGameMainPriceForCurrentFilter(item) || 0);
+                    price.textContent = amount > 0 ? 'A partir de ' + mcoWholeMoney(amount) : 'Ver detalhes';
+                    button.appendChild(price);
+                    button.addEventListener('click', () => openGameById(item.id, true, { source: 'plex-related' }));
+                    relatedGrid.appendChild(button);
+                });
+                relatedSection.hidden = related.length === 0;
+            }
+
+            const back = page.querySelector('[data-mco-plex-back]');
+            if (back) back.addEventListener('click', () => backFromProductMode());
+            const copy = page.querySelector('[data-mco-plex-copy]');
+            if (copy) copy.addEventListener('click', () => copyDirectGameLink(game.id));
+            const buy = page.querySelector('[data-mco-plex-buy]');
+            if (buy) buy.addEventListener('click', () => {
+                const target = document.getElementById('mcoPlexCardMount');
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+
+            if (typeof updateTimers === 'function') updateTimers();
+            if (typeof updateSeoForGame === 'function') updateSeoForGame(game);
+            return true;
+        }
+
         function renderGames() {
             if(selectedSearchGameId)mcoCategoryRoute='';
             const catalogContainer = document.getElementById('catalogContainer');
@@ -13868,6 +14059,15 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             let platformGames = getPlatformFilteredGames(games);
             if(mcoCampaignRouteId)platformGames=platformGames.filter(g=>g.campaignId===mcoCampaignRouteId);
             const desktopMode = window.matchMedia('(min-width: 801px)').matches;
+
+            if (selectedSearchGameId) {
+                const detailGame = games.find(game => String(game.id) === String(selectedSearchGameId));
+                if (detailGame) {
+                    mcoPlexRenderDetailPage(detailGame);
+                    return;
+                }
+            }
+            mcoPlexSetDetailMode(false);
 
             syncPlatformFilterUi();
 
@@ -20673,6 +20873,479 @@ body > .container { padding-top: 12px !important; }
 }
 @media (prefers-reduced-motion:reduce) {
   #mcoCategoryHome .mco-home-carousel-track { scroll-behavior:auto !important; }
+}
+</style>
+
+<style id="mco-plex-cinematic-detail-2m373">
+/* MCO GAMES 2M.3.73 — página cinematográfica PLEX, sem alterar a HOME ou o checkout. */
+#mcoPlexDetailPage[hidden] { display:none !important; }
+body.mco-plex-detail-active {
+    background:#070b12 !important;
+    color:#f3f6fb;
+    overflow-x:hidden !important;
+}
+body.mco-plex-detail-active > .container {
+    width:100% !important;
+    max-width:none !important;
+    margin:0 !important;
+    padding:0 !important;
+    overflow:visible !important;
+}
+body.mco-plex-detail-active .hero-section,
+body.mco-plex-detail-active .controls,
+body.mco-plex-detail-active #igMobileCategory,
+body.mco-plex-detail-active #mcoCategoryHome,
+body.mco-plex-detail-active #mcoCategoryLanding,
+body.mco-plex-detail-active #mcoHomeFeedBack,
+body.mco-plex-detail-active #instagramLayout,
+body.mco-plex-detail-active .ig-mobile-nav-trigger,
+body.mco-plex-detail-active #catalogContainer,
+body.mco-plex-detail-active .category-feature-section {
+    display:none !important;
+}
+body.mco-plex-detail-active #mainContent {
+    display:block !important;
+    width:100% !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    overflow:visible !important;
+    flex:none !important;
+}
+body.mco-plex-detail-active #mcoPlexDetailPage {
+    display:block !important;
+    width:100%;
+    min-height:calc(100vh - 62px);
+    overflow:hidden;
+    position:relative;
+    isolation:isolate;
+    background:#070b12;
+    padding-bottom:70px;
+}
+.mco-plex-hero {
+    position:relative;
+    width:100%;
+    min-height:clamp(430px,54vw,590px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    isolation:isolate;
+    background:#0a1320;
+}
+.mco-plex-hero-ambient {
+    position:absolute;
+    z-index:-3;
+    inset:-90px -5% -35px;
+    overflow:hidden;
+    pointer-events:none;
+}
+.mco-plex-hero-ambient img {
+    display:block;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    object-position:center 34%;
+    filter:blur(48px) saturate(1.65) brightness(.72);
+    opacity:.52;
+    transform:scale(1.16);
+}
+.mco-plex-hero-art {
+    position:absolute;
+    z-index:-2;
+    inset:0;
+    overflow:hidden;
+    pointer-events:none;
+}
+.mco-plex-hero-art img {
+    display:block;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    object-position:center 32%;
+    opacity:.66;
+    filter:saturate(1.12) contrast(1.04);
+    transform:scale(1.015);
+}
+.mco-plex-hero-cover-fallback .mco-plex-hero-art img {
+    filter:blur(11px) saturate(1.42) brightness(.68) contrast(1.02);
+    opacity:.58;
+    transform:scale(1.12);
+}
+.mco-plex-hero-shade {
+    position:absolute;
+    z-index:-1;
+    inset:0;
+    pointer-events:none;
+    background:
+      linear-gradient(90deg,#070b12 0%,rgba(7,11,18,.82) 5%,rgba(7,11,18,.16) 28%,rgba(7,11,18,.16) 72%,rgba(7,11,18,.82) 95%,#070b12 100%),
+      linear-gradient(180deg,rgba(7,11,18,.42) 0%,rgba(7,11,18,.10) 28%,rgba(7,11,18,.18) 55%,#070b12 100%),
+      radial-gradient(ellipse at 50% 42%,rgba(7,11,18,.04) 0%,rgba(7,11,18,.28) 62%,rgba(7,11,18,.68) 100%);
+}
+.mco-plex-hero-topbar {
+    position:absolute;
+    top:22px;
+    left:clamp(16px,4vw,54px);
+    right:clamp(16px,4vw,54px);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    z-index:3;
+}
+.mco-plex-back,
+.mco-plex-copy-link {
+    min-height:40px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:9px 15px;
+    border:1px solid rgba(255,255,255,.19);
+    border-radius:999px;
+    background:rgba(5,10,17,.55);
+    color:#f4f7fb;
+    font-size:.78rem;
+    font-weight:850;
+    letter-spacing:.01em;
+    cursor:pointer;
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    transition:background .2s ease,border-color .2s ease,transform .2s ease;
+}
+.mco-plex-back:hover,
+.mco-plex-copy-link:hover {
+    background:rgba(20,34,51,.84);
+    border-color:rgba(255,255,255,.36);
+    transform:translateY(-1px);
+}
+.mco-plex-hero-title-wrap {
+    width:min(100% - 32px,1000px);
+    margin:36px auto 0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    gap:13px;
+    z-index:2;
+    padding:26px 10px 76px;
+}
+.mco-plex-kicker {
+    color:rgba(238,246,255,.82);
+    font-size:.72rem;
+    font-weight:900;
+    letter-spacing:.24em;
+    text-transform:uppercase;
+    text-shadow:0 2px 16px rgba(0,0,0,.7);
+}
+.mco-plex-title {
+    max-width:100%;
+    color:#fff;
+    font-size:clamp(2.35rem,6.2vw,5.65rem);
+    font-weight:950;
+    letter-spacing:-.055em;
+    line-height:.98;
+    text-wrap:balance;
+    text-shadow:0 5px 28px rgba(0,0,0,.68),0 1px 2px rgba(0,0,0,.95);
+}
+.mco-plex-title-logo {
+    display:block;
+    width:auto;
+    height:auto;
+    max-width:min(78vw,520px);
+    max-height:150px;
+    object-fit:contain;
+    filter:drop-shadow(0 7px 24px rgba(0,0,0,.7));
+}
+.mco-plex-hero-meta {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    margin-top:2px;
+}
+.mco-plex-meta-pill {
+    display:inline-flex;
+    align-items:center;
+    min-height:30px;
+    padding:6px 11px;
+    border:1px solid rgba(255,255,255,.2);
+    border-radius:999px;
+    background:rgba(5,10,17,.52);
+    color:#edf5ff;
+    font-size:.68rem;
+    font-weight:850;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+}
+.mco-plex-hero-cta {
+    position:absolute;
+    z-index:3;
+    bottom:36px;
+    left:50%;
+    transform:translateX(-50%);
+    min-height:43px;
+    padding:11px 23px;
+    border:1px solid rgba(255,255,255,.22);
+    border-radius:999px;
+    background:rgba(10,18,29,.78);
+    color:#fff;
+    font-size:.8rem;
+    font-weight:900;
+    letter-spacing:.02em;
+    cursor:pointer;
+    box-shadow:0 10px 32px rgba(0,0,0,.25);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    transition:transform .2s ease,background .2s ease;
+}
+.mco-plex-hero-cta:hover { transform:translateX(-50%) translateY(-2px); background:rgba(25,43,64,.92); }
+.mco-plex-content {
+    position:relative;
+    z-index:2;
+    width:min(100% - 48px,1180px);
+    margin:-28px auto 0;
+}
+.mco-plex-detail-card {
+    width:100% !important;
+    max-width:none !important;
+    display:grid !important;
+    grid-template-columns:minmax(230px,310px) minmax(0,1fr) !important;
+    align-items:stretch !important;
+    gap:clamp(18px,3vw,34px) !important;
+    padding:0 !important;
+    margin:0 !important;
+    overflow:visible !important;
+    border:0 !important;
+    border-radius:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    transform:none !important;
+}
+.mco-plex-detail-card .card-img-container {
+    width:100% !important;
+    height:auto !important;
+    min-height:0 !important;
+    aspect-ratio:1 / 1 !important;
+    align-self:start;
+    overflow:hidden !important;
+    border:1px solid rgba(255,255,255,.13);
+    border-radius:17px !important;
+    background:#111b29 !important;
+    box-shadow:0 18px 48px rgba(0,0,0,.38);
+    cursor:default !important;
+}
+.mco-plex-detail-card .card-img-container .card-img {
+    width:100% !important;
+    height:100% !important;
+    aspect-ratio:1 / 1 !important;
+    object-fit:cover !important;
+}
+.mco-plex-detail-card .card-info {
+    min-width:0;
+    padding:clamp(18px,3vw,30px) !important;
+    display:flex !important;
+    flex-direction:column !important;
+    justify-content:flex-start !important;
+    gap:15px !important;
+    border:1px solid rgba(255,255,255,.105);
+    border-radius:18px;
+    background:linear-gradient(145deg,rgba(19,29,43,.96),rgba(10,16,25,.94));
+    box-shadow:0 18px 52px rgba(0,0,0,.24);
+}
+.mco-plex-detail-card .card-title { display:none !important; }
+.mco-plex-detail-card .mco-plex-purchase-heading {
+    display:flex;
+    align-items:center;
+    gap:9px;
+    color:#f5f8fc;
+    font-size:1.02rem;
+    font-weight:950;
+    letter-spacing:-.015em;
+}
+.mco-plex-detail-card .mco-plex-purchase-heading::before {
+    content:"";
+    width:4px;
+    height:19px;
+    border-radius:5px;
+    background:linear-gradient(180deg,#61d9ff,#2789ff);
+    box-shadow:0 0 15px rgba(66,179,255,.4);
+}
+.mco-plex-detail-card .price-vip-row {
+    align-items:center;
+    gap:12px;
+    padding:14px 15px;
+    border:1px solid rgba(255,255,255,.075);
+    border-radius:13px;
+    background:rgba(255,255,255,.035);
+}
+.mco-plex-detail-card .current-price { font-size:1.34rem !important; color:#8de8ff !important; }
+.mco-plex-detail-card .platform-heading { margin:4px 0 2px !important; color:#a9b8c9 !important; }
+.mco-plex-detail-card .platform-selector { margin:4px 0 3px !important; }
+.mco-plex-detail-card .platform-btn,
+.mco-plex-detail-card .type-btn { min-height:47px !important; }
+.mco-plex-detail-card .type-selector { gap:10px !important; margin-top:2px; }
+.mco-plex-detail-card .card-actions-row { margin-top:5px; gap:10px; }
+.mco-plex-detail-card .btn-buy-direct { min-height:48px !important; font-size:.9rem !important; }
+.mco-plex-detail-card .btn-share-circle { width:48px !important; height:48px !important; }
+.mco-plex-detail-card .mobile-card-categories,
+.mco-plex-detail-card .mco-bulk-share-pick { display:none !important; }
+.mco-plex-detail-card .combo-items-summary { color:#c7d6e7; }
+.mco-plex-about,
+.mco-plex-gallery,
+.mco-plex-related {
+    margin:34px 0 0;
+    padding:24px 0 0;
+    border-top:1px solid rgba(255,255,255,.09);
+}
+.mco-plex-section-title {
+    margin:0 0 14px;
+    color:#f4f7fb;
+    font-size:clamp(1.1rem,2vw,1.42rem);
+    font-weight:950;
+    letter-spacing:-.025em;
+}
+.mco-plex-about-copy {
+    max-width:900px;
+    color:#b9c6d5;
+    font-size:.96rem;
+    line-height:1.75;
+    white-space:pre-line;
+}
+.mco-plex-gallery-grid {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:12px;
+}
+.mco-plex-gallery-item {
+    display:block;
+    width:100%;
+    aspect-ratio:16 / 9;
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:12px;
+    background:#111b29;
+}
+.mco-plex-gallery-item img { width:100%; height:100%; display:block; object-fit:cover; transition:transform .3s ease; }
+.mco-plex-gallery-item:hover img { transform:scale(1.035); }
+.mco-plex-related-grid {
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:13px;
+}
+.mco-plex-related-card {
+    min-width:0;
+    padding:0;
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,.09);
+    border-radius:12px;
+    background:#111b29;
+    color:#f1f5fa;
+    text-align:left;
+    cursor:pointer;
+    transition:transform .2s ease,border-color .2s ease,background .2s ease;
+}
+.mco-plex-related-card:hover { transform:translateY(-3px); border-color:rgba(107,203,255,.42); background:#172537; }
+.mco-plex-related-card img,
+.mco-plex-related-placeholder {
+    display:block;
+    width:100%;
+    aspect-ratio:1 / 1;
+    object-fit:cover;
+    background:linear-gradient(135deg,#172c43,#101722 65%,#26364b);
+}
+.mco-plex-related-placeholder { display:grid; place-items:center; color:#7db9df; font-size:2rem; }
+.mco-plex-related-name { display:block; padding:9px 10px 3px; font-size:.76rem; font-weight:850; line-height:1.3; }
+.mco-plex-related-price { display:block; padding:0 10px 10px; color:#8de8ff; font-size:.7rem; font-weight:850; }
+@media (max-width:1000px) {
+    .mco-plex-detail-card { grid-template-columns:minmax(190px,260px) minmax(0,1fr) !important; }
+    .mco-plex-related-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media (max-width:800px) {
+    html {
+        height:auto !important;
+        min-height:100% !important;
+        overflow-x:hidden !important;
+        overflow-y:auto !important;
+        overscroll-behavior-y:auto !important;
+    }
+    body.mco-plex-detail-active {
+        position:static !important;
+        width:100% !important;
+        height:auto !important;
+        min-height:100dvh !important;
+        overflow:visible !important;
+        padding-bottom:calc(125px + env(safe-area-inset-bottom)) !important;
+    }
+    body.mco-plex-detail-active > .container {
+        display:block !important;
+        height:auto !important;
+        min-height:0 !important;
+        max-height:none !important;
+        overflow:visible !important;
+        flex:none !important;
+        padding:0 !important;
+    }
+    body.mco-plex-detail-active #mainContent {
+        display:block !important;
+        height:auto !important;
+        min-height:0 !important;
+        max-height:none !important;
+        overflow:visible !important;
+        flex:none !important;
+        padding-bottom:24px;
+    }
+    .mco-plex-hero { min-height:430px; height:56svh; max-height:560px; }
+    .mco-plex-hero-ambient { inset:-45px -16% -20px; }
+    .mco-plex-hero-ambient img { filter:blur(38px) saturate(1.55) brightness(.72); opacity:.56; }
+    .mco-plex-hero-art img { object-position:center 28%; opacity:.60; }
+    .mco-plex-hero-shade {
+        background:
+          linear-gradient(90deg,rgba(7,11,18,.62),rgba(7,11,18,.04) 22%,rgba(7,11,18,.04) 78%,rgba(7,11,18,.62)),
+          linear-gradient(180deg,rgba(7,11,18,.38),rgba(7,11,18,.08) 30%,rgba(7,11,18,.28) 63%,#070b12 100%),
+          radial-gradient(ellipse at 50% 40%,rgba(7,11,18,.03),rgba(7,11,18,.38) 90%);
+    }
+    .mco-plex-hero-topbar { top:13px; left:13px; right:13px; }
+    .mco-plex-back,.mco-plex-copy-link { min-height:37px; padding:8px 12px; font-size:.7rem; }
+    .mco-plex-hero-title-wrap { width:calc(100% - 22px); margin:28px auto 0; gap:11px; padding:22px 5px 65px; }
+    .mco-plex-kicker { font-size:.59rem; letter-spacing:.19em; }
+    .mco-plex-title { font-size:clamp(2.1rem,9.3vw,3.5rem); letter-spacing:-.045em; }
+    .mco-plex-title-logo { max-width:82vw; max-height:105px; }
+    .mco-plex-meta-pill { min-height:27px; padding:5px 9px; font-size:.59rem; }
+    .mco-plex-hero-cta { bottom:25px; min-height:40px; padding:10px 19px; font-size:.74rem; }
+    .mco-plex-content { width:calc(100% - 26px); margin:-22px auto 0; }
+    .mco-plex-detail-card { grid-template-columns:minmax(0,1fr) !important; gap:13px !important; }
+    .mco-plex-detail-card .card-img-container {
+        width:min(62vw,245px) !important;
+        max-width:245px;
+        margin:0 auto;
+        aspect-ratio:1 / 1 !important;
+        border-radius:14px !important;
+    }
+    .mco-plex-detail-card .card-info { padding:17px !important; gap:12px !important; border-radius:15px; }
+    .mco-plex-detail-card .mco-plex-purchase-heading { font-size:.95rem; }
+    .mco-plex-detail-card .price-vip-row { padding:12px; }
+    .mco-plex-detail-card .current-price { font-size:1.18rem !important; }
+    .mco-plex-detail-card .platform-btn,.mco-plex-detail-card .type-btn { min-height:45px !important; }
+    .mco-plex-about,.mco-plex-gallery,.mco-plex-related { margin-top:26px; padding-top:19px; }
+    .mco-plex-about-copy { font-size:.88rem; line-height:1.65; }
+    .mco-plex-gallery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .mco-plex-related-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .mco-plex-related-name { font-size:.72rem; }
+}
+@media (max-width:380px) {
+    .mco-plex-hero { min-height:400px; }
+    .mco-plex-hero-topbar { left:9px; right:9px; }
+    .mco-plex-back,.mco-plex-copy-link { padding:7px 10px; }
+    .mco-plex-content { width:calc(100% - 18px); }
+    .mco-plex-detail-card .card-info { padding:13px !important; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .mco-plex-back,.mco-plex-copy-link,.mco-plex-hero-cta,.mco-plex-related-card,.mco-plex-gallery-item img { transition:none !important; }
 }
 </style>
 
