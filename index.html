@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.70 — experiência mobile premium, feed otimizado e dock compacto. -->
+<!-- MCO GAMES STORE 2M.3.71 — vitrines mobile em carrossel alternado e interações protegidas. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -16,12 +16,14 @@
     <meta name="mco-theme-schema-version" content="2">
     <meta name="mco-theme-version" content="SITE-2M.3.63-PROMO-VITRINE-CHRISTMAS">
     <meta name="mco-mobile-vertical-feed-fix" content="SITE-2M.2.45-MOBILE-FIRST-IG-FEED">
-    <meta name="mco-mobile-feed-viewport-fit" content="SITE-2M.3.70-PREMIUM-COMPACT-SHELL">
+    <meta name="mco-mobile-feed-viewport-fit" content="SITE-2M.3.71-ALTERNATING-HOME-RAILS-FEED-GUARDS">
+    <meta name="mco-mobile-home-carousel-version" content="SITE-2M.3.71-ALTERNATING-LTR-RTL-RAILS">
+    <meta name="mco-mobile-feed-interaction-version" content="SITE-2M.3.71-TOUCH-ISOLATION-SINGLE-STEP-PRODUCT-RETURN">
     <meta name="mco-share-poster-version" content="SITE-2M.3.68-UNIVERSAL-SVG-ASPECT-HIRES">
     <meta name="mco-svg-share-engine-version" content="MCO-UNIVERSAL-SVG-1.0.0-PNG-2160">
     <meta name="mco-share-message-version" content="SITE-2M.3.18-BLACK-FRIDAY-COPY">
     <meta name="mco-flash-offer-version" content="SITE-2M.3.68-SVG-ASPECT-HIRES-POSTER">
-    <meta name="mco-site-version" content="SITE-2M.3.70-MOBILE-PREMIUM-UI">
+    <meta name="mco-site-version" content="SITE-2M.3.71-MOBILE-CAROUSEL-INTERACTION">
     <meta name="mco-share-media-menu-version" content="SITE-2M.3.68-IMAGE-MORE-SVG-PNG-VIDEO-ASPECT-HIRES">
     <meta name="mco-promo-hero-version" content="STORE-2M.3.44-SHARED-PROMO-HERO">
     <meta name="mco-category-banners-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
@@ -3737,6 +3739,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         let mcoHomeFeedMode=false;
         let mcoCategoryBannerData={};
         let mcoHomeRandomCards={};
+        let mcoProductReturnContext = null;
+        let mcoHomeCarouselCleanups = [];
         function mcoHomePublicImage(raw){
             const v=String(raw||'').trim();
             if(!v)return '';
@@ -4148,6 +4152,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
         function mcoHomeGameCard(game){
             const card=document.createElement('a');card.className='mco-chome-game';card.href=getGameDirectUrl(game);
+            card.dataset.gameId=String(game.id||'');
             card.setAttribute('aria-label','Ver jogo '+String(game.name||''));
             const cover=document.createElement('span');cover.className='mco-chome-cover';cover.textContent='🎮';
             const source=String(game.img||'').trim();
@@ -4161,7 +4166,160 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             const price=document.createElement('span');price.className='mco-chome-price';
             const value=Number(getGameMainPriceForCurrentFilter(game)||0);
             price.textContent=value>0?'A partir de '+mcoWholeMoney(value):'Ver opções';
-            info.append(title,platforms,price);card.append(cover,info);return card;
+            info.append(title,platforms,price);card.append(cover,info);
+            card.addEventListener('click',event=>{
+                if(!window.matchMedia('(max-width: 800px)').matches)return;
+                if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+                event.preventDefault();
+                openGameById(game.id,true);
+            });
+            return card;
+        }
+
+        function mcoHomeDestroyCarouselRails(){
+            mcoHomeCarouselCleanups.forEach(cleanup=>{try{cleanup();}catch(_){}});
+            mcoHomeCarouselCleanups=[];
+        }
+
+        function mcoHomeEnhanceCarouselRails(){
+            mcoHomeDestroyCarouselRails();
+            if(!window.matchMedia('(max-width: 800px)').matches)return;
+            const target=document.getElementById('mcoCategoryHomeSections');
+            if(!target)return;
+            const sections=[...target.querySelectorAll('.mco-chome-section')];
+            sections.forEach((section,index)=>{
+                const grid=section.querySelector('.mco-chome-games');
+                if(!grid)return;
+                const cards=[...grid.children];
+                const direction=index%2===0?'ltr':'rtl';
+                grid.classList.add('mco-home-carousel');
+                grid.dataset.carouselDirection=direction;
+                grid.dataset.carouselOrder=String(index+1);
+                if(cards.length<2){grid.classList.add('mco-home-carousel-static');return;}
+
+                const track=document.createElement('div');
+                track.className='mco-home-carousel-track';
+                const firstGroup=document.createElement('div');
+                firstGroup.className='mco-home-carousel-group';
+                cards.forEach(card=>firstGroup.appendChild(card));
+                const secondGroup=firstGroup.cloneNode(true);
+                secondGroup.classList.add('mco-home-carousel-clone');
+                secondGroup.setAttribute('aria-hidden','true');
+                secondGroup.querySelectorAll('a,button,[tabindex]').forEach(el=>el.setAttribute('tabindex','-1'));
+                secondGroup.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>img.remove(),{once:true}));
+                secondGroup.querySelectorAll('a').forEach(el=>{
+                    el.setAttribute('data-mco-carousel-clone','1');
+                    el.addEventListener('click',event=>{
+                        if(!window.matchMedia('(max-width: 800px)').matches)return;
+                        if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+                        event.preventDefault();
+                        const gameId=el.dataset.gameId;
+                        if(gameId)openGameById(gameId,true);
+                    });
+                });
+                track.append(firstGroup,secondGroup);
+                grid.replaceChildren(track);
+
+                let frame=0,lastTime=0,groupWidth=0,logicalScroll=0,resumeTimer=0,paused=false,visible=true,disposed=false;
+                const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const speed=22; // px/s — movimento lento para não competir com a leitura.
+                const normalizePosition=()=>{
+                    if(!(groupWidth>0))return;
+                    const value=grid.scrollLeft%groupWidth;
+                    logicalScroll=value<0?value+groupWidth:value;
+                    grid.scrollLeft=logicalScroll;
+                };
+                const pause=()=>{
+                    paused=true;
+                    logicalScroll=grid.scrollLeft;
+                    grid.classList.add('mco-home-carousel-paused');
+                    if(resumeTimer)clearTimeout(resumeTimer);
+                };
+                const resumeSoon=()=>{
+                    if(resumeTimer)clearTimeout(resumeTimer);
+                    resumeTimer=setTimeout(()=>{
+                        normalizePosition();
+                        paused=false;
+                        grid.classList.remove('mco-home-carousel-paused');
+                        lastTime=0;
+                    },2200);
+                };
+                const onVisibility=()=>{if(document.visibilityState!=='visible')lastTime=0;};
+                const tick=now=>{
+                    if(disposed||!grid.isConnected)return;
+                    if(!paused&&!reduceMotion&&visible&&document.visibilityState==='visible'&&groupWidth>grid.clientWidth+8){
+                        const elapsed=lastTime?Math.min(48,now-lastTime):16;
+                        const distance=speed*elapsed/1000;
+                        if(direction==='ltr'){
+                            // Os cartões se deslocam visualmente da esquerda para a direita.
+                            logicalScroll-=distance;
+                            if(logicalScroll<=0)logicalScroll+=groupWidth;
+                        }else{
+                            // A fileira seguinte se desloca no sentido oposto.
+                            logicalScroll+=distance;
+                            if(logicalScroll>=groupWidth)logicalScroll-=groupWidth;
+                        }
+                        grid.scrollLeft=logicalScroll;
+                    }
+                    lastTime=now;
+                    frame=requestAnimationFrame(tick);
+                };
+                const onPointerDown=()=>pause();
+                const onPointerUp=()=>resumeSoon();
+                const onTouchStart=()=>pause();
+                const onTouchEnd=()=>resumeSoon();
+                const onWheel=()=>{pause();resumeSoon();};
+                const onFocusIn=()=>pause();
+                const onFocusOut=event=>{if(!grid.contains(event.relatedTarget))resumeSoon();};
+                const onScroll=()=>{if(paused)logicalScroll=grid.scrollLeft;};
+                grid.addEventListener('pointerdown',onPointerDown,{passive:true});
+                grid.addEventListener('pointerup',onPointerUp,{passive:true});
+                grid.addEventListener('pointercancel',onPointerUp,{passive:true});
+                grid.addEventListener('touchstart',onTouchStart,{passive:true});
+                grid.addEventListener('touchend',onTouchEnd,{passive:true});
+                grid.addEventListener('touchcancel',onTouchEnd,{passive:true});
+                grid.addEventListener('wheel',onWheel,{passive:true});
+                grid.addEventListener('focusin',onFocusIn);
+                grid.addEventListener('focusout',onFocusOut);
+                grid.addEventListener('scroll',onScroll,{passive:true});
+                document.addEventListener('visibilitychange',onVisibility);
+                let observer=null;
+                if('IntersectionObserver' in window){
+                    observer=new IntersectionObserver(entries=>{visible=!!entries[0]?.isIntersecting;if(!visible)lastTime=0;},{threshold:.04});
+                    observer.observe(grid);
+                }
+                const cleanup=()=>{
+                    if(disposed)return;
+                    disposed=true;
+                    if(frame)cancelAnimationFrame(frame);
+                    if(resumeTimer)clearTimeout(resumeTimer);
+                    grid.classList.remove('mco-home-carousel-paused');
+                    if(observer)observer.disconnect();
+                    grid.removeEventListener('pointerdown',onPointerDown);
+                    grid.removeEventListener('pointerup',onPointerUp);
+                    grid.removeEventListener('pointercancel',onPointerUp);
+                    grid.removeEventListener('touchstart',onTouchStart);
+                    grid.removeEventListener('touchend',onTouchEnd);
+                    grid.removeEventListener('touchcancel',onTouchEnd);
+                    grid.removeEventListener('wheel',onWheel);
+                    grid.removeEventListener('focusin',onFocusIn);
+                    grid.removeEventListener('focusout',onFocusOut);
+                    grid.removeEventListener('scroll',onScroll);
+                    document.removeEventListener('visibilitychange',onVisibility);
+                };
+                mcoHomeCarouselCleanups.push(cleanup);
+                requestAnimationFrame(()=>{
+                    if(disposed||!grid.isConnected)return;
+                    groupWidth=firstGroup.getBoundingClientRect().width;
+                    if(!(groupWidth>grid.clientWidth+8)){
+                        grid.classList.add('mco-home-carousel-static');
+                        return;
+                    }
+                    grid.scrollLeft=direction==='ltr'?groupWidth:0;
+                    logicalScroll=grid.scrollLeft;
+                    if(!reduceMotion)frame=requestAnimationFrame(tick);
+                });
+            });
         }
         function mcoHomeRenderPsnCampaignSections(target,cat,listings){
             const campaigns=mcoPsnCampaigns.filter(c=>listings.some(g=>g.campaignId===c.id));
@@ -4311,6 +4469,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
         function mcoHomeRender(){
             const target=document.getElementById('mcoCategoryHomeSections');if(!target)return;
+            mcoHomeDestroyCarouselRails();
             target.replaceChildren();
             for(const cat of MCO_HOME_CATEGORIES){
                 const listings=cat.key==='catalogo'?mcoGetCatalogListings():getPlatformFilteredGames(games).filter(g=>isCategory(g,cat.category));
@@ -4325,6 +4484,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 const all=document.createElement('a');all.className='mco-chome-more';all.href=mcoHomeCategoryUrl(cat.key);
                 all.textContent='Ver todos ('+listings.length+') →';section.append(all);target.append(section);
             }
+            mcoHomeEnhanceCarouselRails();
         }
         function mcoOpenFeedMode(){
             mcoHomeFeedMode=true;
@@ -4334,6 +4494,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
         function mcoHomeSetVisibility(home,landing){
             const a=document.getElementById('mcoCategoryHome'),b=document.getElementById('mcoCategoryLanding');
+            if(!home)mcoHomeDestroyCarouselRails();
             if(a)a.hidden=!home;if(b)b.hidden=!landing;
             const back=document.getElementById('mcoHomeFeedBack');
             if(back)back.hidden=!mcoHomeFeedMode||home||landing;
@@ -7217,6 +7378,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
         function buyGameDirect(event, gameId) {
             event.stopPropagation();
+            if(window.matchMedia('(max-width: 800px)').matches&&!mcoIsCurrentFeedGame(gameId))return;
 
             // Revalida a Oferta Especial no clique de compra para nunca manter
             // no carrinho um preço que acabou de expirar.
@@ -8128,6 +8290,22 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
             if (!selectedSearchGameId) {
                 searchBeforeProductMode = search ? search.value.trim() : '';
+                mcoProductReturnContext=null;
+                if(window.matchMedia('(max-width: 800px)').matches){
+                    const home=document.getElementById('mcoCategoryHome');
+                    const params=new URLSearchParams(window.location.search);
+                    const openedFromSharedProduct=params.has('jogo')||params.has('g');
+                    mcoProductReturnContext={
+                        search:searchBeforeProductMode,
+                        category:instagramCategory,
+                        index:instagramIndex,
+                        home:!!(home&&!home.hidden),
+                        homeFeedMode:!!mcoHomeFeedMode,
+                        categoryRoute:mcoCategoryRoute,
+                        campaignRouteId:mcoCampaignRouteId,
+                        url:openedFromSharedProduct?getStoreBaseUrl():window.location.href
+                    };
+                }
             }
 
             if (updateUrl && search && search.value.trim()) {
@@ -8177,19 +8355,34 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             return true;
         }
 
-        function backFromProductMode() {
+        function backFromProductMode(updateHistory = true) {
+            const context=mcoProductReturnContext;
             selectedSearchGameId = null;
             const input = document.getElementById('searchInput');
-            if (input) input.value = searchBeforeProductMode || '';
+            if (input) input.value = context ? (context.search || '') : (searchBeforeProductMode || '');
+            if(context){
+                instagramCategory=context.category||'ALL';
+                instagramIndex=Math.max(0,Number(context.index)||0);
+                mcoCategoryRoute=context.categoryRoute||'';
+                mcoCampaignRouteId=context.campaignRouteId||'';
+                mcoHomeFeedMode=context.home?false:true;
+            }else{
+                instagramCategory='ALL';
+                instagramIndex=0;
+                mcoCategoryRoute='';
+                mcoCampaignRouteId='';
+                mcoHomeFeedMode=false;
+            }
+            mcoProductReturnContext=null;
+            searchBeforeProductMode='';
             updateSearchClearButton();
-            if (window.history && window.history.pushState) {
-                window.history.pushState({}, '', getStoreBaseUrl());
+            if (updateHistory && window.history && window.history.replaceState) {
+                window.history.replaceState({}, '', context?.url || getStoreBaseUrl());
             }
             document.title = 'MCO GAMES — Sua Loja Digital';
-            instagramIndex = 0;
             renderGames();
             updateSearchSuggestions();
-            if (input && input.value) input.focus();
+            if (input && input.value && window.matchMedia('(min-width: 801px)').matches) input.focus();
         }
 
         async function copyDirectGameLink(gameId, resolvedUrl) {
@@ -8269,11 +8462,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             if (ref) {
                 openGameById(ref, false);
             } else if (selectedSearchGameId) {
-                selectedSearchGameId = null;
-                const input = document.getElementById('searchInput');
-                if (input) input.value = searchBeforeProductMode || '';
-                updateSearchClearButton();
-                renderGames();
+                backFromProductMode(false);
             }
         });
 
@@ -9311,6 +9500,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
         async function shareGameOffer(event, gameId) {
             event.stopPropagation();
+            if(window.matchMedia('(max-width: 800px)').matches&&!mcoIsCurrentFeedGame(gameId))return;
 
             const game = games.find(g => g.id === gameId);
             if (!game) return;
@@ -11035,6 +11225,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             if (!selectedSearchGameId) return;
             selectedSearchGameId = null;
             searchBeforeProductMode = '';
+            mcoProductReturnContext = null;
             const input = document.getElementById('searchInput');
             if (input) input.value = '';
             updateSearchClearButton();
@@ -11058,6 +11249,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             // Qualquer nova digitação ou troca de categoria encerra o modo produto.
             if (selectedSearchGameId) {
                 selectedSearchGameId = null;
+                searchBeforeProductMode='';
+                mcoProductReturnContext=null;
                 if (window.history && window.history.replaceState) {
                     window.history.replaceState({}, '', getStoreBaseUrl());
                 }
@@ -11088,6 +11281,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
             selectedSearchGameId = null;
             searchBeforeProductMode = '';
+            mcoProductReturnContext = null;
 
             const input = document.getElementById('searchInput');
             if (input) input.value = '';
@@ -11135,6 +11329,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
             selectedSearchGameId = null;
             searchBeforeProductMode = '';
+            mcoProductReturnContext = null;
             if (window.history && window.history.replaceState) {
                 window.history.replaceState({}, '', getStoreBaseUrl());
             }
@@ -11271,6 +11466,10 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         let instagramFeedTouchLastY = 0;
         let instagramFeedTouchStartedAt = 0;
         let instagramFeedTouchLocked = false;
+        let instagramFeedTouchTracking = false;
+        let instagramFeedTouchIgnored = false;
+        let instagramFeedAnimationToken = 0;
+        let instagramFeedAnimationFallbackTimer = null;
         let instagramFeedWheelLocked = false;
 
         function secureRandomIndex(max) {
@@ -11676,8 +11875,9 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             instagramTransitionDirection =
                 direction;
 
-            instagramFeedAnimating =
-                false;
+            instagramFeedAnimating = false;
+            const activeViewer=document.getElementById('igViewer');
+            if(activeViewer)activeViewer.classList.remove('mco-feed-transitioning');
 
             /*
              * Caminho rápido:
@@ -11724,8 +11924,9 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     viewer
                 );
 
-            instagramFeedAnimating =
-                true;
+            instagramFeedAnimating = true;
+            viewer.classList.add('mco-feed-transitioning');
+            const animationToken=++instagramFeedAnimationToken;
 
             const destination =
                 direction >
@@ -11733,27 +11934,19 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     ? -height * 2
                     : 0;
 
+            let completed=false;
             const finish = () => {
-                track.removeEventListener(
-                    'transitionend',
-                    finish
-                );
-
-                completeInstagramFeedStep(
-                    direction >
-                    0
-                        ? 1
-                        : -1
-                );
+                if(completed||animationToken!==instagramFeedAnimationToken)return;
+                completed=true;
+                track.removeEventListener('transitionend',finish);
+                if(instagramFeedAnimationFallbackTimer){
+                    clearTimeout(instagramFeedAnimationFallbackTimer);
+                    instagramFeedAnimationFallbackTimer=null;
+                }
+                completeInstagramFeedStep(direction>0?1:-1);
             };
 
-            track.addEventListener(
-                'transitionend',
-                finish,
-                {
-                    once: true
-                }
-            );
+            track.addEventListener('transitionend',finish,{once:true});
 
             positionInstagramFeedTrack(
                 track,
@@ -11761,23 +11954,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 true
             );
 
-            setTimeout(
-                () => {
-                    if (
-                        !instagramFeedAnimating
-                    ) {
-                        return;
-                    }
-
-                    completeInstagramFeedStep(
-                        direction >
-                        0
-                            ? 1
-                            : -1
-                    );
-                },
-                360
-            );
+            instagramFeedAnimationFallbackTimer=setTimeout(finish,360);
         }
 
         function cancelInstagramFeedDrag(
@@ -11807,12 +11984,10 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 animate
             );
 
-            viewer.classList.remove(
-                'mco-feed-dragging'
-            );
-
-            instagramFeedTouchLocked =
-                false;
+            viewer.classList.remove('mco-feed-dragging');
+            instagramFeedTouchLocked=false;
+            instagramFeedTouchTracking=false;
+            instagramFeedTouchIgnored=false;
         }
 
         function bindInstagramFluidFeed(viewer) {
@@ -11832,43 +12007,22 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             viewer.addEventListener(
                 'touchstart',
                 event => {
-                    if (
-                        instagramFeedAnimating ||
-                        instagramVisibleGames.length <= 1 ||
-                        !event.touches ||
-                        !event.touches.length
-                    ) {
-                        return;
-                    }
-
-                    const interactive =
-                        event.target &&
-                        event.target.closest
-                            ? event.target.closest(
-                                'input, select, textarea, button, a, .mco-mobile-feed-dock, .mobile-cover-nav, .mobile-cover-arrow'
-                              )
-                            : null;
-
-                    if (interactive) {
-                        return;
-                    }
-
-                    const touch =
-                        event.touches[0];
-
-                    instagramFeedTouchStartY =
-                        touch.clientY;
-
-                    instagramFeedTouchStartX =
-                        touch.clientX;
-
-                    instagramFeedTouchLastY =
-                        touch.clientY;
-
-                    instagramFeedTouchStartedAt =
-                        performance.now();
-
-                    instagramFeedTouchLocked = false;
+                    instagramFeedTouchTracking=false;
+                    instagramFeedTouchIgnored=true;
+                    instagramFeedTouchLocked=false;
+                    if(!event.touches||event.touches.length!==1)return;
+                    const interactive=event.target&&event.target.closest
+                        ? event.target.closest('input,select,textarea,button,a,[role="button"],.mco-mobile-feed-dock,.mco-fixed-platform-zone,.mco-fixed-type-zone,.mobile-cover-nav,.mobile-cover-arrow')
+                        : null;
+                    if(interactive)return;
+                    if(instagramFeedAnimating||instagramVisibleGames.length<=1)return;
+                    const touch=event.touches[0];
+                    instagramFeedTouchStartY=touch.clientY;
+                    instagramFeedTouchStartX=touch.clientX;
+                    instagramFeedTouchLastY=touch.clientY;
+                    instagramFeedTouchStartedAt=performance.now();
+                    instagramFeedTouchIgnored=false;
+                    instagramFeedTouchTracking=true;
                 },
                 { passive: true }
             );
@@ -11876,169 +12030,66 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             viewer.addEventListener(
                 'touchmove',
                 event => {
-                    if (
-                        instagramFeedAnimating ||
-                        instagramVisibleGames.length <= 1 ||
-                        !event.touches ||
-                        !event.touches.length
-                    ) {
-                        return;
-                    }
-
-                    const touch =
-                        event.touches[0];
-
-                    const dy =
-                        touch.clientY -
-                        instagramFeedTouchStartY;
-
-                    const dx =
-                        touch.clientX -
-                        instagramFeedTouchStartX;
-
-                    if (
-                        !instagramFeedTouchLocked
-                    ) {
-                        if (
-                            Math.abs(dy) < 7
-                        ) {
+                    if(instagramFeedTouchIgnored||!instagramFeedTouchTracking)return;
+                    if(instagramFeedAnimating||!event.touches||event.touches.length!==1)return;
+                    const touch=event.touches[0];
+                    const dy=touch.clientY-instagramFeedTouchStartY;
+                    const dx=touch.clientX-instagramFeedTouchStartX;
+                    if(!instagramFeedTouchLocked){
+                        if(Math.abs(dy)<7)return;
+                        if(Math.abs(dx)>Math.abs(dy)*1.05){
+                            instagramFeedTouchIgnored=true;
+                            instagramFeedTouchTracking=false;
                             return;
                         }
-
-                        if (
-                            Math.abs(dx) >
-                            Math.abs(dy) * 1.05
-                        ) {
-                            return;
-                        }
-
-                        instagramFeedTouchLocked = true;
-
-                        viewer.classList.add(
-                            'mco-feed-dragging'
-                        );
+                        instagramFeedTouchLocked=true;
+                        viewer.classList.add('mco-feed-dragging');
                     }
-
                     event.preventDefault();
-
-                    instagramFeedTouchLastY =
-                        touch.clientY;
-
-                    const track =
-                        getInstagramFeedTrack(viewer);
-
-                    if (!track) return;
-
-                    const height =
-                        getInstagramFeedStageHeight(
-                            viewer
-                        );
-
-                    /*
-                     * Segue o dedo, com limite para evitar
-                     * arrastar mais de uma página por gesto.
-                     */
-                    const limitedDy =
-                        Math.max(
-                            -height * .72,
-                            Math.min(
-                                height * .72,
-                                dy
-                            )
-                        );
-
-                    positionInstagramFeedTrack(
-                        track,
-                        -height + limitedDy,
-                        false
-                    );
+                    instagramFeedTouchLastY=touch.clientY;
+                    const track=getInstagramFeedTrack(viewer);
+                    if(!track)return;
+                    const height=getInstagramFeedStageHeight(viewer);
+                    const limitedDy=Math.max(-height*.72,Math.min(height*.72,dy));
+                    positionInstagramFeedTrack(track,-height+limitedDy,false);
                 },
                 { passive: false }
             );
 
             const finishTouch = () => {
-                if (
-                    instagramFeedAnimating ||
-                    !instagramFeedTouchLocked
-                ) {
-                    instagramFeedTouchLocked = false;
-                    viewer.classList.remove(
-                        'mco-feed-dragging'
-                    );
+                if(instagramFeedTouchIgnored||!instagramFeedTouchTracking){
+                    instagramFeedTouchTracking=false;
+                    instagramFeedTouchIgnored=false;
+                    instagramFeedTouchLocked=false;
+                    viewer.classList.remove('mco-feed-dragging');
                     return;
                 }
-
-                const dy =
-                    instagramFeedTouchLastY -
-                    instagramFeedTouchStartY;
-
-                const elapsed =
-                    Math.max(
-                        1,
-                        performance.now() -
-                        instagramFeedTouchStartedAt
-                    );
-
-                const velocity =
-                    dy / elapsed;
-
-                const height =
-                    Math.max(
-                        1,
-                        viewer.clientHeight
-                    );
-
-                const threshold =
-                    Math.min(
-                        78,
-                        height * .13
-                    );
-
-                const shouldMove =
-                    Math.abs(dy) >= threshold ||
-                    Math.abs(velocity) >= .34;
-
-                viewer.classList.remove(
-                    'mco-feed-dragging'
-                );
-
-                instagramFeedTouchLocked = false;
-
-                if (!shouldMove) {
-                    cancelInstagramFeedDrag(
-                        viewer,
-                        true
-                    );
+                if(instagramFeedAnimating){
+                    instagramFeedTouchTracking=false;
+                    instagramFeedTouchLocked=false;
+                    viewer.classList.remove('mco-feed-dragging');
                     return;
                 }
-
-                /*
-                 * dedo sobe (dy negativo) = próximo jogo
-                 * dedo desce (dy positivo) = jogo anterior
-                 */
-                animateInstagramFeedStep(
-                    dy < 0
-                        ? 1
-                        : -1
-                );
+                const dy=instagramFeedTouchLastY-instagramFeedTouchStartY;
+                const elapsed=Math.max(1,performance.now()-instagramFeedTouchStartedAt);
+                const velocity=dy/elapsed;
+                const height=Math.max(1,viewer.clientHeight);
+                const threshold=Math.min(78,height*.13);
+                const shouldMove=Math.abs(dy)>=threshold||Math.abs(velocity)>=.34;
+                viewer.classList.remove('mco-feed-dragging');
+                instagramFeedTouchTracking=false;
+                instagramFeedTouchIgnored=false;
+                instagramFeedTouchLocked=false;
+                if(!shouldMove){cancelInstagramFeedDrag(viewer,true);return;}
+                animateInstagramFeedStep(dy<0?1:-1);
             };
 
-            viewer.addEventListener(
-                'touchend',
-                finishTouch,
-                { passive: true }
-            );
-
-            viewer.addEventListener(
-                'touchcancel',
-                () => {
-                    cancelInstagramFeedDrag(
-                        viewer,
-                        true
-                    );
-                },
-                { passive: true }
-            );
+            viewer.addEventListener('touchend',finishTouch,{passive:true});
+            viewer.addEventListener('touchcancel',()=>{
+                instagramFeedTouchTracking=false;
+                instagramFeedTouchIgnored=false;
+                cancelInstagramFeedDrag(viewer,true);
+            },{passive:true});
 
             /*
              * Mouse wheel / trackpad para quem abrir o layout
@@ -12372,6 +12423,13 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
 
 
+        function mcoIsCurrentFeedGame(gameId){
+            const viewer=document.getElementById('igViewer');
+            const current=instagramVisibleGames[instagramIndex];
+            if(!viewer||!current||viewer.classList.contains('mco-feed-transitioning'))return false;
+            return String(current.id)===String(gameId)&&String(viewer.dataset.currentGameId||'')===String(gameId);
+        }
+
         function createMobileFeedShell(
             viewer
         ) {
@@ -12387,11 +12445,19 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 'mco-mobile-feed-header';
 
             header.innerHTML = `
-                <span
-                    id="mcoMobileFeedCategory"
-                    class="mco-mobile-feed-header-category"
-                ></span>
-
+                <div class="mco-mobile-feed-header-main">
+                    <button
+                        id="mcoMobileProductBack"
+                        type="button"
+                        class="mco-mobile-product-back"
+                        hidden
+                        aria-label="Voltar para os jogos"
+                    >← Voltar</button>
+                    <span
+                        id="mcoMobileFeedCategory"
+                        class="mco-mobile-feed-header-category"
+                    ></span>
+                </div>
                 <span
                     id="mcoMobileFeedCount"
                     class="mco-mobile-feed-header-count"
@@ -12519,12 +12585,44 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     event => {
                         event.preventDefault();
                         event.stopPropagation();
-
-                        toggleInstagramPopup(
-                            true
-                        );
+                        toggleInstagramPopup(true);
                     }
                 );
+            }
+
+            const buyButton=dock.querySelector('#mcoFixedBuyButton');
+            if(buyButton){
+                buyButton.addEventListener('click',event=>{
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if(viewer.classList.contains('mco-feed-transitioning'))return;
+                    const current=instagramVisibleGames[instagramIndex];
+                    const currentId=String(viewer.dataset.currentGameId||'');
+                    if(!current||String(current.id)!==currentId)return;
+                    buyGameDirect(event,current.id);
+                });
+            }
+
+            const shareButton=dock.querySelector('#mcoFixedShareButton');
+            if(shareButton){
+                shareButton.addEventListener('click',event=>{
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if(viewer.classList.contains('mco-feed-transitioning'))return;
+                    const current=instagramVisibleGames[instagramIndex];
+                    const currentId=String(viewer.dataset.currentGameId||'');
+                    if(!current||String(current.id)!==currentId)return;
+                    shareGameOffer(event,current.id);
+                });
+            }
+
+            const backButton=header.querySelector('#mcoMobileProductBack');
+            if(backButton){
+                backButton.addEventListener('click',event=>{
+                    event.preventDefault();
+                    event.stopPropagation();
+                    backFromProductMode();
+                });
             }
 
             return {
@@ -12572,6 +12670,16 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 document.getElementById(
                     'mcoFixedShareButton'
                 );
+            const backButton=document.getElementById('mcoMobileProductBack');
+            const homeFeedBack=document.getElementById('mcoHomeFeedBack');
+            const viewer=document.getElementById('igViewer');
+            const isTransitioning=!!(viewer&&viewer.classList.contains('mco-feed-transitioning'));
+            if(homeFeedBack&&selectedSearchGameId)homeFeedBack.hidden=true;
+            if(viewer){
+                viewer.dataset.currentGameId=String(game.id||'');
+                viewer.dataset.currentGameRef=String(getGameInternalIdentity(game)||game.id||'');
+            }
+            if(backButton)backButton.hidden=!selectedSearchGameId;
 
             const categoryLabel =
                 getFastFeedCategoryLabel(
@@ -12675,10 +12783,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                                     event.preventDefault();
                                     event.stopPropagation();
 
-                                    selectPlatform(
-                                        game.id,
-                                        platform
-                                    );
+                                    if(!mcoIsCurrentFeedGame(game.id))return;
+                                    selectPlatform(game.id,platform);
                                 }
                             );
 
@@ -12801,10 +12907,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                                     event.preventDefault();
                                     event.stopPropagation();
 
-                                    toggleSelectType(
-                                        game.id,
-                                        type
-                                    );
+                                    if(!mcoIsCurrentFeedGame(game.id))return;
+                                    toggleSelectType(game.id,type);
                                 }
                             );
 
@@ -12838,49 +12942,18 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             }
 
             if (buyButton) {
-                buyButton.disabled =
-                    !selectedItem;
-
-                buyButton.setAttribute(
-                    'aria-disabled',
-                    selectedItem
-                        ? 'false'
-                        : 'true'
-                );
-
-                buyButton.title =
-                    selectedItem
-                        ? 'Comprar este jogo'
-                        : 'Selecione a plataforma e depois Primária ou Secundária';
-
-                buyButton.onclick =
-                    event => {
-                        buyGameDirect(
-                            event,
-                            game.id
-                        );
-                    };
+                buyButton.dataset.gameId=String(game.id||'');
+                buyButton.disabled=!selectedItem||isTransitioning;
+                buyButton.setAttribute('aria-disabled',selectedItem&&!isTransitioning?'false':'true');
+                buyButton.title=selectedItem?'Comprar este jogo':'Selecione a plataforma e depois Primária ou Secundária';
             }
 
             if (shareButton) {
-                shareButton.dataset.shareReady =
-                    '1';
-
-                shareButton.setAttribute(
-                    'aria-busy',
-                    'false'
-                );
-
-                shareButton.title =
-                    'Compartilhar oferta';
-
-                shareButton.onclick =
-                    event => {
-                        shareGameOffer(
-                            event,
-                            game.id
-                        );
-                    };
+                shareButton.dataset.gameId=String(game.id||'');
+                shareButton.dataset.shareReady='1';
+                shareButton.setAttribute('aria-busy','false');
+                shareButton.title='Compartilhar oferta';
+                shareButton.disabled=isTransitioning;
             }
         }
 
@@ -13528,8 +13601,15 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     );
             }
 
-            viewer.innerHTML =
-                '';
+            if(instagramFeedAnimationFallbackTimer){clearTimeout(instagramFeedAnimationFallbackTimer);instagramFeedAnimationFallbackTimer=null;}
+            instagramFeedAnimationToken++;
+            instagramFeedAnimating=false;
+            instagramFeedTouchTracking=false;
+            instagramFeedTouchIgnored=false;
+            instagramFeedTouchLocked=false;
+            instagramFeedWheelLocked=false;
+            viewer.classList.remove('mco-feed-dragging','mco-feed-transitioning');
+            viewer.innerHTML='';
 
             viewer.classList.add(
                 'mco-vertical-feed'
@@ -13778,7 +13858,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 renderFilteredResults(matches,'',matchedCategory.category,platformVal);
                 return;
             }
-            const showHome=desktopMode&&!selectedSearchGameId&&!searchVal&&catVal==='ALL'&&!mcoCategoryRoute&&!mcoHomeFeedMode;
+            const showHome=!selectedSearchGameId&&!searchVal&&catVal==='ALL'&&!mcoCategoryRoute&&!mcoHomeFeedMode;
             if(showHome){
                 mcoHomeSetVisibility(true,false);
                 if(layout)layout.style.display='none';
@@ -13855,7 +13935,12 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             );
 
         function handleResponsiveModeChange() {
-            instagramFeedAnimating = false;
+            instagramFeedAnimationToken++;
+            if(instagramFeedAnimationFallbackTimer){clearTimeout(instagramFeedAnimationFallbackTimer);instagramFeedAnimationFallbackTimer=null;}
+            instagramFeedAnimating=false;
+            instagramFeedTouchTracking=false;
+            instagramFeedTouchIgnored=false;
+            instagramFeedTouchLocked=false;
             renderGames();
         }
 
@@ -20261,6 +20346,222 @@ body > .container { padding-top: 12px !important; }
     animation: none !important;
     transition: none !important;
   }
+}
+</style>
+
+
+
+<style id="mco-mobile-premium-carousels-2m371">
+@media (max-width:800px) {
+  /* Mobile home: category shelves become the primary discovery surface. */
+  #mainContent #mcoCategoryHome:not([hidden]) {
+    display:flex !important;
+    flex:1 1 0 !important;
+    flex-direction:column !important;
+    width:100% !important;
+    min-width:0 !important;
+    min-height:0 !important;
+    max-height:100% !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+    overscroll-behavior:contain !important;
+    -webkit-overflow-scrolling:touch !important;
+    gap:14px !important;
+    padding:2px 0 24px !important;
+  }
+  #mainContent #mcoCategoryHome[hidden] { display:none !important; }
+  #mainContent #mcoCategoryLanding { display:none !important; }
+  #mainContent #mcoHomeFeedBack:not([hidden]) {
+    display:inline-flex !important;
+    flex:0 0 auto !important;
+    align-self:flex-start !important;
+    min-height:34px !important;
+    margin:0 0 7px !important;
+    padding:7px 11px !important;
+    border-radius:10px !important;
+  }
+  #mcoCategoryHome .mco-chome-head {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:flex-start !important;
+    gap:8px !important;
+    padding:2px 2px 0 !important;
+  }
+  #mcoCategoryHome .mco-chome-head h2 {
+    font-size:clamp(20px,5.4vw,25px) !important;
+    line-height:1.12 !important;
+    letter-spacing:-.55px !important;
+  }
+  #mcoCategoryHome .mco-chome-head p {
+    margin:4px 0 0 !important;
+    font-size:11px !important;
+    line-height:1.4 !important;
+  }
+  #mcoCategoryHome .mco-chome-feed-button {
+    display:inline-flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    min-height:32px !important;
+    padding:6px 10px !important;
+    border-radius:9px !important;
+    font-size:11px !important;
+  }
+  #mcoCategoryHomeSections {
+    display:grid !important;
+    gap:20px !important;
+    width:100% !important;
+    min-width:0 !important;
+  }
+  #mcoCategoryHome .mco-chome-section {
+    display:grid !important;
+    gap:7px !important;
+    width:100% !important;
+    min-width:0 !important;
+    overflow:hidden !important;
+  }
+  #mcoCategoryHome .mco-chome-banner {
+    height:clamp(116px,34vw,140px) !important;
+    min-height:clamp(116px,34vw,140px) !important;
+    max-height:clamp(116px,34vw,140px) !important;
+    border-radius:14px !important;
+  }
+  #mcoCategoryHome .mco-chome-banner .mco-chome-banner-copy {
+    width:min(72%,420px) !important;
+    min-height:100% !important;
+    height:100% !important;
+    padding:10px 12px !important;
+    gap:4px !important;
+  }
+  #mcoCategoryHome .mco-chome-banner .mco-chome-kicker {
+    font-size:8px !important;
+    letter-spacing:.12em !important;
+  }
+  #mcoCategoryHome .mco-chome-banner .mco-chome-banner-copy strong {
+    font-size:clamp(17px,4.7vw,22px) !important;
+    line-height:1.05 !important;
+  }
+  #mcoCategoryHome .mco-chome-banner .mco-chome-banner-copy small {
+    max-width:100% !important;
+    font-size:9px !important;
+    line-height:1.25 !important;
+  }
+  #mcoCategoryHome .mco-chome-banner .mco-chome-go {
+    margin-top:2px !important;
+    padding:5px 7px !important;
+    border-radius:7px !important;
+    font-size:9px !important;
+  }
+  #mcoCategoryHome .mco-chome-games.mco-home-carousel {
+    display:block !important;
+    width:100% !important;
+    min-width:0 !important;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+    padding:2px 3px 9px !important;
+    scrollbar-width:none !important;
+    -ms-overflow-style:none !important;
+    scroll-behavior:auto !important;
+    scroll-snap-type:none !important;
+    overscroll-behavior-x:contain !important;
+    touch-action:pan-x pan-y !important;
+    -webkit-overflow-scrolling:touch !important;
+  }
+  #mcoCategoryHome .mco-chome-games.mco-home-carousel::-webkit-scrollbar { display:none !important; }
+  #mcoCategoryHome .mco-home-carousel-track {
+    display:flex !important;
+    flex-direction:row !important;
+    align-items:stretch !important;
+    width:max-content !important;
+    min-width:max-content !important;
+    gap:0 !important;
+  }
+  #mcoCategoryHome .mco-home-carousel-group {
+    display:flex !important;
+    flex:0 0 auto !important;
+    flex-direction:row !important;
+    align-items:stretch !important;
+    gap:10px !important;
+    width:max-content !important;
+    min-width:max-content !important;
+    padding-right:10px !important;
+  }
+  #mcoCategoryHome .mco-chome-game {
+    display:flex !important;
+    flex:0 0 clamp(122px,37vw,150px) !important;
+    width:clamp(122px,37vw,150px) !important;
+    min-width:0 !important;
+    border-radius:12px !important;
+    scroll-snap-align:start !important;
+    -webkit-tap-highlight-color:transparent !important;
+  }
+  #mcoCategoryHome .mco-chome-cover {
+    flex:0 0 auto !important;
+    width:100% !important;
+    aspect-ratio:1/1 !important;
+  }
+  #mcoCategoryHome .mco-chome-game-info {
+    display:grid !important;
+    gap:4px !important;
+    min-height:76px !important;
+    padding:8px !important;
+  }
+  #mcoCategoryHome .mco-chome-game-info strong {
+    font-size:10px !important;
+    line-height:1.25 !important;
+    -webkit-line-clamp:2 !important;
+  }
+  #mcoCategoryHome .mco-chome-platforms { font-size:8px !important; }
+  #mcoCategoryHome .mco-chome-price { font-size:11px !important; }
+  #mcoCategoryHome .mco-chome-more {
+    justify-self:end !important;
+    margin:0 5px 0 0 !important;
+    font-size:10px !important;
+  }
+  #mcoCategoryHome .mco-home-carousel[data-carousel-direction="ltr"]::before,
+  #mcoCategoryHome .mco-home-carousel[data-carousel-direction="rtl"]::before { content:none !important; }
+  #mcoCategoryHome .mco-home-carousel-static { overflow-x:auto !important; }
+  #mcoCategoryHome .mco-home-carousel.mco-home-carousel-paused { scroll-snap-type:x proximity !important; }
+
+  /* Product detail mode always provides a clear route back to the list. */
+  .mco-mobile-feed-header { pointer-events:none !important; }
+  .mco-mobile-feed-header-main {
+    display:flex !important;
+    flex:1 1 auto !important;
+    align-items:center !important;
+    min-width:0 !important;
+    gap:8px !important;
+    pointer-events:none !important;
+  }
+  .mco-mobile-product-back {
+    display:inline-flex !important;
+    flex:0 0 auto !important;
+    align-items:center !important;
+    justify-content:center !important;
+    min-height:27px !important;
+    padding:0 8px !important;
+    border:1px solid rgba(88,184,232,.34) !important;
+    border-radius:8px !important;
+    background:rgba(19,57,82,.92) !important;
+    color:#d9f3ff !important;
+    font-size:10px !important;
+    font-weight:900 !important;
+    pointer-events:auto !important;
+  }
+  .mco-mobile-product-back[hidden] { display:none !important; }
+  .mco-mobile-feed-header-category { flex:1 1 auto !important; }
+  #igViewer.mco-feed-transitioning .mco-mobile-feed-dock {
+    pointer-events:none !important;
+    opacity:.78 !important;
+  }
+}
+
+@media (max-width:390px) {
+  #mcoCategoryHome .mco-chome-game { flex-basis:clamp(116px,39vw,138px) !important; width:clamp(116px,39vw,138px) !important; }
+  #mcoCategoryHomeSections { gap:17px !important; }
+}
+
+@media (max-width:800px) and (prefers-reduced-motion:reduce) {
+  #mcoCategoryHome .mco-home-carousel-track { scroll-behavior:auto !important; }
 }
 </style>
 
