@@ -14186,15 +14186,11 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             if (typeof setFeatureSectionsVisible === 'function') setFeatureSectionsVisible(false);
             if (typeof toggleInstagramPopup === 'function') toggleInstagramPopup(false);
 
-            const posterUrl = mcoPlexSafeImageUrl(game.img);
-            // O fundo cinematográfico utiliza exclusivamente BANNER. Nunca substitui por CAPA.
+            // Página individual: somente BANNER no fundo e LOGO sobreposto.
+            // CAPA continua no catálogo/home; ARTE_DESTAQUE permanece armazenada, mas não é exibida aqui.
             const dedicatedBannerUrl = mcoPlexSafeImageUrl(game.banner);
-            const featuredArtUrl = mcoPlexSafeImageUrl(game.featuredArt);
-            const heroArtUrl = featuredArtUrl || posterUrl; // CAPA temporária apenas no lugar da arte central.
-            const hasFeaturedArt = !!featuredArtUrl;
-            const featuredArtContainsLogo = !!featuredArtUrl && !!game.featuredArtContainsLogo;
             const logoUrl = mcoPlexSafeImageUrl(game.logo);
-            const showSeparateLogo = !!logoUrl && !featuredArtContainsLogo;
+            const showSeparateLogo = !!logoUrl;
             const categoryLabel = String((game.psnCampaign && game.psnCampaign.name) || game.category || 'JOGO').trim();
             const platformLabel = String(getGamePlatformsDisplayText(game) || game.platform || 'PlayStation').trim();
             const title = String(game.name || 'Jogo').trim();
@@ -14215,19 +14211,16 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
             page.innerHTML = `
                 <div class="mco-plex-page-shell">
-                    <section class="mco-plex-hero ${dedicatedBannerUrl ? 'has-banner' : 'no-banner'} ${hasFeaturedArt ? 'has-featured-art' : ''} ${heroArtUrl ? '' : 'mco-plex-hero-no-poster'}" aria-label="Destaque de ${escapeHtml(title)}">
+                    <section class="mco-plex-hero mco-plex-hero-logo-only ${dedicatedBannerUrl ? 'has-banner' : 'no-banner'} ${showSeparateLogo ? 'has-logo' : 'no-logo'}" aria-label="Destaque de ${escapeHtml(title)}">
                         <div class="mco-plex-hero-background" aria-hidden="true">${dedicatedBannerUrl ? `<img src="${escapeHtml(dedicatedBannerUrl)}" alt="" fetchpriority="high" decoding="async">` : ''}</div>
                         <div class="mco-plex-hero-shade" aria-hidden="true"></div>
                         <div class="mco-plex-hero-topbar">
                             <button type="button" class="mco-plex-back" data-mco-plex-back>← Voltar</button>
                             <button type="button" class="mco-plex-copy-link" data-mco-plex-copy>↗ Copiar link</button>
                         </div>
-                        <div class="mco-plex-hero-poster ${hasFeaturedArt ? 'is-featured-art' : 'is-cover-fallback'}" aria-hidden="true">
-                            ${heroArtUrl ? `<img src="${escapeHtml(heroArtUrl)}" alt="" fetchpriority="high" decoding="async">` : `<span class="mco-plex-hero-poster-empty">🎮</span>`}
-                        </div>
                         <div class="mco-plex-hero-title-wrap">
                             <span class="mco-plex-kicker">${escapeHtml(categoryLabel)}</span>
-                            ${showSeparateLogo ? `<img class="mco-plex-title-logo" src="${escapeHtml(logoUrl)}" alt="${escapeHtml(title)}" decoding="async"><h1 class="mco-plex-title mco-plex-visually-hidden">${escapeHtml(title)}</h1>` : (featuredArtContainsLogo ? `<h1 class="mco-plex-title mco-plex-visually-hidden">${escapeHtml(title)}</h1>` : `<h1 class="mco-plex-title">${escapeHtml(title)}</h1>`)}
+                            ${showSeparateLogo ? `<img class="mco-plex-title-logo" src="${escapeHtml(logoUrl)}" alt="" decoding="async"><h1 class="mco-plex-title mco-plex-visually-hidden mco-plex-title-fallback">${escapeHtml(title)}</h1>` : `<h1 class="mco-plex-title mco-plex-title-fallback">${escapeHtml(title)}</h1>`}
                             <div class="mco-plex-hero-meta">
                                 <span class="mco-plex-meta-pill">${escapeHtml(platformLabel)}</span>
                                 ${game.isCombo ? `<span class="mco-plex-meta-pill">COMBO · ${Number(game.comboCount || 0) || (Array.isArray(game.comboNames) ? game.comboNames.length : 0)} JOGOS</span>` : ''}
@@ -14285,16 +14278,22 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     </div>
                 </div>`;
 
+            // Se a URL do logo estiver indisponível, mostrar o nome textual como fallback acessível.
+            const titleLogo = page.querySelector('.mco-plex-title-logo');
+            const titleFallback = page.querySelector('.mco-plex-title-fallback');
+            if (titleLogo && titleFallback) {
+                titleLogo.addEventListener('error', () => {
+                    titleLogo.remove();
+                    titleFallback.classList.remove('mco-plex-visually-hidden');
+                }, { once: true });
+            }
+
             const card = createCardElement(game);
             card.classList.add('mco-plex-detail-card');
+            // A capa comercial não aparece na página individual, nem no card mobile.
+            // Ela continua intacta na Home e nas abas/categorias da loja.
             const cover = card.querySelector('.card-img-container');
-            if (cover) {
-                cover.removeAttribute('onclick');
-                cover.classList.remove('mco-open-product');
-                cover.setAttribute('aria-label', 'Capa de ' + title);
-                const bulkPick = cover.querySelector('.mco-bulk-share-pick');
-                if (bulkPick) bulkPick.remove();
-            }
+            if (cover) cover.remove();
             const cardTitle = card.querySelector('.card-title');
             if (cardTitle) cardTitle.remove();
             const info = card.querySelector('.card-info');
@@ -23411,6 +23410,114 @@ body.mco-plex-lightbox-open { overflow:hidden !important; }
 }
 @media (prefers-reduced-motion:reduce) {
     .mco-plex-genre-tag,.mco-plex-related-more { transition:none !important; }
+}
+</style>
+
+
+<style id="mco-plex-banner-logo-only-2m380">
+/* MCO GAMES PLEX 2M.3.80 — página individual somente com BANNER + LOGO.
+   CAPA permanece exclusivamente na Home e nas abas/categorias. ARTE_DESTAQUE continua no CSV, sem renderização no Hero. */
+.mco-plex-hero-logo-only {
+    min-height:clamp(500px,43vw,660px) !important;
+    height:auto !important;
+    max-height:none !important;
+    display:block !important;
+    overflow:hidden;
+    background:#070b12;
+}
+.mco-plex-hero-logo-only .mco-plex-hero-background {
+    z-index:-3;
+    background:
+      radial-gradient(ellipse at 50% 34%,rgba(35,57,78,.55) 0%,rgba(10,17,27,.88) 62%,#070b12 100%);
+}
+.mco-plex-hero-logo-only .mco-plex-hero-background img {
+    object-fit:cover;
+    object-position:center 35%;
+    opacity:.92;
+    filter:saturate(1.18) contrast(1.06);
+    transform:scale(1.025);
+}
+.mco-plex-hero-logo-only.no-banner .mco-plex-hero-background img { display:none; }
+.mco-plex-hero-logo-only .mco-plex-hero-shade {
+    z-index:-1;
+    background:
+      linear-gradient(90deg,#070b12 0%,rgba(7,11,18,.46) 13%,rgba(7,11,18,.04) 50%,rgba(7,11,18,.46) 87%,#070b12 100%),
+      linear-gradient(180deg,rgba(7,11,18,.32) 0%,rgba(7,11,18,.02) 30%,rgba(7,11,18,.16) 58%,#070b12 100%),
+      radial-gradient(ellipse at 50% 42%,rgba(7,11,18,0) 0%,rgba(7,11,18,.18) 66%,rgba(7,11,18,.58) 100%);
+}
+.mco-plex-hero-logo-only .mco-plex-hero-title-wrap {
+    position:absolute;
+    z-index:2;
+    top:auto !important;
+    left:50%;
+    bottom:clamp(78px,7vw,108px);
+    transform:translateX(-50%);
+    width:min(calc(100% - 56px),1120px);
+    margin:0;
+    padding:0 18px;
+    gap:12px;
+}
+.mco-plex-hero-logo-only .mco-plex-kicker { display:none !important; }
+.mco-plex-hero-logo-only .mco-plex-hero-meta { display:none !important; }
+.mco-plex-hero-logo-only .mco-plex-title-logo {
+    display:block;
+    width:auto;
+    height:auto;
+    max-width:min(72vw,680px);
+    max-height:145px;
+    object-fit:contain;
+    filter:drop-shadow(0 8px 28px rgba(0,0,0,.82));
+}
+.mco-plex-hero-logo-only .mco-plex-title-fallback:not(.mco-plex-visually-hidden) {
+    max-width:min(92vw,1100px);
+    margin:0;
+    font-size:clamp(2.3rem,5vw,4.7rem);
+    line-height:1;
+    text-align:center;
+}
+.mco-plex-hero-logo-only .mco-plex-hero-cta { display:none !important; }
+/* A capa é removida do DOM do card de compra em desktop e mobile; estes overrides protegem layouts antigos. */
+.mco-plex-detail-card .card-img-container { display:none !important; }
+@media (min-width:801px) {
+    .mco-plex-hero-logo-only .mco-plex-hero-title-wrap { bottom:clamp(76px,6.5vw,104px); }
+    .mco-plex-hero-logo-only .mco-plex-title-logo { max-height:155px; }
+    .mco-plex-hero-logo-only .mco-plex-content { margin:0 auto !important; }
+}
+@media (max-width:800px) {
+    .mco-plex-hero-logo-only {
+        min-height:clamp(440px,66svh,590px) !important;
+        height:auto !important;
+    }
+    .mco-plex-hero-logo-only .mco-plex-hero-background img {
+        object-position:center 32%;
+        opacity:.88;
+        transform:scale(1.04);
+    }
+    .mco-plex-hero-logo-only .mco-plex-hero-shade {
+        background:
+          linear-gradient(90deg,rgba(7,11,18,.52),rgba(7,11,18,.02) 24%,rgba(7,11,18,.02) 76%,rgba(7,11,18,.52)),
+          linear-gradient(180deg,rgba(7,11,18,.32),rgba(7,11,18,.02) 34%,rgba(7,11,18,.20) 62%,#070b12 100%);
+    }
+    .mco-plex-hero-logo-only .mco-plex-hero-title-wrap {
+        bottom:76px;
+        width:calc(100% - 24px);
+        padding:0 6px;
+        gap:8px;
+    }
+    .mco-plex-hero-logo-only .mco-plex-title-logo {
+        max-width:84vw;
+        max-height:88px;
+    }
+    .mco-plex-hero-logo-only .mco-plex-title-fallback:not(.mco-plex-visually-hidden) {
+        font-size:clamp(1.9rem,8.5vw,3rem);
+    }
+}
+@media (max-width:380px) {
+    .mco-plex-hero-logo-only { min-height:420px !important; }
+    .mco-plex-hero-logo-only .mco-plex-title-logo { max-height:76px; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .mco-plex-hero-logo-only .mco-plex-hero-background img { transform:none; }
 }
 </style>
 
