@@ -13909,6 +13909,37 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             return raw.split(/\s*\|\|\|\s*/).map(item => item.trim()).filter(Boolean);
         }
 
+        function mcoPlexPreferredLanguages(value) {
+            const values = mcoPlexArrayValue(value);
+            if (!values.length) return [];
+            const normalize = item => String(item || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+            const isPortuguese = item => {
+                const key = normalize(item);
+                return key.includes('portugues') || /(^|[\s_-])pt([_-]|$)/.test(key);
+            };
+            const isBrazilianPortuguese = item => {
+                const key = normalize(item);
+                return (isPortuguese(item) && /(brasil|brazil)/.test(key)) || /(^|[\s_-])pt[-_]br($|[\s_)])/.test(key);
+            };
+            const isEnglish = item => {
+                const key = normalize(item);
+                return key.includes('ingles') || key.includes('english') || /(^|[\s_-])en([-_]|$)/.test(key);
+            };
+            const portuguese = values.find(isBrazilianPortuguese) || values.find(isPortuguese);
+            const english = values.find(isEnglish);
+            const preferred = portuguese || english || values[0];
+            const ordered = [preferred];
+            if (english && normalize(english) !== normalize(preferred)) ordered.push(english);
+            ordered.push(...values);
+            const seen = new Set();
+            return ordered.filter(item => {
+                const key = normalize(item);
+                if (!key || seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            });
+        }
+
         function mcoPlexNormalizeGenre(value) {
             return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
                 .trim().toLowerCase().replace(/\s+/g, ' ');
@@ -14198,16 +14229,29 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             const description = String(
                 (typeof getGameSummary === 'function' ? getGameSummary(game) : '') || game.description || ''
             ).trim();
-            const psnPlatforms = mcoPlexArrayValue(game.psnPlatforms);
+            // A plataforma Sony não é repetida aqui: ela já aparece nas opções comerciais acima.
             const psnReleaseDate = mcoPlexFormatReleaseDate(game.psnReleaseDate);
             const psnPublisher = String(game.psnPublisher || '').trim();
             const psnGenres = mcoPlexGetGenres(game);
-            const psnVoiceLanguages = mcoPlexArrayValue(game.psnVoiceLanguages);
-            const psnScreenLanguages = mcoPlexArrayValue(game.psnScreenLanguages);
-            const hasTechnicalInfo = !!(
-                psnPlatforms.length || psnReleaseDate || psnPublisher || psnGenres.length ||
-                psnVoiceLanguages.length || psnScreenLanguages.length
-            );
+            const psnVoiceLanguages = mcoPlexPreferredLanguages(game.psnVoiceLanguages);
+            const psnScreenLanguages = mcoPlexPreferredLanguages(game.psnScreenLanguages);
+            const mainTechnicalInfoCount = [!!psnReleaseDate, !!psnPublisher, !!psnGenres.length].filter(Boolean).length;
+            const mainTechnicalInfoLayout = mainTechnicalInfoCount === 1 ? 'is-single' : (mainTechnicalInfoCount === 2 ? 'is-double' : 'is-triple');
+            const hasMainTechnicalInfo = mainTechnicalInfoCount > 0;
+            const hasLanguageInfo = !!(psnVoiceLanguages.length || psnScreenLanguages.length);
+            const hasTechnicalInfo = hasMainTechnicalInfo || hasLanguageInfo;
+            const renderLanguageField = (label, key, languages) => {
+                if (!languages.length) return '';
+                const extras = languages.slice(1);
+                const extraId = `mcoPlexLanguageExtra-${key}`;
+                return `<div class="mco-plex-info-item mco-plex-info-language">
+                    <span class="mco-plex-info-label">${label}</span>
+                    <div class="mco-plex-language-content">
+                        <span class="mco-plex-language-primary">${escapeHtml(languages[0])}</span>
+                        ${extras.length ? `<span class="mco-plex-language-extra" id="${extraId}" data-mco-language-extra hidden>, ${escapeHtml(extras.join(', '))}</span><button type="button" class="mco-plex-language-toggle" data-mco-language-toggle data-count="${extras.length}" aria-expanded="false" aria-controls="${extraId}">${extras.length === 1 ? '+1 idioma' : `+${extras.length} idiomas`}</button>` : ''}
+                    </div>
+                </div>`;
+            };
 
             page.innerHTML = `
                 <div class="mco-plex-page-shell">
@@ -14235,12 +14279,15 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                         <section class="mco-plex-info" id="mcoPlexInfo" ${hasTechnicalInfo ? '' : 'hidden'}>
                             <h2 class="mco-plex-section-title">INFORMAÇÕES DO JOGO</h2>
                             <div class="mco-plex-info-grid">
-                                ${psnPlatforms.length ? `<div class="mco-plex-info-item"><span class="mco-plex-info-label">Plataforma</span><div class="mco-plex-info-value">${escapeHtml(psnPlatforms.join(', '))}</div></div>` : ''}
-                                ${psnReleaseDate ? `<div class="mco-plex-info-item"><span class="mco-plex-info-label">Lançamento</span><div class="mco-plex-info-value">${escapeHtml(psnReleaseDate)}</div></div>` : ''}
-                                ${psnPublisher ? `<div class="mco-plex-info-item"><span class="mco-plex-info-label">Distribuidora</span><div class="mco-plex-info-value">${escapeHtml(psnPublisher)}</div></div>` : ''}
-                                ${psnGenres.length ? `<div class="mco-plex-info-item mco-plex-info-item-wide"><span class="mco-plex-info-label">Gêneros <small>· toque para explorar jogos</small></span><div class="mco-plex-genre-tags" id="mcoPlexGenreTags"></div></div>` : ''}
-                                ${psnVoiceLanguages.length ? `<div class="mco-plex-info-item mco-plex-info-item-wide"><span class="mco-plex-info-label">Voz</span><div class="mco-plex-info-value">${escapeHtml(psnVoiceLanguages.join(', '))}</div></div>` : ''}
-                                ${psnScreenLanguages.length ? `<div class="mco-plex-info-item mco-plex-info-item-wide"><span class="mco-plex-info-label">Idiomas da tela</span><div class="mco-plex-info-value">${escapeHtml(psnScreenLanguages.join(', '))}</div></div>` : ''}
+                                ${hasMainTechnicalInfo ? `<div class="mco-plex-info-row mco-plex-info-row-main ${mainTechnicalInfoLayout}">
+                                    ${psnReleaseDate ? `<div class="mco-plex-info-item"><span class="mco-plex-info-label">Lançamento</span><div class="mco-plex-info-value">${escapeHtml(psnReleaseDate)}</div></div>` : ''}
+                                    ${psnPublisher ? `<div class="mco-plex-info-item"><span class="mco-plex-info-label">Distribuidora</span><div class="mco-plex-info-value">${escapeHtml(psnPublisher)}</div></div>` : ''}
+                                    ${psnGenres.length ? `<div class="mco-plex-info-item mco-plex-info-item-genres"><span class="mco-plex-info-label">Gêneros <small>· toque para explorar jogos</small></span><div class="mco-plex-genre-tags" id="mcoPlexGenreTags"></div></div>` : ''}
+                                </div>` : ''}
+                                ${hasLanguageInfo ? `<div class="mco-plex-info-row mco-plex-info-row-languages ${psnVoiceLanguages.length && psnScreenLanguages.length ? 'has-both' : 'is-single'}">
+                                    ${renderLanguageField('Voz', 'voice', psnVoiceLanguages)}
+                                    ${renderLanguageField('Idiomas da tela', 'screen', psnScreenLanguages)}
+                                </div>` : ''}
                             </div>
                         </section>
                         <section class="mco-plex-about" id="mcoPlexAbout" ${description ? '' : 'hidden'}>
@@ -14277,6 +14324,19 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                         </section>
                     </div>
                 </div>`;
+
+            // Idiomas: mostra primeiro Português (Brasil), depois Inglês e, por fim, o primeiro disponível.
+            // Os demais permanecem acessíveis pelo controle expansível de cada linha.
+            page.querySelectorAll('[data-mco-language-toggle]').forEach(toggle => {
+                toggle.addEventListener('click', () => {
+                    const extra = toggle.parentElement && toggle.parentElement.querySelector('[data-mco-language-extra]');
+                    if (!extra) return;
+                    const expanded = toggle.getAttribute('aria-expanded') === 'true';
+                    extra.hidden = expanded;
+                    toggle.setAttribute('aria-expanded', String(!expanded));
+                    toggle.textContent = expanded ? `+${toggle.dataset.count} ${Number(toggle.dataset.count) === 1 ? 'idioma' : 'idiomas'}` : 'Mostrar menos';
+                });
+            });
 
             // Se a URL do logo estiver indisponível, mostrar o nome textual como fallback acessível.
             const titleLogo = page.querySelector('.mco-plex-title-logo');
@@ -23518,6 +23578,123 @@ body.mco-plex-lightbox-open { overflow:hidden !important; }
 }
 @media (prefers-reduced-motion:reduce) {
     .mco-plex-hero-logo-only .mco-plex-hero-background img { transform:none; }
+}
+</style>
+
+<style id="mco-plex-info-compact-2m381">
+/* MCO GAMES PLEX 2M.3.81 — ficha técnica compacta em duas linhas; plataforma removida por duplicidade. */
+.mco-plex-info-grid {
+    display:flex;
+    flex-direction:column;
+    gap:9px;
+}
+.mco-plex-info-row {
+    display:grid;
+    min-width:0;
+    gap:12px;
+    padding:12px 15px;
+    border:1px solid rgba(145,174,205,.12);
+    border-radius:13px;
+    background:linear-gradient(110deg,rgba(17,29,43,.66),rgba(10,17,27,.38));
+}
+.mco-plex-info-row-main {
+    grid-template-columns: minmax(0,.9fr) minmax(0,1.25fr) minmax(0,1.55fr);
+    align-items:center;
+}
+.mco-plex-info-row-main.is-single { grid-template-columns:minmax(0,1fr); }
+.mco-plex-info-row-main.is-double { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.mco-plex-info-row-languages {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:start;
+}
+.mco-plex-info-row-languages.is-single { grid-template-columns:minmax(0,1fr); }
+.mco-plex-info-item,
+.mco-plex-info-item-wide {
+    min-width:0;
+    padding:2px 10px;
+    border:0;
+    border-radius:0;
+    background:transparent;
+}
+.mco-plex-info-item + .mco-plex-info-item {
+    border-left:1px solid rgba(145,174,205,.13);
+}
+.mco-plex-info-label {
+    margin:0 0 5px;
+    font-size:.64rem;
+    letter-spacing:.12em;
+}
+.mco-plex-info-value {
+    font-size:.88rem;
+    line-height:1.45;
+}
+.mco-plex-info-item-genres .mco-plex-info-label { margin-bottom:5px; }
+.mco-plex-genre-tags { gap:6px; }
+.mco-plex-genre-tag {
+    min-height:29px;
+    padding:5px 11px;
+    font-size:.77rem;
+}
+.mco-plex-info-language { min-width:0; }
+.mco-plex-language-content {
+    display:flex;
+    align-items:baseline;
+    flex-wrap:wrap;
+    gap:4px 7px;
+    min-width:0;
+    color:#e7edf5;
+    font-size:.88rem;
+    line-height:1.5;
+    overflow-wrap:anywhere;
+}
+.mco-plex-language-primary { font-weight:650; }
+.mco-plex-language-extra { color:#d4deea; }
+.mco-plex-language-extra[hidden] { display:none !important; }
+.mco-plex-language-toggle {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:24px;
+    padding:2px 8px;
+    border:1px solid rgba(105,190,238,.22);
+    border-radius:999px;
+    background:rgba(37,91,128,.17);
+    color:#91d9ff;
+    font:inherit;
+    font-size:.72rem;
+    font-weight:750;
+    line-height:1.2;
+    cursor:pointer;
+    transition:background .18s ease,border-color .18s ease,color .18s ease;
+}
+.mco-plex-language-toggle:hover {
+    border-color:rgba(105,190,238,.48);
+    background:rgba(37,91,128,.3);
+    color:#d4f1ff;
+}
+.mco-plex-language-toggle:focus-visible {
+    outline:2px solid #70cfff;
+    outline-offset:2px;
+}
+@media (max-width:900px) {
+    .mco-plex-info-row-main { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .mco-plex-info-item-genres { grid-column:1 / -1; }
+    .mco-plex-info-row-main .mco-plex-info-item-genres { border-left:0; border-top:1px solid rgba(145,174,205,.13); padding-top:9px; }
+}
+@media (max-width:600px) {
+    .mco-plex-info { margin-top:24px; padding-top:17px; }
+    .mco-plex-info-grid { gap:8px; }
+    .mco-plex-info-row { gap:8px; padding:10px 11px; border-radius:11px; }
+    .mco-plex-info-row-main { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .mco-plex-info-row-languages { grid-template-columns:minmax(0,1fr); }
+    .mco-plex-info-item { padding:2px 7px; }
+    .mco-plex-info-item + .mco-plex-info-item { border-left:1px solid rgba(145,174,205,.13); }
+    .mco-plex-info-row-languages .mco-plex-info-item + .mco-plex-info-item { border-left:0; border-top:1px solid rgba(145,174,205,.13); padding-top:8px; }
+    .mco-plex-info-label { font-size:.61rem; }
+    .mco-plex-info-value,.mco-plex-language-content { font-size:.82rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .mco-plex-language-toggle { transition:none !important; }
 }
 </style>
 
