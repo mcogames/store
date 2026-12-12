@@ -6546,7 +6546,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 .normalize('NFD')
                 .replace(/[\u0300-\u036f]/g, '')
                 .trim()
-                .toLowerCase();
+                .toLowerCase()
+                .replace(/[^a-z0-9]/g, '');
 
             const headerMap = {};
             headers.forEach((header, index) => {
@@ -6554,73 +6555,70 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 if (key) headerMap[key] = index;
             });
 
-            const col = (fallbackIndex, ...aliases) => {
+            // A leitura é feita exclusivamente pelo nome do cabeçalho.
+            // Campos ausentes retornam -1 e são tratados como opcionais.
+            const col = (...aliases) => {
                 for (const alias of aliases) {
                     const found = headerMap[normalizeHeader(alias)];
                     if (found !== undefined) return found;
                 }
-                return fallbackIndex;
+                return -1;
             };
 
-            // Estrutura NOVA, igual em todas as abas. A categoria NÃO está mais em uma coluna;
-            // ela é definida pelo nome da aba (PREVENDA, LANCAMENTO.EM.OFERTA, PROMOCAO, CATALOGO).
-            // A ID
-            // B Jogo
-            // C Preço PSN
-            // D PS5 Primária
-            // E Estoque PS5 Primária
-            // F PS5 Secundária
-            // G Estoque PS5 Secundária
-            // H PS4 Primária
-            // I Estoque PS4 Primária
-            // J PS4 Secundária
-            // K Estoque PS4 Secundária
-            // L Data Encerramento
-            // M Capa
+            // Estrutura comum às quatro abas. A categoria vem do nome da aba.
+            // Todos os campos são localizados pelos cabeçalhos; campos opcionais podem faltar.
             const C = {
-                id: col(0, 'ID', 'Código', 'Codigo'),
-                productBase: col(31, 'CODIGO_BASE_MCO'),
-                previousCodes: col(32, 'CODIGOS_ANTERIORES_MCO'),
-                name: col(1, 'Jogo', 'Nome'),
-                psn: col(2, 'Preço PSN', 'Preco PSN'),
-                ps5Primary: col(3, 'PS5 Primária', 'PS5 Primaria'),
-                stockPs5Primary: col(4, 'Estoque PS5 Primária', 'Estoque PS5 Primaria'),
-                ps5Secondary: col(5, 'PS5 Secundária', 'PS5 Secundaria'),
-                stockPs5Secondary: col(6, 'Estoque PS5 Secundária', 'Estoque PS5 Secundaria'),
-                ps4Primary: col(7, 'PS4 Primária', 'PS4 Primaria', 'PS4 Primário', 'PS4 Primario'),
-                stockPs4Primary: col(8, 'Estoque PS4 Primária', 'Estoque PS4 Primaria'),
-                ps4Secondary: col(9, 'PS4 Secundária', 'PS4 Secundaria'),
-                stockPs4Secondary: col(10, 'Estoque PS4 Secundária', 'Estoque PS4 Secundaria'),
-                endDate: col(11, 'Data Encerramento', 'Data de Encerramento', 'Data de lançamento', 'Data de lancamento'),
-                cover: col(12, 'Capa', 'Imagem', 'URL Capa'),
-                itemType: col(13, 'Tipo', 'Tipo Produto'),
-                comboCodes: col(14, 'Códigos Combo', 'Codigos Combo'),
-                comboNames: col(15, 'Jogos do Combo', 'Nomes Combo'),
-                comboCovers: col(16, 'Capas do Combo', 'Capas Combo'),
-                normalPsn: col(17, 'Preço Normal PSN', 'Preco Normal PSN', 'PSN Normal'),
-                offerPs5PrimaryPrice: col(18, 'Oferta PS5 Primária - Preço', 'Oferta PS5 Primaria - Preco'),
-                offerPs5PrimaryQty: col(19, 'Oferta PS5 Primária - Qtd', 'Oferta PS5 Primaria - Qtd'),
-                offerPs5PrimaryBase: col(20, 'Oferta PS5 Primária - Estoque Base', 'Oferta PS5 Primaria - Estoque Base'),
-                offerPs5SecondaryPrice: col(21, 'Oferta PS5 Secundária - Preço', 'Oferta PS5 Secundaria - Preco'),
-                offerPs5SecondaryQty: col(22, 'Oferta PS5 Secundária - Qtd', 'Oferta PS5 Secundaria - Qtd'),
-                offerPs5SecondaryBase: col(23, 'Oferta PS5 Secundária - Estoque Base', 'Oferta PS5 Secundaria - Estoque Base'),
-                offerPs4PrimaryPrice: col(24, 'Oferta PS4 Primária - Preço', 'Oferta PS4 Primaria - Preco'),
-                offerPs4PrimaryQty: col(25, 'Oferta PS4 Primária - Qtd', 'Oferta PS4 Primaria - Qtd'),
-                offerPs4PrimaryBase: col(26, 'Oferta PS4 Primária - Estoque Base', 'Oferta PS4 Primaria - Estoque Base'),
-                offerPs4SecondaryPrice: col(27, 'Oferta PS4 Secundária - Preço', 'Oferta PS4 Secundaria - Preco'),
-                offerPs4SecondaryQty: col(28, 'Oferta PS4 Secundária - Qtd', 'Oferta PS4 Secundaria - Qtd'),
-                offerPs4SecondaryBase: col(29, 'Oferta PS4 Secundária - Estoque Base', 'Oferta PS4 Secundaria - Estoque Base'),
-                offerUntil: col(30, 'Oferta Especial - Válida Até', 'Oferta Especial - Valida Ate'),
-                campaignId: col(33, 'CAMPANHA_PSN_ID', 'Campanha PSN ID'),
-                storeVisibilityMode: col(35, 'SITUACAO_VITRINE_PSN', 'Situacao Vitrine PSN'),
+                id: col('ID', 'Código', 'Codigo'),
+                productBase: col('CODIGO_BASE_MCO'),
+                previousCodes: col('CODIGOS_ANTERIORES_MCO'),
+                name: col('Jogo', 'Nome', 'Nome do Jogo'),
+                psn: col('Preço PSN', 'Preco PSN'),
+                ps5Primary: col('PS5 Primária', 'PS5 Primaria'),
+                stockPs5Primary: col('Estoque PS5 Primária', 'Estoque PS5 Primaria'),
+                ps5Secondary: col('PS5 Secundária', 'PS5 Secundaria'),
+                stockPs5Secondary: col('Estoque PS5 Secundária', 'Estoque PS5 Secundaria'),
+                ps4Primary: col('PS4 Primária', 'PS4 Primaria', 'PS4 Primário', 'PS4 Primario'),
+                stockPs4Primary: col('Estoque PS4 Primária', 'Estoque PS4 Primaria'),
+                ps4Secondary: col('PS4 Secundária', 'PS4 Secundaria'),
+                stockPs4Secondary: col('Estoque PS4 Secundária', 'Estoque PS4 Secundaria'),
+                endDate: col('Data Encerramento', 'Data de Encerramento', 'Data de lançamento', 'Data de lancamento'),
+                cover: col('Capa', 'Imagem', 'URL Capa'),
+                itemType: col('Tipo', 'Tipo Produto'),
+                comboCodes: col('Códigos Combo', 'Codigos Combo'),
+                comboNames: col('Jogos do Combo', 'Nomes Combo'),
+                comboCovers: col('Capas do Combo', 'Capas Combo'),
+                normalPsn: col('Preço Normal PSN', 'Preco Normal PSN', 'PSN Normal'),
+                offerPs5PrimaryPrice: col('Oferta PS5 Primária - Preço', 'Oferta PS5 Primaria - Preco'),
+                offerPs5PrimaryQty: col('Oferta PS5 Primária - Qtd', 'Oferta PS5 Primaria - Qtd'),
+                offerPs5PrimaryBase: col('Oferta PS5 Primária - Estoque Base', 'Oferta PS5 Primaria - Estoque Base'),
+                offerPs5SecondaryPrice: col('Oferta PS5 Secundária - Preço', 'Oferta PS5 Secundaria - Preco'),
+                offerPs5SecondaryQty: col('Oferta PS5 Secundária - Qtd', 'Oferta PS5 Secundaria - Qtd'),
+                offerPs5SecondaryBase: col('Oferta PS5 Secundária - Estoque Base', 'Oferta PS5 Secundaria - Estoque Base'),
+                offerPs4PrimaryPrice: col('Oferta PS4 Primária - Preço', 'Oferta PS4 Primaria - Preco'),
+                offerPs4PrimaryQty: col('Oferta PS4 Primária - Qtd', 'Oferta PS4 Primaria - Qtd'),
+                offerPs4PrimaryBase: col('Oferta PS4 Primária - Estoque Base', 'Oferta PS4 Primaria - Estoque Base'),
+                offerPs4SecondaryPrice: col('Oferta PS4 Secundária - Preço', 'Oferta PS4 Secundaria - Preco'),
+                offerPs4SecondaryQty: col('Oferta PS4 Secundária - Qtd', 'Oferta PS4 Secundaria - Qtd'),
+                offerPs4SecondaryBase: col('Oferta PS4 Secundária - Estoque Base', 'Oferta PS4 Secundaria - Estoque Base'),
+                offerUntil: col('Oferta Especial - Válida Até', 'Oferta Especial - Valida Ate'),
+                campaignId: col('CAMPANHA_PSN_ID', 'Campanha PSN ID'),
+                storeVisibilityMode: col('SITUACAO_VITRINE_PSN', 'Situacao Vitrine PSN'),
                 // Artes PLEX — colunas opcionais preenchidas pelo NEXUS.
-                banner: col(36, 'BANNER', 'URL BANNER', 'BACKDROP', 'ARTE PANORAMICA', 'ARTE PANORÂMICA'),
-                logo: col(37, 'LOGO', 'LOGO DO JOGO', 'URL LOGO'),
-                screenshot1: col(38, 'SCREENSHOT 1', 'SCREENSHOT1', 'IMAGEM 1'),
-                screenshot2: col(39, 'SCREENSHOT 2', 'SCREENSHOT2', 'IMAGEM 2'),
-                screenshot3: col(40, 'SCREENSHOT 3', 'SCREENSHOT3', 'IMAGEM 3'),
-                screenshot4: col(41, 'SCREENSHOT 4', 'SCREENSHOT4', 'IMAGEM 4'),
-                screenshots: col(42, 'SCREENSHOTS', 'GALERIA', 'IMAGENS DO JOGO')
+                banner: col('BANNER', 'URL BANNER'),
+                logo: col('LOGO', 'LOGO DO JOGO', 'URL LOGO'),
+                screenshot1: col('SCREENSHOT 1', 'SCREENSHOT1', 'IMAGEM 1'),
+                screenshot2: col('SCREENSHOT 2', 'SCREENSHOT2', 'IMAGEM 2'),
+                screenshot3: col('SCREENSHOT 3', 'SCREENSHOT3', 'IMAGEM 3'),
+                screenshot4: col('SCREENSHOT 4', 'SCREENSHOT4', 'IMAGEM 4'),
+                screenshots: col('SCREENSHOTS', 'GALERIA', 'IMAGENS DO JOGO'),
+                featuredArt: col('ARTE_DESTAQUE', 'ARTE DESTAQUE', 'URL ARTE DESTAQUE'),
+                featuredArtContainsLogo: col('ARTE_DESTAQUE_CONTEM_LOGO', 'ARTE DESTAQUE CONTEM LOGO'),
+                psnPlatforms: col('PSN_PLATAFORMAS'),
+                psnReleaseDate: col('PSN_DATA_LANCAMENTO'),
+                psnPublisher: col('PSN_DISTRIBUIDORA'),
+                psnGenres: col('PSN_GENEROS'),
+                psnVoiceLanguages: col('PSN_IDIOMAS_VOZ'),
+                psnScreenLanguages: col('PSN_IDIOMAS_TELA')
             };
 
             const money = value => {
@@ -6807,6 +6805,16 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     ...arrayField(row[C.screenshots]),
                     row[C.screenshot1], row[C.screenshot2], row[C.screenshot3], row[C.screenshot4]
                 ].map(assetUrl).filter(Boolean).slice(0, 8);
+                const featuredArt = assetUrl(row[C.featuredArt]);
+                const featuredArtContainsLogo = ['1', 'true', 'sim', 'yes', 's', 'y'].includes(
+                    text(row[C.featuredArtContainsLogo]).toLowerCase()
+                );
+                const psnPlatforms = arrayField(row[C.psnPlatforms]);
+                const psnReleaseDate = text(row[C.psnReleaseDate]);
+                const psnPublisher = text(row[C.psnPublisher]);
+                const psnGenres = arrayField(row[C.psnGenres]);
+                const psnVoiceLanguages = arrayField(row[C.psnVoiceLanguages]);
+                const psnScreenLanguages = arrayField(row[C.psnScreenLanguages]);
 
                 const sheetId = text(row[C.id]) || `${sheetName}-${i}`;
                 const recordKey = `${sheetName.toUpperCase()}::${sheetId}`;
@@ -6865,8 +6873,17 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     psnCampaign: null,
                     img: imgUrl,
                     banner: assetUrl(row[C.banner]),
+                    featuredArt,
+                    featuredArtContainsLogo,
                     logo: assetUrl(row[C.logo]),
-                    screenshots
+                    screenshots,
+                    // Dados da ficha oficial Sony: independentes das plataformas comerciais MCO.
+                    psnPlatforms,
+                    psnReleaseDate,
+                    psnPublisher,
+                    psnGenres,
+                    psnVoiceLanguages,
+                    psnScreenLanguages
                 });
 
                 const game = parsedGames[parsedGames.length - 1];
@@ -13881,6 +13898,58 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             }
         }
 
+        function mcoPlexArrayValue(value) {
+            if (Array.isArray(value)) return value.map(item => String(item ?? '').trim()).filter(Boolean);
+            const raw = String(value ?? '').trim();
+            if (!raw) return [];
+            try {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) return parsed.map(item => String(item ?? '').trim()).filter(Boolean);
+            } catch (_) {}
+            return raw.split(/\s*\|\|\|\s*/).map(item => item.trim()).filter(Boolean);
+        }
+
+        function mcoPlexNormalizeGenre(value) {
+            return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .trim().toLowerCase().replace(/\s+/g, ' ');
+        }
+
+        function mcoPlexGetGenres(game) {
+            const values = mcoPlexArrayValue(game && game.psnGenres);
+            const seen = new Set();
+            return values.filter(value => {
+                const key = mcoPlexNormalizeGenre(value);
+                if (!key || seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            });
+        }
+
+        function mcoPlexFormatReleaseDate(value) {
+            const raw = String(value ?? '').trim();
+            if (!raw) return '';
+            let year, month, day;
+            let match = raw.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+            if (match) {
+                year = Number(match[1]); month = Number(match[2]); day = Number(match[3]);
+            } else {
+                match = raw.match(/^(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})$/);
+                if (match) {
+                    day = Number(match[1]); month = Number(match[2]); year = Number(match[3]);
+                } else {
+                    const parsed = Date.parse(raw);
+                    if (!Number.isFinite(parsed)) return '';
+                    const date = new Date(parsed);
+                    year = date.getUTCFullYear(); month = date.getUTCMonth() + 1; day = date.getUTCDate();
+                }
+            }
+            const valid = year >= 1900 && year <= 2200 && month >= 1 && month <= 12 && day >= 1 && day <= 31;
+            if (!valid) return '';
+            const date = new Date(Date.UTC(year, month - 1, day));
+            if (date.getUTCFullYear() !== year || date.getUTCMonth() + 1 !== month || date.getUTCDate() !== day) return '';
+            return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
+        }
+
         function mcoPlexGetScreenshots(game) {
             const raw = Array.isArray(game && game.screenshots) ? game.screenshots : [];
             // A planilha pode repetir a mesma URL na coluna SCREENSHOTS e nos campos individuais.
@@ -14118,11 +14187,14 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             if (typeof toggleInstagramPopup === 'function') toggleInstagramPopup(false);
 
             const posterUrl = mcoPlexSafeImageUrl(game.img);
-            // O NEXUS poderá fornecer banner/logo/screenshots futuramente.
-            // Até lá, a capa cadastrada continua sendo o fallback visual, sem inventar arte.
-            const dedicatedBannerUrl = mcoPlexSafeImageUrl(game.banner || game.backdrop);
-            const bannerUrl = dedicatedBannerUrl || posterUrl;
+            // O fundo cinematográfico utiliza exclusivamente BANNER. Nunca substitui por CAPA.
+            const dedicatedBannerUrl = mcoPlexSafeImageUrl(game.banner);
+            const featuredArtUrl = mcoPlexSafeImageUrl(game.featuredArt);
+            const heroArtUrl = featuredArtUrl || posterUrl; // CAPA temporária apenas no lugar da arte central.
+            const hasFeaturedArt = !!featuredArtUrl;
+            const featuredArtContainsLogo = !!featuredArtUrl && !!game.featuredArtContainsLogo;
             const logoUrl = mcoPlexSafeImageUrl(game.logo);
+            const showSeparateLogo = !!logoUrl && !featuredArtContainsLogo;
             const categoryLabel = String((game.psnCampaign && game.psnCampaign.name) || game.category || 'JOGO').trim();
             const platformLabel = String(getGamePlatformsDisplayText(game) || game.platform || 'PlayStation').trim();
             const title = String(game.name || 'Jogo').trim();
@@ -14130,23 +14202,32 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             const description = String(
                 (typeof getGameSummary === 'function' ? getGameSummary(game) : '') || game.description || ''
             ).trim();
+            const psnPlatforms = mcoPlexArrayValue(game.psnPlatforms);
+            const psnReleaseDate = mcoPlexFormatReleaseDate(game.psnReleaseDate);
+            const psnPublisher = String(game.psnPublisher || '').trim();
+            const psnGenres = mcoPlexGetGenres(game);
+            const psnVoiceLanguages = mcoPlexArrayValue(game.psnVoiceLanguages);
+            const psnScreenLanguages = mcoPlexArrayValue(game.psnScreenLanguages);
+            const hasTechnicalInfo = !!(
+                psnPlatforms.length || psnReleaseDate || psnPublisher || psnGenres.length ||
+                psnVoiceLanguages.length || psnScreenLanguages.length
+            );
 
             page.innerHTML = `
                 <div class="mco-plex-page-shell">
-                    <section class="mco-plex-hero ${dedicatedBannerUrl ? '' : 'mco-plex-hero-cover-fallback'} ${posterUrl ? '' : 'mco-plex-hero-no-poster'}" aria-label="Destaque de ${escapeHtml(title)}">
-                        <div class="mco-plex-hero-ambient" aria-hidden="true">${bannerUrl ? `<img src="${escapeHtml(bannerUrl)}" alt="" decoding="async">` : ''}</div>
-                        <div class="mco-plex-hero-art" aria-hidden="true">${bannerUrl ? `<img src="${escapeHtml(bannerUrl)}" alt="" fetchpriority="high" decoding="async">` : ''}</div>
+                    <section class="mco-plex-hero ${dedicatedBannerUrl ? 'has-banner' : 'no-banner'} ${hasFeaturedArt ? 'has-featured-art' : ''} ${heroArtUrl ? '' : 'mco-plex-hero-no-poster'}" aria-label="Destaque de ${escapeHtml(title)}">
+                        <div class="mco-plex-hero-background" aria-hidden="true">${dedicatedBannerUrl ? `<img src="${escapeHtml(dedicatedBannerUrl)}" alt="" fetchpriority="high" decoding="async">` : ''}</div>
                         <div class="mco-plex-hero-shade" aria-hidden="true"></div>
                         <div class="mco-plex-hero-topbar">
                             <button type="button" class="mco-plex-back" data-mco-plex-back>← Voltar</button>
                             <button type="button" class="mco-plex-copy-link" data-mco-plex-copy>↗ Copiar link</button>
                         </div>
-                        <div class="mco-plex-hero-poster" aria-hidden="true">
-                            ${posterUrl ? `<img src="${escapeHtml(posterUrl)}" alt="" fetchpriority="high" decoding="async">` : `<span class="mco-plex-hero-poster-empty">🎮</span>`}
+                        <div class="mco-plex-hero-poster ${hasFeaturedArt ? 'is-featured-art' : 'is-cover-fallback'}" aria-hidden="true">
+                            ${heroArtUrl ? `<img src="${escapeHtml(heroArtUrl)}" alt="" fetchpriority="high" decoding="async">` : `<span class="mco-plex-hero-poster-empty">🎮</span>`}
                         </div>
                         <div class="mco-plex-hero-title-wrap">
                             <span class="mco-plex-kicker">${escapeHtml(categoryLabel)}</span>
-                            ${logoUrl ? `<img class="mco-plex-title-logo" src="${escapeHtml(logoUrl)}" alt="${escapeHtml(title)}" decoding="async">` : `<h1 class="mco-plex-title">${escapeHtml(title)}</h1>`}
+                            ${showSeparateLogo ? `<img class="mco-plex-title-logo" src="${escapeHtml(logoUrl)}" alt="${escapeHtml(title)}" decoding="async"><h1 class="mco-plex-title mco-plex-visually-hidden">${escapeHtml(title)}</h1>` : (featuredArtContainsLogo ? `<h1 class="mco-plex-title mco-plex-visually-hidden">${escapeHtml(title)}</h1>` : `<h1 class="mco-plex-title">${escapeHtml(title)}</h1>`)}
                             <div class="mco-plex-hero-meta">
                                 <span class="mco-plex-meta-pill">${escapeHtml(platformLabel)}</span>
                                 ${game.isCombo ? `<span class="mco-plex-meta-pill">COMBO · ${Number(game.comboCount || 0) || (Array.isArray(game.comboNames) ? game.comboNames.length : 0)} JOGOS</span>` : ''}
@@ -14157,6 +14238,17 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     <div class="mco-plex-content">
                         <section class="mco-plex-product-layout" aria-label="Opções de compra">
                             <div id="mcoPlexCardMount"></div>
+                        </section>
+                        <section class="mco-plex-info" id="mcoPlexInfo" ${hasTechnicalInfo ? '' : 'hidden'}>
+                            <h2 class="mco-plex-section-title">INFORMAÇÕES DO JOGO</h2>
+                            <div class="mco-plex-info-grid">
+                                ${psnPlatforms.length ? `<div class="mco-plex-info-item"><span class="mco-plex-info-label">Plataforma</span><div class="mco-plex-info-value">${escapeHtml(psnPlatforms.join(', '))}</div></div>` : ''}
+                                ${psnReleaseDate ? `<div class="mco-plex-info-item"><span class="mco-plex-info-label">Lançamento</span><div class="mco-plex-info-value">${escapeHtml(psnReleaseDate)}</div></div>` : ''}
+                                ${psnPublisher ? `<div class="mco-plex-info-item"><span class="mco-plex-info-label">Distribuidora</span><div class="mco-plex-info-value">${escapeHtml(psnPublisher)}</div></div>` : ''}
+                                ${psnGenres.length ? `<div class="mco-plex-info-item mco-plex-info-item-wide"><span class="mco-plex-info-label">Gêneros <small>· toque para explorar jogos</small></span><div class="mco-plex-genre-tags" id="mcoPlexGenreTags"></div></div>` : ''}
+                                ${psnVoiceLanguages.length ? `<div class="mco-plex-info-item mco-plex-info-item-wide"><span class="mco-plex-info-label">Voz</span><div class="mco-plex-info-value">${escapeHtml(psnVoiceLanguages.join(', '))}</div></div>` : ''}
+                                ${psnScreenLanguages.length ? `<div class="mco-plex-info-item mco-plex-info-item-wide"><span class="mco-plex-info-label">Idiomas da tela</span><div class="mco-plex-info-value">${escapeHtml(psnScreenLanguages.join(', '))}</div></div>` : ''}
+                            </div>
                         </section>
                         <section class="mco-plex-about" id="mcoPlexAbout" ${description ? '' : 'hidden'}>
                             <h2 class="mco-plex-section-title">Sobre o jogo</h2>
@@ -14186,8 +14278,9 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                             </div>
                         </section>
                         <section class="mco-plex-related" id="mcoPlexRelated" hidden>
-                            <h2 class="mco-plex-section-title">Continue explorando</h2>
+                            <div class="mco-plex-related-heading"><h2 class="mco-plex-section-title" id="mcoPlexRelatedTitle">Continue explorando</h2><span class="mco-plex-related-count" id="mcoPlexRelatedCount"></span></div>
                             <div class="mco-plex-related-grid" id="mcoPlexRelatedGrid"></div>
+                            <p class="mco-plex-related-empty" id="mcoPlexRelatedEmpty" hidden></p>
                         </section>
                     </div>
                 </div>`;
@@ -14248,19 +14341,20 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
             const relatedGrid = document.getElementById('mcoPlexRelatedGrid');
             const relatedSection = document.getElementById('mcoPlexRelated');
-            if (relatedGrid && relatedSection && Array.isArray(games)) {
-                const currentKey = categoryKey(game.category);
-                let related = games.filter(item => item && String(item.id) !== String(game.id) && categoryKey(item.category) === currentKey);
-                if (related.length < 3) {
-                    const seen = new Set(related.map(item => String(item.id)));
-                    games.forEach(item => {
-                        if (item && String(item.id) !== String(game.id) && !seen.has(String(item.id)) && related.length < 6) {
-                            related.push(item); seen.add(String(item.id));
-                        }
-                    });
+            const relatedTitle = document.getElementById('mcoPlexRelatedTitle');
+            const relatedCount = document.getElementById('mcoPlexRelatedCount');
+            const relatedEmpty = document.getElementById('mcoPlexRelatedEmpty');
+            const renderRelatedGames = (items, heading, emptyMessage = '', maxVisible = 12) => {
+                if (!relatedGrid || !relatedSection) return;
+                relatedGrid.innerHTML = '';
+                if (relatedTitle) relatedTitle.textContent = heading;
+                if (relatedCount) relatedCount.textContent = items.length ? `${items.length} ${items.length === 1 ? 'jogo' : 'jogos'}` : '';
+                if (relatedEmpty) {
+                    relatedEmpty.textContent = emptyMessage;
+                    relatedEmpty.hidden = !!items.length || !emptyMessage;
                 }
-                related = related.slice(0, 6);
-                related.forEach(item => {
+                const visibleItems = items.slice(0, maxVisible);
+                visibleItems.forEach(item => {
                     const button = document.createElement('button');
                     button.type = 'button';
                     button.className = 'mco-plex-related-card';
@@ -14291,7 +14385,75 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     button.addEventListener('click', () => openGameById(item.id, true, { source: 'plex-related' }));
                     relatedGrid.appendChild(button);
                 });
-                relatedSection.hidden = related.length === 0;
+                if (items.length > maxVisible) {
+                    const more = document.createElement('button');
+                    more.type = 'button';
+                    more.className = 'mco-plex-related-more';
+                    more.textContent = `Ver todos os ${items.length} jogos`;
+                    more.addEventListener('click', () => renderRelatedGames(items, heading, emptyMessage, items.length));
+                    relatedGrid.appendChild(more);
+                }
+                relatedSection.hidden = !items.length && !emptyMessage;
+            };
+
+            if (relatedGrid && relatedSection && Array.isArray(games)) {
+                const currentKey = categoryKey(game.category);
+                let related = games.filter(item => item && String(item.id) !== String(game.id) && categoryKey(item.category) === currentKey);
+                if (related.length < 3) {
+                    const seen = new Set(related.map(item => String(item.id)));
+                    games.forEach(item => {
+                        if (item && String(item.id) !== String(game.id) && !seen.has(String(item.id)) && related.length < 6) {
+                            related.push(item); seen.add(String(item.id));
+                        }
+                    });
+                }
+                renderRelatedGames(related.slice(0, 6), 'Continue explorando');
+            }
+
+            const genreTags = document.getElementById('mcoPlexGenreTags');
+            if (genreTags && psnGenres.length) {
+                psnGenres.forEach(genre => {
+                    const tag = document.createElement('button');
+                    tag.type = 'button';
+                    tag.className = 'mco-plex-genre-tag';
+                    tag.textContent = genre;
+                    tag.setAttribute('aria-label', `Ver mais jogos do gênero ${genre}`);
+                    tag.addEventListener('click', () => {
+                        const selected = tag.classList.contains('is-active');
+                        genreTags.querySelectorAll('.mco-plex-genre-tag').forEach(item => {
+                            item.classList.remove('is-active');
+                            item.setAttribute('aria-pressed', 'false');
+                        });
+                        if (selected) {
+                            tag.classList.remove('is-active');
+                            const currentKey = categoryKey(game.category);
+                            let defaults = games.filter(item => item && String(item.id) !== String(game.id) && categoryKey(item.category) === currentKey);
+                            if (defaults.length < 3) {
+                                const seen = new Set(defaults.map(item => String(item.id)));
+                                games.forEach(item => {
+                                    if (item && String(item.id) !== String(game.id) && !seen.has(String(item.id)) && defaults.length < 6) {
+                                        defaults.push(item); seen.add(String(item.id));
+                                    }
+                                });
+                            }
+                            renderRelatedGames(defaults.slice(0, 6), 'Continue explorando');
+                            return;
+                        }
+                        tag.classList.add('is-active');
+                        tag.setAttribute('aria-pressed', 'true');
+                        const selectedKey = mcoPlexNormalizeGenre(genre);
+                        const genreSource = typeof getPlatformFilteredGames === 'function'
+                            ? getPlatformFilteredGames(games)
+                            : games;
+                        const matches = genreSource.filter(item => item && String(item.id) !== String(game.id) &&
+                            mcoPlexGetGenres(item).some(value => mcoPlexNormalizeGenre(value) === selectedKey));
+                        renderRelatedGames(matches, `Mais jogos de ${genre}`, matches.length ? '' : `Ainda não há outros jogos cadastrados com o gênero ${genre}.`);
+                        const relatedSectionEl = document.getElementById('mcoPlexRelated');
+                        if (relatedSectionEl) relatedSectionEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
+                    tag.setAttribute('aria-pressed', 'false');
+                    genreTags.appendChild(tag);
+                });
             }
 
             const back = page.querySelector('[data-mco-plex-back]');
@@ -22800,7 +22962,7 @@ body.mco-plex-detail-active #mcoPlexDetailPage {
 
 
 <style id="mco-plex-gallery-carousel-2m378">
-/* MCO GAMES 2M.3.78 — desktop gallery: 3-up infinite fade carousel + original-size lightbox. */
+/* MCO GAMES 2M.3.79 — desktop gallery: 3-up infinite fade carousel + original-size lightbox. */
 .mco-plex-gallery-heading {
     display:flex;
     align-items:center;
@@ -23013,6 +23175,242 @@ body.mco-plex-lightbox-open { overflow:hidden !important; }
     .mco-plex-gallery-progress span,
     .mco-plex-lightbox-close,
     .mco-plex-lightbox-nav { transition:none !important; }
+}
+</style>
+
+
+<style id="mco-plex-sony-detail-genres-2m379">
+/* MCO GAMES PLEX 2M.3.79 — Sony key art, ficha técnica e descoberta por gênero. */
+.mco-plex-hero-background {
+    position:absolute;
+    z-index:-3;
+    inset:0;
+    overflow:hidden;
+    pointer-events:none;
+    background:radial-gradient(ellipse at 50% 34%,#172638 0%,#0a1320 58%,#070b12 100%);
+}
+.mco-plex-hero-background img {
+    display:block;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    object-position:center 35%;
+    opacity:.78;
+    filter:saturate(1.12) contrast(1.04);
+    transform:scale(1.015);
+}
+.mco-plex-hero.no-banner .mco-plex-hero-background img { display:none; }
+.mco-plex-hero-shade {
+    z-index:-1;
+    background:
+      linear-gradient(90deg,#070b12 0%,rgba(7,11,18,.72) 8%,rgba(7,11,18,.12) 35%,rgba(7,11,18,.12) 65%,rgba(7,11,18,.72) 92%,#070b12 100%),
+      linear-gradient(180deg,rgba(7,11,18,.36) 0%,rgba(7,11,18,.04) 27%,rgba(7,11,18,.18) 58%,#070b12 100%),
+      radial-gradient(ellipse at 50% 42%,rgba(7,11,18,.02) 0%,rgba(7,11,18,.32) 70%,rgba(7,11,18,.72) 100%);
+}
+.mco-plex-hero.has-featured-art {
+    min-height:clamp(680px,58vw,780px);
+}
+.mco-plex-hero.has-featured-art .mco-plex-hero-poster {
+    position:absolute;
+    z-index:1;
+    top:64px;
+    left:50%;
+    width:min(36vw,390px);
+    height:clamp(420px,40vw,500px);
+    display:grid;
+    place-items:center;
+    overflow:visible;
+    pointer-events:none;
+    transform:translateX(-50%);
+    filter:drop-shadow(0 26px 52px rgba(0,0,0,.52));
+}
+.mco-plex-hero.has-featured-art .mco-plex-hero-poster.is-featured-art img {
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    object-position:center center;
+    -webkit-mask-image:none;
+    mask-image:none;
+    filter:drop-shadow(0 8px 24px rgba(0,0,0,.3));
+}
+.mco-plex-hero.has-featured-art .mco-plex-hero-title-wrap {
+    top:auto;
+    bottom:42px;
+    width:min(calc(100% - 56px),1120px);
+    padding:0 18px 8px;
+    gap:9px;
+}
+.mco-plex-visually-hidden {
+    position:absolute !important;
+    width:1px !important;
+    height:1px !important;
+    padding:0 !important;
+    margin:-1px !important;
+    overflow:hidden !important;
+    clip:rect(0,0,0,0) !important;
+    white-space:nowrap !important;
+    border:0 !important;
+}
+.mco-plex-info {
+    margin:34px 0 0;
+    padding:24px 0 0;
+    border-top:1px solid rgba(255,255,255,.09);
+}
+.mco-plex-info[hidden] { display:none !important; }
+.mco-plex-info-grid {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px;
+}
+.mco-plex-info-item {
+    min-width:0;
+    padding:15px 16px;
+    border:1px solid rgba(255,255,255,.075);
+    border-radius:13px;
+    background:linear-gradient(145deg,rgba(20,32,47,.78),rgba(11,18,28,.62));
+}
+.mco-plex-info-item-wide { grid-column:1 / -1; }
+.mco-plex-info-label {
+    display:block;
+    margin-bottom:7px;
+    color:rgba(183,204,226,.62);
+    font-size:.67rem;
+    font-weight:900;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+}
+.mco-plex-info-label small {
+    color:rgba(143,194,224,.62);
+    font-size:.9em;
+    font-weight:650;
+    letter-spacing:0;
+    text-transform:none;
+}
+.mco-plex-info-value {
+    color:#e7edf5;
+    font-size:.91rem;
+    line-height:1.65;
+    overflow-wrap:anywhere;
+    word-break:normal;
+}
+.mco-plex-genre-tags {
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+}
+.mco-plex-genre-tag {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:34px;
+    padding:7px 13px;
+    border:1px solid rgba(105,190,238,.28);
+    border-radius:999px;
+    background:rgba(37,91,128,.19);
+    color:#c7eaff;
+    font:inherit;
+    font-size:.78rem;
+    font-weight:850;
+    cursor:pointer;
+    transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease;
+}
+.mco-plex-genre-tag:hover,
+.mco-plex-genre-tag.is-active {
+    border-color:rgba(105,205,255,.72);
+    background:rgba(48,139,190,.34);
+    color:#fff;
+    transform:translateY(-1px);
+}
+.mco-plex-genre-tag:focus-visible,
+.mco-plex-related-more:focus-visible {
+    outline:2px solid #71d6ff;
+    outline-offset:3px;
+}
+.mco-plex-related-heading {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:14px;
+}
+.mco-plex-related-heading .mco-plex-section-title { margin:0; }
+.mco-plex-related-count {
+    color:rgba(205,220,236,.58);
+    font-size:.72rem;
+    font-weight:850;
+    letter-spacing:.08em;
+    white-space:nowrap;
+}
+.mco-plex-related-empty {
+    margin:0;
+    padding:18px;
+    border:1px dashed rgba(255,255,255,.14);
+    border-radius:12px;
+    color:#aebdce;
+    font-size:.88rem;
+    line-height:1.55;
+}
+.mco-plex-related-more {
+    grid-column:1 / -1;
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:44px;
+    padding:12px 18px;
+    border:1px solid rgba(105,190,238,.3);
+    border-radius:12px;
+    background:rgba(37,91,128,.18);
+    color:#c7eaff;
+    font-size:.8rem;
+    font-weight:900;
+    cursor:pointer;
+}
+.mco-plex-related-more:hover { background:rgba(48,139,190,.3); }
+@media (min-width:801px) and (max-width:1100px) {
+    .mco-plex-hero.has-featured-art { min-height:700px; }
+    .mco-plex-hero.has-featured-art .mco-plex-hero-poster { width:350px; height:450px; }
+}
+@media (max-width:800px) {
+    .mco-plex-hero.has-featured-art {
+        min-height:620px;
+        height:auto;
+        max-height:none;
+    }
+    .mco-plex-hero.has-featured-art .mco-plex-hero-poster.is-featured-art {
+        position:absolute;
+        z-index:1;
+        display:grid !important;
+        top:58px;
+        left:50%;
+        width:min(70vw,300px);
+        height:clamp(310px,43vh,390px);
+        transform:translateX(-50%);
+    }
+    .mco-plex-hero.has-featured-art .mco-plex-hero-title-wrap {
+        position:absolute;
+        z-index:2;
+        top:auto;
+        left:50%;
+        transform:translateX(-50%);
+        margin:0;
+        bottom:25px;
+        width:calc(100% - 22px);
+        padding:0 5px 5px;
+        gap:8px;
+    }
+    .mco-plex-hero.has-featured-art .mco-plex-title-logo { max-width:78vw; max-height:72px; }
+    .mco-plex-info { margin-top:26px; padding-top:19px; }
+    .mco-plex-info-grid { grid-template-columns:minmax(0,1fr); gap:9px; }
+    .mco-plex-info-item-wide { grid-column:auto; }
+    .mco-plex-info-item { padding:13px 14px; }
+    .mco-plex-info-value { font-size:.85rem; }
+    .mco-plex-genre-tag { min-height:33px; padding:7px 11px; font-size:.75rem; }
+    .mco-plex-related-heading { align-items:flex-start; }
+    .mco-plex-related-count { padding-top:4px; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .mco-plex-genre-tag,.mco-plex-related-more { transition:none !important; }
 }
 </style>
 
