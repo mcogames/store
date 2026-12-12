@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.75 — PLEX Desktop Clean Purchase Layout. -->
+<!-- MCO GAMES STORE 2M.3.77 — PLEX Desktop Integrated Purchase Controls. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -14,7 +14,7 @@
     <meta name="mco-retro-ps5-version" content="NEXUS-2M.2.38-PS4-RETRO-LABEL">
     <meta name="mco-share-video-version" content="MCO-2M.3.67-SVG-ASPECT-HIRES-2160">
     <meta name="mco-theme-schema-version" content="2">
-    <meta name="mco-theme-version" content="SITE-2M.3.63-PROMO-VITRINE-CHRISTMAS">
+    <meta name="mco-theme-version" content="SITE-2M.3.76-THEME-SYNC-COMPAT">
     <meta name="mco-mobile-vertical-feed-fix" content="SITE-2M.2.45-MOBILE-FIRST-IG-FEED">
     <meta name="mco-mobile-feed-viewport-fit" content="SITE-2M.3.72-ALTERNATING-HOME-RAILS-ALL-DEVICES">
     <meta name="mco-mobile-home-carousel-version" content="SITE-2M.3.72-ALTERNATING-LTR-RTL-DESKTOP-MOBILE">
@@ -23,7 +23,8 @@
     <meta name="mco-svg-share-engine-version" content="MCO-UNIVERSAL-SVG-1.0.0-PNG-2160">
     <meta name="mco-share-message-version" content="SITE-2M.3.18-BLACK-FRIDAY-COPY">
     <meta name="mco-flash-offer-version" content="SITE-2M.3.68-SVG-ASPECT-HIRES-POSTER">
-    <meta name="mco-site-version" content="SITE-2M.3.75-PLEX-DESKTOP-CLEAN-PURCHASE">
+    <meta name="mco-site-version" content="SITE-2M.3.77-PLEX-DESKTOP-INTEGRATED-PURCHASE">
+    <meta name="mco-plex-desktop-purchase-version" content="2M.3.77-INTEGRATED-CONTROLS">
     <meta name="mco-share-media-menu-version" content="SITE-2M.3.68-IMAGE-MORE-SVG-PNG-VIDEO-ASPECT-HIRES">
     <meta name="mco-promo-hero-version" content="STORE-2M.3.44-SHARED-PROMO-HERO">
     <meta name="mco-category-banners-version" content="STORE-2M.3.45-SHARED-HOME-LANDING">
@@ -17507,10 +17508,8 @@ async function buildCurrentMobileScreenShare(
             }
         } catch (_) {}
 
-        /* Service worker: opcional; não interfere se o arquivo ainda não foi enviado. */
-        if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
-            navigator.serviceWorker.register('./sw.js').catch(() => {});
-        }
+        /* Esta versão não distribui sw.js. O runtime do tema remove eventual
+           registro antigo da loja antes de consultar tema-loja.json. */
     });
 })();
 </script>
@@ -17572,6 +17571,7 @@ html[data-mco-theme-engine="v2"][data-mco-theme-id="gta6"][data-mco-theme-backgr
   'use strict';
   const root=document.documentElement;
   const allowed=new Set(['default','gta6','natal']);
+  const validThemeId=value=>/^[a-z0-9][a-z0-9_-]{0,39}$/.test(String(value||'').trim().toLowerCase());
   const DEFAULTS={
     natal:{version:2,theme:'natal',name:'Natal MCO',palette:{background:'#062c20',surface:'#0d3828',header:'#05251a',heading:'#b52b32',text:'#f7f0e2',muted:'#d5c8aa',accent:'#a92d34',gold:'#d8b65f',border:'#8f713c',price:'#e9c76c'},components:{background:true,header:true,navigation:true,cards:true,prices:true,buttons:true,banners:true},effects:{snow:true,cornerSnow:true,snowIntensity:'low'}}
   };
@@ -17579,14 +17579,15 @@ html[data-mco-theme-engine="v2"][data-mco-theme-id="gta6"][data-mco-theme-backgr
   const COMPONENT_KEYS=['background','header','navigation','cards','prices','buttons','banners','sharing'];
   function safeColor(value,fallback){return /^#[0-9a-f]{6}$/i.test(String(value||''))?String(value).toLowerCase():fallback;}
   function normalizeV2(raw){
-    if(!raw||Number(raw.version)!==2||!allowed.has(String(raw.theme||'').toLowerCase()))return null;
-    const defaults=raw.theme==='natal'?DEFAULTS.natal:null;
+    const theme=String(raw&&raw.theme||'').trim().toLowerCase();
+    if(!raw||Number(raw.version)!==2||!validThemeId(theme))return null;
+    const defaults=theme==='natal'?DEFAULTS.natal:null;
     const base=defaults||{palette:{background:'#0b0d10',surface:'#13171d',header:'#101318',heading:'#ffffff',text:'#ffffff',muted:'#8c96a3',accent:'#18b8ff',gold:'#18b8ff',border:'#202630',price:'#18b8ff'},components:{},effects:{}};
     const p=raw.palette||{},c=raw.components||{},e=raw.effects||{};
     const palette={};COLOR_KEYS.forEach(k=>palette[k]=safeColor(p[k],base.palette[k]));
     const components={};COMPONENT_KEYS.forEach(k=>components[k]=c[k]!==false);
     const intensity=['low','medium','high'].includes(String(e.snowIntensity))?String(e.snowIntensity):'low';
-    return {version:2,theme:String(raw.theme),name:String(raw.name||'Tema MCO').slice(0,48),palette,components,effects:{snow:e.snow===true,cornerSnow:e.cornerSnow===true,snowIntensity:intensity}};
+    return {version:2,theme,name:String(raw.name||'Tema MCO').slice(0,48),palette,components,effects:{snow:e.snow===true,cornerSnow:e.cornerSnow===true,snowIntensity:intensity}};
   }
   function removeSnowCanvas(){const node=document.getElementById('mco-theme-snow-canvas');if(node)node.remove();}
   let snowState=null;
@@ -17646,13 +17647,55 @@ html[data-mco-theme-engine="v2"][data-mco-theme-id="gta6"][data-mco-theme-backgr
     root.dataset.mcoThemeSharing=cfg.components.sharing?'on':'off';
     root.dataset.mcoThemeSnow=cfg.effects.snow?'on':'off';root.dataset.mcoThemeCornerSnow=cfg.effects.cornerSnow?'on':'off';root.dataset.mcoThemeReady='true';
   }
+  async function removeStaleStoreWorker(){
+    if(!('serviceWorker' in navigator))return false;
+    try{
+      const firstSegment=location.pathname.split('/').filter(Boolean)[0]||'';
+      const storePrefix=firstSegment?'/'+firstSegment+'/':'/';
+      const registrations=await navigator.serviceWorker.getRegistrations();
+      const stale=registrations.filter(reg=>{
+        const workers=[reg.active,reg.waiting,reg.installing].filter(Boolean);
+        return workers.some(worker=>{
+          try{
+            const path=new URL(worker.scriptURL).pathname;
+            return path.startsWith(storePrefix)&&path.endsWith('/sw.js');
+          }catch(_){return false;}
+        });
+      });
+      if(!stale.length){
+        if(!navigator.serviceWorker.controller){try{sessionStorage.removeItem('mco-store-sw-cleanup-2m376');}catch(_){}}
+        return false;
+      }
+      const results=await Promise.all(stale.map(reg=>reg.unregister()));
+      if(results.some(Boolean)&&navigator.serviceWorker.controller){
+        try{
+          const key='mco-store-sw-cleanup-2m376';
+          if(!sessionStorage.getItem(key)){
+            sessionStorage.setItem(key,'1');
+            location.reload();
+            return true;
+          }
+          sessionStorage.removeItem(key);
+        }catch(_){}
+      }
+    }catch(error){console.warn('[MCO Theme] Não foi possível limpar o Service Worker antigo.',error);}
+    return false;
+  }
   async function loadTheme(){
+    if(await removeStaleStoreWorker())return;
     const params=new URLSearchParams(location.search);const preview=String(params.get('preview-theme')||'').toLowerCase();
     if(allowed.has(preview)){if(preview==='natal')applyV2(DEFAULTS.natal);else applyLegacy(preview);return;}
     try{
       const response=await fetch('./tema-loja.json?v='+Date.now(),{cache:'no-store'});if(!response.ok){applyLegacy('default');return;}
       const config=await response.json();
-      if(config&&Number(config.version)===2){applyV2(config);return;}
+      if(config&&Number(config.version)===2){
+        const normalized=normalizeV2(config);
+        if(normalized){
+          applyV2(normalized);
+          console.info('[MCO Theme] Configuração aplicada:',normalized.name,'('+normalized.theme+')');
+          return;
+        }
+      }
       if(config&&Number(config.version)===1&&allowed.has(String(config.theme||'').toLowerCase())){applyLegacy(String(config.theme).toLowerCase());return;}
       applyLegacy('default');
     }catch(error){console.warn('Tema visual indisponível; mantendo o tema padrão.',error);applyLegacy('default');}
@@ -22111,6 +22154,390 @@ body.mco-plex-detail-active #mcoPlexDetailPage {
     .mco-plex-detail-card .btn-share-circle,
     .mco-plex-detail-card .platform-btn,
     .mco-plex-detail-card .type-btn { transition:none !important; }
+}
+</style>
+
+
+
+<style id="mco-plex-desktop-integrated-purchase-2m377">
+/* MCO GAMES 2M.3.77 — compra integrada à página, sem painel/cartão.
+   Escopo exclusivo desktop. Não altera a composição mobile nem os handlers comerciais. */
+@media (min-width:801px) {
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-content {
+        width:min(calc(100% - 88px),1180px) !important;
+        max-width:1180px !important;
+        margin:0 auto !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-product-layout,
+    body.mco-plex-detail-active #mcoPlexDetailPage #mcoPlexCardMount,
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card,
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .card-info {
+        width:100% !important;
+        max-width:1180px !important;
+        margin-left:auto !important;
+        margin-right:auto !important;
+        background:transparent !important;
+        background-color:transparent !important;
+        border:0 !important;
+        border-radius:0 !important;
+        box-shadow:none !important;
+        outline:0 !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card {
+        display:block !important;
+        padding:0 !important;
+        overflow:visible !important;
+        transform:none !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .card-img-container {
+        display:none !important;
+    }
+    /* A área de compra vira uma linha editorial aberta: sem fundo, caixa ou moldura. */
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .card-info {
+        display:grid !important;
+        grid-template-columns:minmax(235px,1.12fr) minmax(130px,.66fr) minmax(255px,1.18fr) minmax(175px,.82fr) !important;
+        grid-template-areas:
+            "price platform-label edition actions"
+            "price platform edition actions" !important;
+        align-items:center !important;
+        gap:7px clamp(18px,2.15vw,34px) !important;
+        min-width:0 !important;
+        padding:22px 4px 23px !important;
+        margin:0 !important;
+        border-top:1px solid rgba(225,237,248,.10) !important;
+        border-bottom:0 !important;
+        border-left:0 !important;
+        border-right:0 !important;
+        border-radius:0 !important;
+        background:none !important;
+        background-color:transparent !important;
+        box-shadow:none !important;
+        backdrop-filter:none !important;
+        -webkit-backdrop-filter:none !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .card-info::before,
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .card-info::after {
+        display:none !important;
+        content:none !important;
+    }
+    /* O título da área de compra deixa de ser uma faixa de cabeçalho. */
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .mco-plex-purchase-heading {
+        display:none !important;
+    }
+    /* Preço: informação editorial, não um cartão dentro do cartão. */
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .price-vip-row {
+        grid-area:price !important;
+        display:flex !important;
+        align-items:center !important;
+        justify-content:flex-start !important;
+        min-width:0 !important;
+        min-height:70px !important;
+        margin:0 !important;
+        padding:0 18px 0 0 !important;
+        border:0 !important;
+        border-radius:0 !important;
+        background:transparent !important;
+        box-shadow:none !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .price-container {
+        display:flex !important;
+        flex-direction:column !important;
+        align-items:flex-start !important;
+        gap:4px !important;
+        width:auto !important;
+        max-width:100% !important;
+        padding:0 !important;
+        margin:0 !important;
+        background:transparent !important;
+        border:0 !important;
+        box-shadow:none !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .old-price {
+        display:block !important;
+        margin:0 !important;
+        color:rgba(220,231,241,.48) !important;
+        font-size:.78rem !important;
+        font-weight:650 !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .current-price-row {
+        display:flex !important;
+        align-items:baseline !important;
+        flex-wrap:wrap !important;
+        gap:7px 10px !important;
+        margin:0 !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .current-price {
+        color:#f5f8fc !important;
+        font-size:clamp(1.38rem,1.9vw,1.82rem) !important;
+        font-weight:950 !important;
+        line-height:1.08 !important;
+        letter-spacing:-.045em !important;
+        text-shadow:0 0 24px rgba(24,184,255,.13) !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .discount-inline {
+        display:inline-flex !important;
+        align-items:center !important;
+        padding:0 !important;
+        margin:0 !important;
+        border:0 !important;
+        border-radius:0 !important;
+        background:transparent !important;
+        color:#79e0ae !important;
+        font-size:.68rem !important;
+        font-weight:900 !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .mobile-card-vip {
+        display:none !important;
+    }
+    /* Plataforma: apenas texto e indicador inferior na escolha ativa. */
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .platform-heading {
+        grid-area:platform-label !important;
+        align-self:end !important;
+        margin:0 0 -2px !important;
+        padding:0 !important;
+        color:rgba(211,224,237,.48) !important;
+        font-size:.60rem !important;
+        font-weight:850 !important;
+        letter-spacing:.15em !important;
+        text-transform:uppercase !important;
+        background:transparent !important;
+        border:0 !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .platform-selector,
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .platform-single {
+        grid-area:platform !important;
+        align-self:start !important;
+        display:flex !important;
+        align-items:center !important;
+        justify-content:flex-start !important;
+        flex-wrap:wrap !important;
+        gap:20px !important;
+        width:100% !important;
+        min-height:39px !important;
+        margin:0 !important;
+        padding:0 !important;
+        border:0 !important;
+        border-radius:0 !important;
+        background:transparent !important;
+        box-shadow:none !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .platform-btn {
+        position:relative !important;
+        min-width:38px !important;
+        min-height:34px !important;
+        padding:5px 0 8px !important;
+        border:0 !important;
+        border-bottom:2px solid transparent !important;
+        border-radius:0 !important;
+        background:transparent !important;
+        color:rgba(229,239,248,.62) !important;
+        font-size:.82rem !important;
+        font-weight:850 !important;
+        box-shadow:none !important;
+        transform:none !important;
+        transition:color .18s ease,border-color .18s ease !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .platform-btn:hover {
+        color:#fff !important;
+        background:transparent !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .platform-btn.active {
+        color:var(--accent-green,#18b8ff) !important;
+        border-bottom-color:var(--accent-green,#18b8ff) !important;
+        background:transparent !important;
+        box-shadow:none !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .platform-single {
+        color:#edf4fa !important;
+        font-size:.84rem !important;
+        font-weight:850 !important;
+    }
+    /* Primária/Secundária: duas escolhas tipográficas, sem botões retangulares. */
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .type-selector {
+        grid-area:edition !important;
+        align-self:center !important;
+        display:flex !important;
+        align-items:stretch !important;
+        justify-content:flex-start !important;
+        flex-wrap:wrap !important;
+        gap:clamp(14px,1.6vw,25px) !important;
+        width:100% !important;
+        min-width:0 !important;
+        margin:0 !important;
+        padding:0 !important;
+        border:0 !important;
+        border-radius:0 !important;
+        background:transparent !important;
+        box-shadow:none !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .type-btn {
+        position:relative !important;
+        display:flex !important;
+        flex:0 1 auto !important;
+        flex-direction:column !important;
+        align-items:flex-start !important;
+        justify-content:center !important;
+        min-width:88px !important;
+        min-height:49px !important;
+        padding:5px 0 8px !important;
+        border:0 !important;
+        border-bottom:2px solid transparent !important;
+        border-radius:0 !important;
+        background:transparent !important;
+        color:rgba(229,239,248,.67) !important;
+        font-size:.72rem !important;
+        line-height:1.22 !important;
+        text-align:left !important;
+        white-space:normal !important;
+        box-shadow:none !important;
+        animation:none !important;
+        transform:none !important;
+        transition:color .18s ease,border-color .18s ease !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .type-btn:hover:not(:disabled) {
+        color:#fff !important;
+        background:transparent !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .type-btn.active {
+        color:#fff !important;
+        border-bottom-color:var(--accent-green,#18b8ff) !important;
+        background:transparent !important;
+        box-shadow:none !important;
+        animation:none !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .type-btn:disabled {
+        opacity:.34 !important;
+        cursor:not-allowed !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .type-btn .media-label {
+        color:inherit !important;
+        font-size:.70rem !important;
+        font-weight:800 !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .type-btn .media-price {
+        display:inline-block !important;
+        margin-top:4px !important;
+        color:inherit !important;
+        font-size:1rem !important;
+        font-weight:950 !important;
+    }
+    /* Ações ficam alinhadas à direita, sem envolver os demais controles. */
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .card-actions-row {
+        grid-area:actions !important;
+        align-self:center !important;
+        display:flex !important;
+        flex-direction:row !important;
+        align-items:center !important;
+        justify-content:flex-end !important;
+        gap:12px !important;
+        min-width:0 !important;
+        margin:0 !important;
+        padding:0 !important;
+        border:0 !important;
+        background:transparent !important;
+        box-shadow:none !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .btn-buy-direct {
+        display:inline-flex !important;
+        flex:0 1 auto !important;
+        align-items:center !important;
+        justify-content:center !important;
+        width:auto !important;
+        min-width:142px !important;
+        min-height:47px !important;
+        padding:0 23px !important;
+        border:0 !important;
+        border-radius:999px !important;
+        background:linear-gradient(110deg,var(--accent-green,#18b8ff),var(--accent-green-dark,#0878d1)) !important;
+        color:#04121b !important;
+        font-size:.84rem !important;
+        font-weight:950 !important;
+        box-shadow:0 8px 24px rgba(24,184,255,.17) !important;
+        transition:transform .18s ease,box-shadow .18s ease,filter .18s ease !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .btn-buy-direct:hover:not(:disabled) {
+        transform:translateY(-2px) !important;
+        box-shadow:0 12px 30px rgba(24,184,255,.25) !important;
+        filter:brightness(1.06) !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .btn-buy-direct:disabled {
+        background:rgba(255,255,255,.075) !important;
+        color:rgba(235,242,249,.38) !important;
+        box-shadow:none !important;
+        cursor:not-allowed !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .btn-share-circle {
+        display:inline-flex !important;
+        flex:0 0 42px !important;
+        align-items:center !important;
+        justify-content:center !important;
+        width:42px !important;
+        min-width:42px !important;
+        height:42px !important;
+        min-height:42px !important;
+        padding:0 !important;
+        border:0 !important;
+        border-radius:50% !important;
+        background:transparent !important;
+        color:#25d366 !important;
+        box-shadow:none !important;
+        transition:transform .18s ease,color .18s ease !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .btn-share-circle:hover {
+        transform:translateY(-2px) !important;
+        color:#54e58b !important;
+        background:transparent !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .combo-items-summary,
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .mco-retro-compat-note {
+        grid-column:1 / -1 !important;
+        grid-row:auto !important;
+        margin:6px 0 0 !important;
+        padding:0 !important;
+        color:rgba(213,226,239,.62) !important;
+        background:transparent !important;
+        border:0 !important;
+        box-shadow:none !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-about,
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-gallery,
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-related {
+        margin-top:30px !important;
+        padding-top:0 !important;
+        border-top:0 !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-about-copy {
+        max-width:960px !important;
+        color:rgba(211,222,234,.72) !important;
+    }
+}
+@media (min-width:801px) and (max-width:1080px) {
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-content {
+        width:min(calc(100% - 56px),940px) !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .card-info {
+        grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+        grid-template-areas:
+            "price platform-label"
+            "price platform"
+            "edition actions" !important;
+        gap:9px 28px !important;
+        padding:19px 3px 21px !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .price-vip-row {
+        min-height:64px !important;
+    }
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .card-actions-row {
+        justify-content:flex-end !important;
+    }
+}
+@media (prefers-reduced-motion:reduce) and (min-width:801px) {
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .platform-btn,
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .type-btn,
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .btn-buy-direct,
+    body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .btn-share-circle {
+        transition:none !important;
+    }
 }
 </style>
 
