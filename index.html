@@ -23,7 +23,8 @@
     <meta name="mco-svg-share-engine-version" content="MCO-UNIVERSAL-SVG-1.0.0-PNG-2160">
     <meta name="mco-share-message-version" content="SITE-2M.3.18-BLACK-FRIDAY-COPY">
     <meta name="mco-flash-offer-version" content="SITE-2M.3.68-SVG-ASPECT-HIRES-POSTER">
-    <meta name="mco-site-version" content="SITE-2M.3.77-PLEX-DESKTOP-INTEGRATED-PURCHASE">
+    <meta name="mco-site-version" content="SITE-2M.3.78-PLEX-GALLERY-CAROUSEL">
+    <meta name="mco-plex-gallery-version" content="2M.3.78-DESKTOP-3UP-FADE-ORIGINAL-LIGHTBOX">
     <meta name="mco-plex-desktop-purchase-version" content="2M.3.77-INTEGRATED-CONTROLS">
     <meta name="mco-share-media-menu-version" content="SITE-2M.3.68-IMAGE-MORE-SVG-PNG-VIDEO-ASPECT-HIRES">
     <meta name="mco-promo-hero-version" content="STORE-2M.3.44-SHARED-PROMO-HERO">
@@ -13872,21 +13873,244 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             const page = document.getElementById('mcoPlexDetailPage');
             if (page) {
                 page.hidden = !active;
-                if (!active) page.replaceChildren();
+                if (!active) {
+                    mcoPlexStopGalleryCarousel();
+                    document.body.classList.remove('mco-plex-lightbox-open');
+                    page.replaceChildren();
+                }
             }
         }
 
         function mcoPlexGetScreenshots(game) {
             const raw = Array.isArray(game && game.screenshots) ? game.screenshots : [];
-            return raw.map(item => mcoPlexSafeImageUrl(
+            // A planilha pode repetir a mesma URL na coluna SCREENSHOTS e nos campos individuais.
+            // Remove duplicatas preservando a ordem para não repetir imagens na galeria.
+            const unique = [...new Set(raw.map(item => mcoPlexSafeImageUrl(
                 typeof item === 'string' ? item : (item && (item.url || item.src))
-            )).filter(Boolean).slice(0, 8);
+            )).filter(Boolean))];
+            return unique.slice(0, 8);
+        }
+
+        let mcoPlexGalleryTimer = null;
+
+        function mcoPlexStopGalleryCarousel() {
+            if (mcoPlexGalleryTimer !== null) {
+                window.clearInterval(mcoPlexGalleryTimer);
+                mcoPlexGalleryTimer = null;
+            }
+        }
+
+        function mcoPlexCreateGalleryItem(url, index, title, extraClass = '', eager = false) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = `mco-plex-gallery-item ${extraClass}`.trim();
+            button.dataset.mcoPlexGalleryIndex = String(index);
+            button.setAttribute('aria-label', `Ampliar imagem ${index + 1} de ${title}`);
+            const image = document.createElement('img');
+            image.src = url;
+            image.alt = `Imagem ${index + 1} de ${title}`;
+            image.loading = eager ? 'eager' : 'lazy';
+            image.decoding = 'async';
+            image.draggable = false;
+            button.appendChild(image);
+            return button;
+        }
+
+        function mcoPlexUpdateGalleryLightbox(page) {
+            const state = page && page.__mcoPlexGalleryState;
+            if (!state) return;
+            const image = page.querySelector('#mcoPlexLightboxImage');
+            const caption = page.querySelector('#mcoPlexLightboxCaption');
+            const counter = page.querySelector('#mcoPlexLightboxCounter');
+            const previous = page.querySelector('[data-mco-plex-lightbox-prev]');
+            const next = page.querySelector('[data-mco-plex-lightbox-next]');
+            const url = state.screenshots[state.index];
+            if (image && url) {
+                // Usa o URL original da planilha, sem thumbnail, recorte ou conversão.
+                image.src = url;
+                image.alt = `${state.title} — imagem ${state.index + 1}`;
+            }
+            if (caption) caption.textContent = `${state.title} · Imagem ${state.index + 1} de ${state.screenshots.length}`;
+            if (counter) counter.textContent = `${String(state.index + 1).padStart(2, '0')} / ${String(state.screenshots.length).padStart(2, '0')}`;
+            if (previous) previous.hidden = state.screenshots.length <= 1;
+            if (next) next.hidden = state.screenshots.length <= 1;
+        }
+
+        function mcoPlexBindGalleryViewer(page, screenshots, title) {
+            if (!page) return;
+            if (page.__mcoPlexGalleryState && page.__mcoPlexGalleryState.lightboxOpen) {
+                document.body.classList.remove('mco-plex-lightbox-open');
+            }
+            page.__mcoPlexGalleryState = {
+                screenshots: screenshots.slice(),
+                title,
+                index: 0,
+                lightboxOpen: false,
+                returnFocus: null
+            };
+
+            if (page.dataset.mcoPlexGalleryViewerBound === '1') return;
+            page.dataset.mcoPlexGalleryViewerBound = '1';
+
+            const closeViewer = () => {
+                const state = page.__mcoPlexGalleryState;
+                if (!state) return;
+                const lightbox = page.querySelector('#mcoPlexLightbox');
+                if (lightbox) lightbox.hidden = true;
+                const image = page.querySelector('#mcoPlexLightboxImage');
+                if (image) image.removeAttribute('src');
+                state.lightboxOpen = false;
+                document.body.classList.remove('mco-plex-lightbox-open');
+                if (state.returnFocus && state.returnFocus.isConnected) {
+                    try { state.returnFocus.focus({ preventScroll: true }); } catch (_) { state.returnFocus.focus(); }
+                }
+            };
+
+            const openViewer = (index, trigger) => {
+                const state = page.__mcoPlexGalleryState;
+                if (!state || !state.screenshots.length) return;
+                state.index = ((Number(index) || 0) % state.screenshots.length + state.screenshots.length) % state.screenshots.length;
+                state.returnFocus = trigger || null;
+                state.lightboxOpen = true;
+                const lightbox = page.querySelector('#mcoPlexLightbox');
+                if (!lightbox) return;
+                lightbox.hidden = false;
+                document.body.classList.add('mco-plex-lightbox-open');
+                mcoPlexUpdateGalleryLightbox(page);
+                const closeButton = lightbox.querySelector('[data-mco-plex-lightbox-close]');
+                if (closeButton) {
+                    try { closeButton.focus({ preventScroll: true }); } catch (_) { closeButton.focus(); }
+                }
+            };
+
+            const moveViewer = delta => {
+                const state = page.__mcoPlexGalleryState;
+                if (!state || !state.screenshots.length) return;
+                state.index = (state.index + delta + state.screenshots.length) % state.screenshots.length;
+                mcoPlexUpdateGalleryLightbox(page);
+            };
+
+            page.addEventListener('click', event => {
+                const target = event.target && event.target.closest ? event.target : event.target.parentElement;
+                if (!target) return;
+                const state = page.__mcoPlexGalleryState;
+                if (!state) return;
+
+                const thumbnail = target.closest('[data-mco-plex-gallery-index]');
+                if (thumbnail && page.contains(thumbnail)) {
+                    event.preventDefault();
+                    openViewer(thumbnail.dataset.mcoPlexGalleryIndex, thumbnail);
+                    return;
+                }
+                if (target.closest('[data-mco-plex-lightbox-close]')) {
+                    event.preventDefault();
+                    closeViewer();
+                    return;
+                }
+                if (target.closest('[data-mco-plex-lightbox-prev]')) {
+                    event.preventDefault();
+                    moveViewer(-1);
+                    return;
+                }
+                if (target.closest('[data-mco-plex-lightbox-next]')) {
+                    event.preventDefault();
+                    moveViewer(1);
+                    return;
+                }
+                const lightbox = page.querySelector('#mcoPlexLightbox');
+                if (lightbox && target === lightbox) closeViewer();
+            });
+
+            page.addEventListener('keydown', event => {
+                const state = page.__mcoPlexGalleryState;
+                if (!state || !state.lightboxOpen) return;
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeViewer();
+                } else if (event.key === 'ArrowLeft') {
+                    event.preventDefault();
+                    moveViewer(-1);
+                } else if (event.key === 'ArrowRight') {
+                    event.preventDefault();
+                    moveViewer(1);
+                }
+            });
+        }
+
+        function mcoPlexStartGalleryCarousel(screenshots) {
+            mcoPlexStopGalleryCarousel();
+            if (!Array.isArray(screenshots) || screenshots.length <= 3) return;
+            if (!window.matchMedia('(min-width: 801px)').matches) return;
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+            const page = document.getElementById('mcoPlexDetailPage');
+            const gallery = page && page.querySelector('#mcoPlexGalleryDesktop');
+            const track = page && page.querySelector('#mcoPlexGalleryTrack');
+            if (!gallery || !track) return;
+
+            const state = {
+                screenshots: screenshots.slice(),
+                title: (page.__mcoPlexGalleryState && page.__mcoPlexGalleryState.title) || 'Jogo',
+                startIndex: 0,
+                busy: false,
+                paused: false
+            };
+            track.__mcoPlexCarouselState = state;
+
+            if (track.dataset.mcoPlexTransitionBound !== '1') {
+                track.dataset.mcoPlexTransitionBound = '1';
+                track.addEventListener('transitionend', event => {
+                    if (event.target !== track || event.propertyName !== 'transform') return;
+                    const current = track.__mcoPlexCarouselState;
+                    if (!current || !current.busy) return;
+                    const first = track.firstElementChild;
+                    current.startIndex = (current.startIndex + 1) % current.screenshots.length;
+
+                    track.style.transition = 'none';
+                    track.style.transform = 'translateX(0)';
+                    if (first) first.remove();
+                    const nextIndex = (current.startIndex + 3) % current.screenshots.length;
+                    track.appendChild(mcoPlexCreateGalleryItem(
+                        current.screenshots[nextIndex], nextIndex, current.title, 'is-entering', true
+                    ));
+                    track.offsetHeight;
+                    track.style.transition = '';
+                    current.busy = false;
+
+                    const count = page.querySelector('#mcoPlexGalleryCount');
+                    const progress = page.querySelector('#mcoPlexGalleryProgressBar');
+                    if (count) count.textContent = `${String(current.startIndex + 1).padStart(2, '0')} / ${String(current.screenshots.length).padStart(2, '0')}`;
+                    if (progress) progress.style.width = `${((current.startIndex + 1) / current.screenshots.length) * 100}%`;
+                });
+            }
+
+            gallery.addEventListener('pointerenter', () => { state.paused = true; });
+            gallery.addEventListener('pointerleave', () => { state.paused = false; });
+            gallery.addEventListener('focusin', () => { state.paused = true; });
+            gallery.addEventListener('focusout', event => {
+                if (!gallery.contains(event.relatedTarget)) state.paused = false;
+            });
+
+            mcoPlexGalleryTimer = window.setInterval(() => {
+                if (document.hidden || state.paused || state.busy) return;
+                const viewerState = page.__mcoPlexGalleryState;
+                if (viewerState && viewerState.lightboxOpen) return;
+                const first = track.firstElementChild;
+                const incoming = track.lastElementChild;
+                if (!first || !incoming) return;
+                state.busy = true;
+                first.classList.add('is-leaving');
+                incoming.classList.remove('is-entering');
+                track.style.transform = 'translateX(calc(-25% - 3px))';
+            }, 4200);
         }
 
         function mcoPlexRenderDetailPage(game) {
             const page = document.getElementById('mcoPlexDetailPage');
             if (!page || !game) return false;
 
+            mcoPlexStopGalleryCarousel();
+            document.body.classList.remove('mco-plex-lightbox-open');
             mcoPlexSetDetailMode(true);
             if (typeof mcoHomeDestroyCarouselRails === 'function') mcoHomeDestroyCarouselRails();
             if (typeof mcoHomeSetVisibility === 'function') mcoHomeSetVisibility(false, false);
@@ -13939,8 +14163,27 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                             <p class="mco-plex-about-copy" id="mcoPlexAboutCopy"></p>
                         </section>
                         <section class="mco-plex-gallery" id="mcoPlexGallery" ${screenshots.length ? '' : 'hidden'}>
-                            <h2 class="mco-plex-section-title">Imagens do jogo</h2>
+                            <div class="mco-plex-gallery-heading">
+                                <h2 class="mco-plex-section-title">Imagens do jogo</h2>
+                                <span class="mco-plex-gallery-count" id="mcoPlexGalleryCount" aria-live="polite"></span>
+                            </div>
+                            <div class="mco-plex-gallery-desktop" id="mcoPlexGalleryDesktop">
+                                <div class="mco-plex-gallery-viewport">
+                                    <div class="mco-plex-gallery-track" id="mcoPlexGalleryTrack"></div>
+                                </div>
+                                <div class="mco-plex-gallery-progress" aria-hidden="true"><span id="mcoPlexGalleryProgressBar"></span></div>
+                            </div>
                             <div class="mco-plex-gallery-grid" id="mcoPlexGalleryGrid"></div>
+                            <div class="mco-plex-lightbox" id="mcoPlexLightbox" role="dialog" aria-modal="true" aria-label="Visualização das imagens do jogo" hidden>
+                                <button type="button" class="mco-plex-lightbox-close" data-mco-plex-lightbox-close aria-label="Fechar imagem">×</button>
+                                <button type="button" class="mco-plex-lightbox-nav is-prev" data-mco-plex-lightbox-prev aria-label="Imagem anterior">‹</button>
+                                <figure class="mco-plex-lightbox-figure">
+                                    <img id="mcoPlexLightboxImage" alt="" decoding="async">
+                                    <figcaption id="mcoPlexLightboxCaption"></figcaption>
+                                </figure>
+                                <button type="button" class="mco-plex-lightbox-nav is-next" data-mco-plex-lightbox-next aria-label="Próxima imagem">›</button>
+                                <span class="mco-plex-lightbox-counter" id="mcoPlexLightboxCounter"></span>
+                            </div>
                         </section>
                         <section class="mco-plex-related" id="mcoPlexRelated" hidden>
                             <h2 class="mco-plex-section-title">Continue explorando</h2>
@@ -13974,20 +14217,34 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             const aboutCopy = document.getElementById('mcoPlexAboutCopy');
             if (aboutCopy) aboutCopy.textContent = description;
 
+            // Desktop: trilho com três imagens visíveis e uma quarta preparada para a próxima troca.
+            const galleryTrack = document.getElementById('mcoPlexGalleryTrack');
+            if (galleryTrack) {
+                const carouselEnabled = screenshots.length > 3;
+                galleryTrack.classList.toggle('is-static', !carouselEnabled);
+                const initialCount = carouselEnabled ? 4 : screenshots.length;
+                for (let index = 0; index < initialCount; index++) {
+                    const extraClass = carouselEnabled && index === 3 ? 'is-entering' : '';
+                    galleryTrack.appendChild(mcoPlexCreateGalleryItem(screenshots[index], index, title, extraClass, window.matchMedia('(min-width: 801px)').matches));
+                }
+            }
+
+            // Mobile mantém a grade atual; as imagens também abrem no visualizador original.
             const galleryGrid = document.getElementById('mcoPlexGalleryGrid');
             if (galleryGrid) {
                 screenshots.forEach((url, index) => {
-                    const frame = document.createElement('div');
-                    frame.className = 'mco-plex-gallery-item';
-                    const img = document.createElement('img');
-                    img.src = url;
-                    img.alt = 'Imagem ' + (index + 1) + ' de ' + title;
-                    img.loading = 'lazy';
-                    img.decoding = 'async';
-                    frame.appendChild(img);
-                    galleryGrid.appendChild(frame);
+                    galleryGrid.appendChild(mcoPlexCreateGalleryItem(url, index, title));
                 });
             }
+
+            const galleryCount = document.getElementById('mcoPlexGalleryCount');
+            if (galleryCount && screenshots.length) {
+                galleryCount.textContent = `01 / ${String(screenshots.length).padStart(2, '0')}`;
+            }
+            const galleryProgress = document.getElementById('mcoPlexGalleryProgressBar');
+            if (galleryProgress && screenshots.length) galleryProgress.style.width = `${100 / screenshots.length}%`;
+            mcoPlexBindGalleryViewer(page, screenshots, title);
+            mcoPlexStartGalleryCarousel(screenshots);
 
             const relatedGrid = document.getElementById('mcoPlexRelatedGrid');
             const relatedSection = document.getElementById('mcoPlexRelated');
@@ -22538,6 +22795,224 @@ body.mco-plex-detail-active #mcoPlexDetailPage {
     body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .btn-share-circle {
         transition:none !important;
     }
+}
+</style>
+
+
+<style id="mco-plex-gallery-carousel-2m378">
+/* MCO GAMES 2M.3.78 — desktop gallery: 3-up infinite fade carousel + original-size lightbox. */
+.mco-plex-gallery-heading {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    margin-bottom:14px;
+}
+.mco-plex-gallery-heading .mco-plex-section-title { margin:0; }
+.mco-plex-gallery-count {
+    color:rgba(205,220,236,.58);
+    font-size:.72rem;
+    font-weight:850;
+    letter-spacing:.12em;
+    font-variant-numeric:tabular-nums;
+}
+.mco-plex-gallery-desktop { display:block; }
+.mco-plex-gallery-grid { display:none !important; }
+.mco-plex-gallery-viewport { width:100%; overflow:hidden; }
+.mco-plex-gallery-track {
+    display:flex;
+    align-items:stretch;
+    gap:12px;
+    width:calc(133.333333% + 4px);
+    transform:translateX(0);
+    transition:transform .72s cubic-bezier(.22,.72,.2,1);
+    will-change:transform;
+}
+.mco-plex-gallery-track.is-static {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    width:100%;
+    transform:none !important;
+    transition:none !important;
+    will-change:auto;
+}
+.mco-plex-gallery-item {
+    position:relative;
+    display:block;
+    flex:0 0 calc((100% - 36px)/4);
+    width:100%;
+    min-width:0;
+    aspect-ratio:16 / 9;
+    margin:0;
+    padding:0;
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:13px;
+    background:#101722;
+    color:inherit;
+    cursor:zoom-in;
+    opacity:1;
+    appearance:none;
+    -webkit-appearance:none;
+    transition:opacity .62s ease, transform .62s ease, border-color .25s ease;
+}
+.mco-plex-gallery-track.is-static .mco-plex-gallery-item { flex:none; }
+.mco-plex-gallery-item.is-entering { opacity:0; }
+.mco-plex-gallery-item.is-leaving { opacity:0; transform:scale(.985); }
+.mco-plex-gallery-item img {
+    display:block;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    transition:transform .55s cubic-bezier(.2,.7,.2,1), filter .3s ease;
+}
+.mco-plex-gallery-item:hover { border-color:rgba(115,205,255,.45); }
+.mco-plex-gallery-item:hover img { transform:scale(1.045); filter:saturate(1.06); }
+.mco-plex-gallery-item:focus-visible {
+    outline:2px solid #71d6ff;
+    outline-offset:3px;
+}
+.mco-plex-gallery-progress {
+    width:100%;
+    height:2px;
+    margin-top:14px;
+    overflow:hidden;
+    border-radius:99px;
+    background:rgba(255,255,255,.09);
+}
+.mco-plex-gallery-progress span {
+    display:block;
+    width:0;
+    height:100%;
+    border-radius:inherit;
+    background:linear-gradient(90deg,#36c7ff,#31df9b);
+    transition:width .55s ease;
+}
+.mco-plex-lightbox[hidden] { display:none !important; }
+.mco-plex-lightbox {
+    position:fixed;
+    z-index:2147483000;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:5vh 5vw;
+    overflow:hidden;
+    background:rgba(3,6,12,.965);
+    -webkit-backdrop-filter:blur(16px);
+    backdrop-filter:blur(16px);
+}
+body.mco-plex-lightbox-open { overflow:hidden !important; }
+.mco-plex-lightbox-figure {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:13px;
+    width:min(90vw,1600px);
+    height:90vh;
+    margin:0;
+}
+.mco-plex-lightbox-figure img {
+    display:block;
+    max-width:100%;
+    max-height:calc(86vh - 42px);
+    width:auto;
+    height:auto;
+    object-fit:contain;
+    border-radius:5px;
+    box-shadow:0 24px 90px rgba(0,0,0,.48);
+}
+.mco-plex-lightbox-figure figcaption {
+    max-width:80vw;
+    color:rgba(230,239,249,.72);
+    font-size:.78rem;
+    font-weight:650;
+    text-align:center;
+}
+.mco-plex-lightbox-close,
+.mco-plex-lightbox-nav {
+    position:absolute;
+    z-index:2;
+    display:grid;
+    place-items:center;
+    padding:0;
+    border:1px solid rgba(255,255,255,.18);
+    color:#fff;
+    background:rgba(20,28,40,.62);
+    -webkit-backdrop-filter:blur(10px);
+    backdrop-filter:blur(10px);
+    cursor:pointer;
+    transition:background .2s ease,transform .2s ease,border-color .2s ease;
+}
+.mco-plex-lightbox-close:hover,
+.mco-plex-lightbox-nav:hover {
+    border-color:rgba(120,210,255,.5);
+    background:rgba(43,72,99,.82);
+}
+.mco-plex-lightbox-close {
+    top:22px;
+    right:24px;
+    width:46px;
+    height:46px;
+    border-radius:50%;
+    font-size:29px;
+    line-height:1;
+}
+.mco-plex-lightbox-nav {
+    top:50%;
+    width:52px;
+    height:64px;
+    border-radius:16px;
+    transform:translateY(-50%);
+    font-size:42px;
+    line-height:1;
+}
+.mco-plex-lightbox-nav.is-prev { left:24px; }
+.mco-plex-lightbox-nav.is-next { right:24px; }
+.mco-plex-lightbox-counter {
+    position:absolute;
+    right:30px;
+    bottom:22px;
+    color:rgba(225,237,249,.62);
+    font-size:.72rem;
+    font-weight:850;
+    letter-spacing:.13em;
+    font-variant-numeric:tabular-nums;
+}
+.mco-plex-lightbox button:focus-visible {
+    outline:2px solid #71d6ff;
+    outline-offset:3px;
+}
+@media (max-width:800px) {
+    .mco-plex-gallery-desktop { display:none !important; }
+    .mco-plex-gallery-count { display:none !important; }
+    .mco-plex-gallery-grid {
+        display:grid !important;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:8px;
+    }
+    .mco-plex-gallery-grid .mco-plex-gallery-item {
+        flex:none;
+        aspect-ratio:16 / 9;
+        border-radius:10px;
+    }
+    .mco-plex-lightbox { padding:5vh 12px; }
+    .mco-plex-lightbox-figure { width:100%; height:88vh; }
+    .mco-plex-lightbox-figure img { max-width:100%; max-height:78vh; }
+    .mco-plex-lightbox-close { top:12px; right:12px; width:40px; height:40px; }
+    .mco-plex-lightbox-nav { width:40px; height:52px; border-radius:12px; font-size:34px; }
+    .mco-plex-lightbox-nav.is-prev { left:8px; }
+    .mco-plex-lightbox-nav.is-next { right:8px; }
+    .mco-plex-lightbox-counter { right:16px; bottom:12px; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .mco-plex-gallery-track,
+    .mco-plex-gallery-item,
+    .mco-plex-gallery-item img,
+    .mco-plex-gallery-progress span,
+    .mco-plex-lightbox-close,
+    .mco-plex-lightbox-nav { transition:none !important; }
 }
 </style>
 
