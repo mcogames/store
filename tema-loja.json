@@ -1,8 +1,8 @@
 {
-  "name": "Natal MCO",
+  "name": "Padrão MCO",
   "effects": {
-    "cornerSnow": true,
-    "snow": true,
+    "cornerSnow": false,
+    "snow": false,
     "snowIntensity": "low"
   },
   "components": {
@@ -12,20 +12,21 @@
     "background": true,
     "header": true,
     "prices": true,
+    "sharing": true,
     "banners": true
   },
-  "theme": "natal",
+  "theme": "default",
   "palette": {
-    "gold": "#d8b65f",
-    "border": "#8f713c",
-    "surface": "#0d3828",
-    "heading": "#b52b32",
-    "price": "#e9c76c",
-    "background": "#062c20",
-    "header": "#05251a",
-    "text": "#f7f0e2",
-    "accent": "#a92d34",
-    "muted": "#d5c8aa"
+    "border": "#202630",
+    "gold": "#18b8ff",
+    "surface": "#13171d",
+    "heading": "#ffffff",
+    "price": "#18b8ff",
+    "background": "#0b0d10",
+    "header": "#101318",
+    "text": "#ffffff",
+    "muted": "#8c96a3",
+    "accent": "#18b8ff"
   },
   "version": 2
 }
