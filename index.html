@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.77 — PLEX Desktop Integrated Purchase Controls. -->
+<!-- MCO GAMES STORE 2M.3.82 — Mobile Cinematic Hero Refinement. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -23695,6 +23695,178 @@ body.mco-plex-lightbox-open { overflow:hidden !important; }
 }
 @media (prefers-reduced-motion:reduce) {
     .mco-plex-language-toggle { transition:none !important; }
+}
+</style>
+
+
+
+<style id="mco-plex-mobile-cinematic-hero-2m382">
+/* MCO GAMES PLEX 2M.3.82 — refinamento exclusivo do Hero mobile.
+   Desktop permanece exatamente como na 2M.3.81.
+   O Hero usa somente BANNER + LOGO; CAPA continua fora da página individual. */
+@media (max-width:800px) {
+    body.mco-plex-detail-active #mcoPlexDetailPage {
+        overflow-x:clip;
+    }
+    .mco-plex-hero.mco-plex-hero-logo-only {
+        position:relative;
+        display:block !important;
+        min-height:clamp(400px,64vh,560px) !important;
+        min-height:clamp(400px,64svh,560px) !important;
+        height:auto !important;
+        max-height:none !important;
+        overflow:hidden;
+        isolation:isolate;
+    }
+    .mco-plex-hero-logo-only .mco-plex-hero-background {
+        inset:0;
+        overflow:hidden;
+        background:
+            radial-gradient(ellipse at 50% 30%,rgba(35,57,78,.62) 0%,rgba(10,17,27,.92) 64%,#070b12 100%);
+    }
+    .mco-plex-hero-logo-only .mco-plex-hero-background img {
+        display:block;
+        width:100%;
+        height:100%;
+        object-fit:cover;
+        object-position:center 36%;
+        opacity:.94;
+        filter:saturate(1.2) contrast(1.06) brightness(.92);
+        transform:scale(1.035);
+        transition:transform .8s ease,filter .8s ease;
+    }
+    .mco-plex-hero-logo-only.no-banner .mco-plex-hero-background img {
+        display:none !important;
+    }
+    .mco-plex-hero-logo-only .mco-plex-hero-shade {
+        z-index:-1;
+        background:
+            linear-gradient(180deg,
+                rgba(5,9,15,.48) 0%,
+                rgba(5,9,15,.16) 19%,
+                rgba(5,9,15,.04) 43%,
+                rgba(5,9,15,.20) 63%,
+                rgba(7,11,18,.72) 83%,
+                #070b12 100%),
+            linear-gradient(90deg,
+                rgba(7,11,18,.36) 0%,
+                rgba(7,11,18,.04) 24%,
+                rgba(7,11,18,.04) 76%,
+                rgba(7,11,18,.36) 100%);
+    }
+    .mco-plex-hero-logo-only .mco-plex-hero-topbar {
+        top:max(12px,env(safe-area-inset-top));
+        left:14px;
+        right:14px;
+        gap:10px;
+        z-index:4;
+    }
+    .mco-plex-hero-logo-only .mco-plex-back,
+    .mco-plex-hero-logo-only .mco-plex-copy-link {
+        min-height:38px;
+        padding:8px 12px;
+        border-color:rgba(235,245,255,.23);
+        border-radius:999px;
+        background:rgba(5,10,17,.52);
+        color:#f5f8fc;
+        font-size:.70rem;
+        font-weight:850;
+        letter-spacing:.01em;
+        box-shadow:0 5px 18px rgba(0,0,0,.16);
+        backdrop-filter:blur(13px);
+        -webkit-backdrop-filter:blur(13px);
+        transform:none;
+    }
+    .mco-plex-hero-logo-only .mco-plex-hero-title-wrap {
+        position:absolute;
+        z-index:2;
+        top:auto !important;
+        left:50%;
+        bottom:clamp(38px,6svh,56px);
+        transform:translateX(-50%);
+        width:calc(100% - 26px);
+        margin:0;
+        padding:8px 6px 0;
+        gap:0;
+        isolation:isolate;
+    }
+    .mco-plex-hero-logo-only .mco-plex-hero-title-wrap::before {
+        content:"";
+        position:absolute;
+        z-index:-1;
+        inset:-38px -28px -22px;
+        border-radius:50%;
+        background:radial-gradient(ellipse at center,
+            rgba(7,11,18,.48) 0%,
+            rgba(7,11,18,.22) 44%,
+            rgba(7,11,18,0) 74%);
+        filter:blur(9px);
+        pointer-events:none;
+    }
+    .mco-plex-hero-logo-only .mco-plex-kicker,
+    .mco-plex-hero-logo-only .mco-plex-hero-meta {
+        display:none !important;
+    }
+    .mco-plex-hero-logo-only .mco-plex-title-logo {
+        display:block;
+        width:auto;
+        height:auto;
+        max-width:min(88vw,430px);
+        max-height:clamp(68px,11vw,94px);
+        object-fit:contain;
+        object-position:center;
+        filter:
+            drop-shadow(0 3px 5px rgba(0,0,0,.82))
+            drop-shadow(0 10px 24px rgba(0,0,0,.64));
+    }
+    .mco-plex-hero-logo-only .mco-plex-title-fallback:not(.mco-plex-visually-hidden) {
+        max-width:92vw;
+        margin:0;
+        color:#fff;
+        font-size:clamp(1.9rem,8.4vw,2.85rem);
+        line-height:1;
+        letter-spacing:-.045em;
+        text-align:center;
+        text-wrap:balance;
+        text-shadow:0 4px 20px rgba(0,0,0,.85);
+    }
+    .mco-plex-hero-logo-only .mco-plex-hero-cta {
+        display:none !important;
+    }
+}
+@media (max-width:380px) {
+    .mco-plex-hero.mco-plex-hero-logo-only {
+        min-height:clamp(390px,66svh,500px) !important;
+    }
+    .mco-plex-hero-logo-only .mco-plex-hero-topbar {
+        left:10px;
+        right:10px;
+        gap:7px;
+    }
+    .mco-plex-hero-logo-only .mco-plex-back,
+    .mco-plex-hero-logo-only .mco-plex-copy-link {
+        min-height:35px;
+        padding:7px 10px;
+        font-size:.66rem;
+    }
+    .mco-plex-hero-logo-only .mco-plex-title-logo {
+        max-width:90vw;
+        max-height:76px;
+    }
+}
+@media (max-height:700px) and (max-width:800px) {
+    .mco-plex-hero.mco-plex-hero-logo-only {
+        min-height:clamp(390px,67svh,490px) !important;
+    }
+    .mco-plex-hero-logo-only .mco-plex-hero-title-wrap {
+        bottom:34px;
+    }
+}
+@media (prefers-reduced-motion:reduce) {
+    .mco-plex-hero-logo-only .mco-plex-hero-background img {
+        transition:none !important;
+        transform:none !important;
+    }
 }
 </style>
 
