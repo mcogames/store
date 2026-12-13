@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.82 — Mobile Cinematic Hero Refinement. -->
+<!-- MCO GAMES STORE 2M.3.83 — Mobile Dual Gallery. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -14099,6 +14099,10 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 const thumbnail = target.closest('[data-mco-plex-gallery-index]');
                 if (thumbnail && page.contains(thumbnail)) {
                     event.preventDefault();
+                    if (page.__mcoPlexIgnoreGalleryClickUntil && Date.now() < page.__mcoPlexIgnoreGalleryClickUntil) {
+                        page.__mcoPlexIgnoreGalleryClickUntil = 0;
+                        return;
+                    }
                     openViewer(thumbnail.dataset.mcoPlexGalleryIndex, thumbnail);
                     return;
                 }
@@ -14137,16 +14141,195 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             });
         }
 
+        function mcoPlexStartMobileGalleryCarousel(screenshots) {
+            const page = document.getElementById('mcoPlexDetailPage');
+            const viewport = page && page.querySelector('#mcoPlexGalleryMobileWindow');
+            const track = page && page.querySelector('#mcoPlexGalleryMobileTrack');
+            if (!page || !viewport || !track || !Array.isArray(screenshots) || screenshots.length <= 2) return;
+
+            const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const state = {
+                screenshots: screenshots.slice(),
+                title: (page.__mcoPlexGalleryState && page.__mcoPlexGalleryState.title) || 'Jogo',
+                startIndex: 0,
+                busy: false,
+                paused: false,
+                lastInteraction: 0,
+                touchStartX: null,
+                touchStartY: null
+            };
+            track.__mcoPlexMobileCarouselState = state;
+
+            const progress = page.querySelector('#mcoPlexGalleryMobileProgressBar');
+            const updateProgress = () => {
+                const counter = page.querySelector('#mcoPlexGalleryMobileCounter');
+                if (counter) counter.textContent = `${String(state.startIndex + 1).padStart(2, '0')} / ${String(state.screenshots.length).padStart(2, '0')}`;
+                if (progress) progress.style.width = `${((state.startIndex + 1) / state.screenshots.length) * 100}%`;
+            };
+            const distance = 'calc(-33.333333% - 2.6667px)';
+
+            const rotateImmediately = direction => {
+                if (direction > 0) {
+                    const first = track.firstElementChild;
+                    if (first) first.remove();
+                    state.startIndex = (state.startIndex + 1) % state.screenshots.length;
+                    const nextIndex = (state.startIndex + 2) % state.screenshots.length;
+                    track.appendChild(mcoPlexCreateGalleryItem(state.screenshots[nextIndex], nextIndex, state.title));
+                } else {
+                    const last = track.lastElementChild;
+                    if (last) last.remove();
+                    state.startIndex = (state.startIndex - 1 + state.screenshots.length) % state.screenshots.length;
+                    const previousIndex = state.startIndex;
+                    track.insertBefore(mcoPlexCreateGalleryItem(state.screenshots[previousIndex], previousIndex, state.title), track.firstElementChild);
+                }
+                updateProgress();
+            };
+
+            const move = direction => {
+                if (state.busy) return;
+                state.lastInteraction = Date.now();
+                if (reducedMotion) {
+                    rotateImmediately(direction);
+                    return;
+                }
+                state.busy = true;
+                if (direction > 0) {
+                    const first = track.firstElementChild;
+                    const incoming = track.lastElementChild;
+                    if (!first || !incoming) {
+                        state.busy = false;
+                        return;
+                    }
+                    first.classList.add('is-leaving');
+                    incoming.classList.remove('is-entering');
+                    track.style.transform = distance;
+                } else {
+                    const previousIndex = (state.startIndex - 1 + state.screenshots.length) % state.screenshots.length;
+                    const previous = mcoPlexCreateGalleryItem(
+                        state.screenshots[previousIndex], previousIndex, state.title, 'is-entering'
+                    );
+                    const last = track.lastElementChild;
+                    if (last) last.classList.add('is-leaving');
+                    track.style.transition = 'none';
+                    track.insertBefore(previous, track.firstElementChild);
+                    track.style.transform = distance;
+                    track.offsetHeight;
+                    track.style.transition = '';
+                    window.requestAnimationFrame(() => {
+                        previous.classList.remove('is-entering');
+                        track.style.transform = 'translateX(0)';
+                    });
+                }
+            };
+
+            if (track.dataset.mcoPlexMobileTransitionBound !== '1') {
+                track.dataset.mcoPlexMobileTransitionBound = '1';
+                track.addEventListener('transitionend', event => {
+                    if (event.target !== track || event.propertyName !== 'transform') return;
+                    const current = track.__mcoPlexMobileCarouselState;
+                    if (!current || !current.busy) return;
+
+                    track.style.transition = 'none';
+                    if (current.direction === -1) {
+                        const last = track.lastElementChild;
+                        if (last) last.remove();
+                        current.startIndex = (current.startIndex - 1 + current.screenshots.length) % current.screenshots.length;
+                    } else {
+                        const first = track.firstElementChild;
+                        if (first) first.remove();
+                        current.startIndex = (current.startIndex + 1) % current.screenshots.length;
+                        const nextIndex = (current.startIndex + 2) % current.screenshots.length;
+                        track.appendChild(mcoPlexCreateGalleryItem(
+                            current.screenshots[nextIndex], nextIndex, current.title, 'is-entering'
+                        ));
+                    }
+                    track.style.transform = 'translateX(0)';
+                    track.offsetHeight;
+                    track.style.transition = '';
+                    current.busy = false;
+                    current.direction = 1;
+                    const entering = track.querySelector('.is-entering');
+                    if (entering) window.requestAnimationFrame(() => entering.classList.remove('is-entering'));
+                    updateProgress();
+                });
+            }
+
+            // Keep the direction on state before initiating the CSS transition.
+            const originalMove = move;
+            const directedMove = direction => {
+                state.direction = direction < 0 ? -1 : 1;
+                originalMove(state.direction);
+            };
+
+            viewport.addEventListener('touchstart', event => {
+                if (!event.touches || !event.touches.length) return;
+                state.touchStartX = event.touches[0].clientX;
+                state.touchStartY = event.touches[0].clientY;
+                state.paused = true;
+                state.lastInteraction = Date.now();
+            }, { passive: true });
+
+            viewport.addEventListener('touchend', event => {
+                if (state.touchStartX === null || !event.changedTouches || !event.changedTouches.length) {
+                    state.paused = false;
+                    return;
+                }
+                const dx = event.changedTouches[0].clientX - state.touchStartX;
+                const dy = event.changedTouches[0].clientY - state.touchStartY;
+                state.touchStartX = null;
+                state.touchStartY = null;
+                if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+                    event.preventDefault();
+                    page.__mcoPlexIgnoreGalleryClickUntil = Date.now() + 450;
+                    directedMove(dx < 0 ? 1 : -1);
+                }
+                state.paused = false;
+                state.lastInteraction = Date.now();
+            }, { passive: false });
+
+            viewport.addEventListener('touchcancel', () => {
+                state.touchStartX = null;
+                state.touchStartY = null;
+                state.paused = false;
+            }, { passive: true });
+
+            viewport.addEventListener('pointerdown', () => {
+                state.paused = true;
+                state.lastInteraction = Date.now();
+            }, { passive: true });
+            viewport.addEventListener('pointerup', () => {
+                state.paused = false;
+                state.lastInteraction = Date.now();
+            }, { passive: true });
+            viewport.addEventListener('pointercancel', () => { state.paused = false; }, { passive: true });
+
+            updateProgress();
+
+            if (!reducedMotion) {
+                mcoPlexGalleryTimer = window.setInterval(() => {
+                    if (document.hidden || state.paused || state.busy) return;
+                    if (Date.now() - state.lastInteraction < 2200) return;
+                    const viewerState = page.__mcoPlexGalleryState;
+                    if (viewerState && viewerState.lightboxOpen) return;
+                    directedMove(1);
+                }, 4800);
+            }
+        }
+
         function mcoPlexStartGalleryCarousel(screenshots) {
             mcoPlexStopGalleryCarousel();
-            if (!Array.isArray(screenshots) || screenshots.length <= 3) return;
+            if (!Array.isArray(screenshots) || screenshots.length <= 2) return;
+            if (window.matchMedia('(max-width: 800px)').matches) {
+                mcoPlexStartMobileGalleryCarousel(screenshots);
+                return;
+            }
             if (!window.matchMedia('(min-width: 801px)').matches) return;
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
             const page = document.getElementById('mcoPlexDetailPage');
             const gallery = page && page.querySelector('#mcoPlexGalleryDesktop');
             const track = page && page.querySelector('#mcoPlexGalleryTrack');
-            if (!gallery || !track) return;
+            if (!gallery || !track || screenshots.length <= 3) return;
 
             const state = {
                 screenshots: screenshots.slice(),
@@ -14381,12 +14564,30 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 }
             }
 
-            // Mobile mantém a grade atual; as imagens também abrem no visualizador original.
+            // Mobile: duas imagens visíveis em carrossel horizontal; até duas imagens permanecem em grade estática.
             const galleryGrid = document.getElementById('mcoPlexGalleryGrid');
             if (galleryGrid) {
-                screenshots.forEach((url, index) => {
-                    galleryGrid.appendChild(mcoPlexCreateGalleryItem(url, index, title));
-                });
+                if (window.matchMedia('(max-width: 800px)').matches && screenshots.length > 2) {
+                    galleryGrid.classList.add('mco-plex-gallery-mobile-layout');
+                    galleryGrid.innerHTML = `
+                        <div class="mco-plex-gallery-mobile-window" id="mcoPlexGalleryMobileWindow" aria-label="Galeria de imagens. Deslize para navegar.">
+                            <div class="mco-plex-gallery-mobile-track" id="mcoPlexGalleryMobileTrack"></div>
+                        </div>
+                        <div class="mco-plex-gallery-mobile-footer">
+                            <div class="mco-plex-gallery-mobile-progress" aria-hidden="true"><span id="mcoPlexGalleryMobileProgressBar"></span></div>
+                            <span class="mco-plex-gallery-mobile-counter" id="mcoPlexGalleryMobileCounter" aria-live="polite"></span>
+                        </div>`;
+                    const mobileTrack = galleryGrid.querySelector('#mcoPlexGalleryMobileTrack');
+                    const initialCount = Math.min(3, screenshots.length);
+                    for (let index = 0; index < initialCount; index++) {
+                        const extraClass = index === 2 ? 'is-entering' : '';
+                        mobileTrack.appendChild(mcoPlexCreateGalleryItem(screenshots[index], index, title, extraClass, index < 2));
+                    }
+                } else {
+                    screenshots.forEach((url, index) => {
+                        galleryGrid.appendChild(mcoPlexCreateGalleryItem(url, index, title));
+                    });
+                }
             }
 
             const galleryCount = document.getElementById('mcoPlexGalleryCount');
@@ -23866,6 +24067,99 @@ body.mco-plex-lightbox-open { overflow:hidden !important; }
     .mco-plex-hero-logo-only .mco-plex-hero-background img {
         transition:none !important;
         transform:none !important;
+    }
+}
+</style>
+
+
+
+<style id="mco-plex-mobile-dual-gallery-2m383">
+/* MCO GAMES PLEX 2M.3.83 — mobile-only two-image gallery carousel.
+   Desktop keeps the existing 3-up gallery from 2M.3.78. */
+@media (max-width:800px) {
+    .mco-plex-gallery-grid.mco-plex-gallery-mobile-layout {
+        display:flex !important;
+        flex-direction:column;
+        gap:0 !important;
+        width:100%;
+        overflow:visible;
+    }
+    .mco-plex-gallery-mobile-window {
+        width:100%;
+        overflow:hidden;
+        touch-action:pan-y;
+        -webkit-user-select:none;
+        user-select:none;
+    }
+    .mco-plex-gallery-mobile-track {
+        display:flex;
+        align-items:stretch;
+        gap:8px;
+        width:calc(150% + 4px);
+        transform:translateX(0);
+        transition:transform .66s cubic-bezier(.22,.72,.2,1);
+        will-change:transform;
+    }
+    .mco-plex-gallery-mobile-track .mco-plex-gallery-item {
+        flex:0 0 calc((100% - 16px)/3);
+        width:auto;
+        min-width:0;
+        aspect-ratio:16 / 9;
+        margin:0;
+        border-radius:10px;
+        opacity:1;
+        transition:opacity .52s ease,transform .52s ease,border-color .2s ease;
+    }
+    .mco-plex-gallery-mobile-track .mco-plex-gallery-item.is-entering {
+        opacity:0;
+        transform:translateX(5px);
+    }
+    .mco-plex-gallery-mobile-track .mco-plex-gallery-item.is-leaving {
+        opacity:0;
+        transform:scale(.975);
+    }
+    .mco-plex-gallery-mobile-track .mco-plex-gallery-item img {
+        width:100%;
+        height:100%;
+        object-fit:cover;
+    }
+    .mco-plex-gallery-mobile-footer {
+        display:flex;
+        align-items:center;
+        gap:12px;
+        margin-top:11px;
+    }
+    .mco-plex-gallery-mobile-progress {
+        flex:1;
+        height:2px;
+        overflow:hidden;
+        border-radius:99px;
+        background:rgba(255,255,255,.10);
+    }
+    .mco-plex-gallery-mobile-progress span {
+        display:block;
+        width:0;
+        height:100%;
+        border-radius:inherit;
+        background:linear-gradient(90deg,#36c7ff,#31df9b);
+        transition:width .45s ease;
+    }
+    .mco-plex-gallery-mobile-counter {
+        min-width:48px;
+        color:rgba(205,220,236,.58);
+        font-size:.65rem;
+        font-weight:850;
+        letter-spacing:.1em;
+        text-align:right;
+        font-variant-numeric:tabular-nums;
+    }
+}
+@media (prefers-reduced-motion:reduce) and (max-width:800px) {
+    .mco-plex-gallery-mobile-track,
+    .mco-plex-gallery-mobile-track .mco-plex-gallery-item,
+    .mco-plex-gallery-mobile-progress span {
+        transition:none !important;
+        scroll-behavior:auto !important;
     }
 }
 </style>
