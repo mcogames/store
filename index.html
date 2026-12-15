@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.84 — Mobile Dual Gallery Motion Fix. -->
+<!-- MCO GAMES STORE 2M.3.85 — Catalog Banner Text and Late Fade Fix. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -4085,8 +4085,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 // A capa nunca encolhe durante a saída.
                 const growStart=0.02;
                 const growEnd=0.40;
-                const fadeOutStart=0.40;
-                const fadeOutEnd=0.80;
+                const fadeOutStart=0.78;
+                const fadeOutEnd=1.05;
                 tiles.forEach(({tile,copyIndex})=>{
                     if(!tile.isConnected)return;
                     const centerX=trackX+(copyIndex*groupWidth)+tile.offsetLeft+(tile.offsetWidth/2);
@@ -19830,7 +19830,7 @@ body > .container { padding-top: 12px !important; }
 
 /* Carrossel do Catálogo: capas 1:1, deslocamento para a direita e crescimento sincronizado com a posição. */
 .mco-catalog-marquee{position:absolute;inset:0 0 0 44%;z-index:0;display:block;overflow:hidden;pointer-events:none;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 7%,#000 93%,transparent 100%)}
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 7%,#000 97%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 7%,#000 97%,transparent 100%)}
 .mco-catalog-marquee-track{position:absolute;left:0;top:50%;display:flex;align-items:center;width:max-content;height:100%;transform:translateY(-50%);
   animation:mcoCatalogMarquee var(--mco-catalog-duration,42s) linear infinite;will-change:transform}
 .mco-catalog-marquee-group{display:flex;flex:0 0 auto;align-items:center;gap:30px;height:100%;padding-right:30px}
@@ -19861,7 +19861,7 @@ body > .container { padding-top: 12px !important; }
 .mco-chome-banner .mco-banner-copy-animated>*:nth-child(2){animation-delay:.18s}
 .mco-chome-banner .mco-banner-copy-animated>*:nth-child(3){animation-delay:.31s}
 .mco-chome-banner .mco-banner-copy-animated>*:nth-child(4){animation-delay:.44s}
-#mcoCategoryLanding.mco-category-hero.mco-category-banner-enter[data-category]:not([data-category="promocao"]) .mco-category-landing-copy>*{
+#mcoCategoryLanding.mco-category-hero.mco-category-banner-enter[data-category]:not([data-category="promocao"]):not([data-category="catalogo"]) .mco-category-landing-copy>*{
   opacity:0!important;transform:translate3d(-10px,4px,0)!important;animation:mcoSharedBannerCopyIn .58s cubic-bezier(.2,.75,.25,1) both!important}
 #mcoCategoryLanding.mco-category-hero.mco-category-banner-enter[data-category]:not([data-category="promocao"]) .mco-category-landing-copy>*:nth-child(1){animation-delay:.07s!important}
 #mcoCategoryLanding.mco-category-hero.mco-category-banner-enter[data-category]:not([data-category="promocao"]) .mco-category-landing-copy>*:nth-child(2){animation-delay:.18s!important}
@@ -24194,6 +24194,27 @@ body.mco-plex-lightbox-open { overflow:hidden !important; }
         flex:0 0 calc((100% - 16px)/3) !important;
         min-width:0;
     }
+}
+</style>
+
+
+<style id="mco-catalog-banner-fix-2m385">
+/* 2M.3.85 — a opacidade animada não pode ser bloqueada por !important. */
+#mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-category-landing-copy > * {
+  opacity:1;
+  transform:none;
+}
+#mcoCategoryLanding.mco-category-hero.mco-category-banner-enter[data-category="catalogo"] .mco-category-landing-copy > * {
+  animation:mcoCatalogCopyEnter .58s cubic-bezier(.2,.75,.25,1) both!important;
+}
+@keyframes mcoCatalogCopyEnter {
+  from { opacity:0; transform:translate3d(-10px,4px,0); }
+  to { opacity:1; transform:translate3d(0,0,0); }
+}
+@media(prefers-reduced-motion:reduce){
+  #mcoCategoryLanding.mco-category-hero.mco-category-banner-enter[data-category="catalogo"] .mco-category-landing-copy > * {
+    animation:none!important;opacity:1!important;transform:none!important;
+  }
 }
 </style>
 
