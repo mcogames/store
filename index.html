@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.85 — Catalog Banner Text and Late Fade Fix. -->
+<!-- MCO GAMES STORE 2M.3.86 — Resilient catalog loading; preserves 2M.3.85 banner fixes. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -82,7 +82,41 @@
     <script src="./assets/js/mco-share-engine.js"></script>
     
     <!-- PapaParse para leitura robusta do CSV -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script>
+    /* 2M.3.86: leitor CSV local, sem dependência de CDN. Suporta CSV Google (RFC 4180). */
+    function mcoParseCsv(text) {
+        text=String(text).replace(/^\uFEFF/,'');
+        const rows=[]; let row=[], field='', quoted=false, closed=false;
+        function cell(){row.push(field);field='';closed=false;}
+        function line(){cell();if(row.some(v=>v.trim()!==''))rows.push(row);row=[];}
+        for(let i=0;i<text.length;i++){
+            const c=text[i];
+            if(quoted){if(c==='"'){if(text[i+1]==='"'){field+='"';i++;}else{quoted=false;closed=true;}}else field+=c;continue;}
+            if(c===','){cell();continue;}
+            if(c==='\r'||c==='\n'){if(c==='\r'&&text[i+1]==='\n')i++;line();continue;}
+            if(closed)throw new Error('CSV: conteúdo após aspas.');
+            if(c==='"'){if(field!=='')throw new Error('CSV: aspas inválidas.');quoted=true;}else field+=c;
+        }
+        if(quoted)throw new Error('CSV: campo incompleto.');
+        if(row.length||field!==''||closed)line();
+        if(!rows.length)throw new Error('CSV vazio.');
+        return rows;
+    }
+    async function mcoDownloadCsv(url,timeout=8500){
+        const ctrl=typeof AbortController==='function'?new AbortController():null;
+        let timer;
+        try{return await Promise.race([(async()=>{
+            const r=await fetch(url,{credentials:'omit',cache:'no-store',...(ctrl?{signal:ctrl.signal}:{})});
+            if(!r.ok)throw new Error('HTTP '+r.status);
+            const text=await r.text();
+            if(/(?:text\/html|application\/json)/i.test(r.headers.get('content-type')||'')||/^\s*(?:<!doctype|<html|<\?xml)/i.test(text))throw new Error('Resposta não é CSV.');
+            return mcoParseCsv(text);
+        })(),new Promise((_,reject)=>{timer=setTimeout(()=>{reject(new Error('Tempo limite de conexão.'));if(ctrl)ctrl.abort();},timeout);})]);}
+        finally{clearTimeout(timer);}
+    }
+    // Adaptador apenas para os dois consumidores auxiliares existentes (IMAGENS/RESUMOS).
+    const Papa={parse(url,opts){mcoDownloadCsv(url).then(data=>opts.complete({data,errors:[]})).catch(err=>{if(opts.error)opts.error(err);});}};
+    </script>
 
     <!-- html2canvas para gerar print PNG dos cards -->
 <style>
@@ -3337,7 +3371,9 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
         <div id="errorContainer" class="status-box error" style="display: none;">
             <h3>Não foi possível carregar o catálogo.</h3>
-            <p>Verifique se a planilha continua publicada na Web como CSV e se os GIDs das quatro abas permanecem os mesmos.</p>
+            <p id="mcoCatalogErrorDetail" role="status">Não conseguimos sincronizar todos os jogos. Tente novamente.</p>
+            <button type="button" onclick="location.reload()" style="padding:12px 20px;border:1px solid #27b8f0;border-radius:9px;background:#12334a;color:#fff;font-weight:bold;cursor:pointer;margin:12px 0">↻ Tentar novamente</button>
+            <div id="mcoCatalogPreview" hidden style="text-align:left;margin:12px auto;max-width:800px"></div>
         </div>
 
         <div id="mainContent" style="display: none;">
@@ -6905,22 +6941,38 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             return parsedGames;
         }
 
-        function parseSheetWithPapa(tab) {
-            return new Promise((resolve, reject) => {
-                Papa.parse(buildSheetCsvUrl(tab), {
-                    download: true,
-                    header: false,
-                    skipEmptyLines: true,
-                    complete: results => {
-                        if (results && results.data && results.data.length > 0) {
-                            resolve(parseSheetCsv(tab.sheet, tab.category, results.data));
-                        } else {
-                            reject(new Error(`A aba "${tab.sheet}" não retornou dados.`));
-                        }
-                    },
-                    error: err => reject(new Error(`Erro ao carregar a aba "${tab.sheet}".`))
-                });
-            });
+        const MCO_CATALOG_CACHE_KEY='mco_catalog_preview_v1';
+        const MCO_CATALOG_CACHE_TTL=15*60*1000;
+        function mcoValidateCatalogRows(rows){
+            const keys=(rows[0]||[]).map(v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''));
+            const has=(...names)=>names.some(n=>keys.includes(n));
+            if(!has('id','codigo')||!has('jogo','nome','nomedojogo')||!has('ps5primaria','ps5secundaria','ps4primaria','ps4primario','ps4secundaria'))throw new Error('Cabeçalhos do catálogo inválidos.');
+            if(rows.slice(1).some(row=>row.length!==rows[0].length))throw new Error('CSV com linhas incompletas.');
+        }
+        async function parseSheetWithPapa(tab) {
+            const urls=[buildSheetCsvUrl(tab),`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${encodeURIComponent(tab.gid)}&cb=${Date.now()}`,buildSheetCsvUrl(tab)];
+            let lastError;
+            for(let i=0;i<urls.length;i++){
+                if(i)await new Promise(r=>setTimeout(r,i*450));
+                try{const rows=await mcoDownloadCsv(urls[i]);mcoValidateCatalogRows(rows);return parseSheetCsv(tab.sheet,tab.category,rows);}
+                catch(err){lastError=err;console.warn('MCO CSV',tab.sheet,'tentativa',i+1,err.message);}
+            }
+            throw new Error(tab.sheet+': '+(lastError&&lastError.message||'falha de conexão'));
+        }
+        function mcoCatalogPreviewNames(list){
+            return [...new Set(list.map(g=>String(g.name||g.title||'').trim()).filter(Boolean))].slice(0,60);
+        }
+        function mcoSaveCatalogPreview(list){
+            try{localStorage.setItem(MCO_CATALOG_CACHE_KEY,JSON.stringify({at:Date.now(),names:mcoCatalogPreviewNames(list)}));}catch(_){}
+        }
+        function mcoShowCatalogPreview(partial){
+            const box=document.getElementById('mcoCatalogPreview');if(!box)return;
+            let names=mcoCatalogPreviewNames(partial), cached=false;
+            if(!names.length){try{const c=JSON.parse(localStorage.getItem(MCO_CATALOG_CACHE_KEY)||'null');if(c&&Date.now()>=c.at&&Date.now()-c.at<=MCO_CATALOG_CACHE_TTL&&Array.isArray(c.names)){names=c.names.filter(n=>typeof n==='string').slice(0,60);cached=true;}}catch(_){}}
+            box.textContent='';box.hidden=!names.length;if(!names.length)return;
+            const heading=document.createElement('p');heading.textContent=cached?'Última lista sincronizada (consulta apenas; até 15 minutos).':'Prévia parcial dos jogos recebidos (consulta apenas).';box.appendChild(heading);
+            const note=document.createElement('p');note.textContent='Preços, categorias e compras ficam indisponíveis até a sincronização completa.';box.appendChild(note);
+            const ul=document.createElement('ul');names.forEach(name=>{const li=document.createElement('li');li.textContent=name;ul.appendChild(li);});box.appendChild(ul);
         }
 
         function buildImageSheetCsvUrl() {
@@ -7120,7 +7172,13 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 const flashTask = mcoLoadFlashOffers();
                 const psnCampaignTask = mcoLoadPsnCampaigns();
                 // Lê as quatro abas em paralelo.
-                const results = await Promise.all(SHEET_TABS.map(parseSheetWithPapa));
+                const settled = await Promise.all(SHEET_TABS.map(tab=>parseSheetWithPapa(tab).then(value=>({ok:true,value}),error=>({ok:false,error}))));
+                const failures=settled.filter(r=>!r.ok);
+                if(failures.length){
+                    showError('Sincronização incompleta: '+failures.length+' de '+SHEET_TABS.length+' categorias indisponíveis. Tente novamente.',settled.filter(r=>r.ok).flatMap(r=>r.value));
+                    return;
+                }
+                const results=settled.map(r=>r.value);
                 let flashLate = false;
                 await Promise.race([flashTask, new Promise(r => setTimeout(() => { flashLate = true; r(); }, 2500))]);
                 let psnCampaignLate=false;
@@ -7165,6 +7223,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     return;
                 }
 
+                mcoSaveCatalogPreview(games);
                 document.getElementById('loadingContainer').style.display = 'none';
                 document.getElementById('mainContent').style.display = 'block';
 
@@ -7225,9 +7284,12 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
 
 
-        function showError() {
+        function showError(message,partial=[]) {
             document.getElementById('loadingContainer').style.display = 'none';
+            document.getElementById('mainContent').style.display = 'none';
             document.getElementById('errorContainer').style.display = 'block';
+            document.getElementById('mcoCatalogErrorDetail').textContent=message||'Não conseguimos sincronizar os jogos. Verifique a conexão e tente novamente.';
+            mcoShowCatalogPreview(partial);
         }
 
         function populateCategories() {
