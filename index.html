@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- MCO GAMES STORE 2M.3.86 — Resilient catalog loading; preserves 2M.3.85 banner fixes. -->
+<!-- MCO GAMES STORE 2M.3.87 — Catalog mobile scope fix, gamer error recovery and safe in-page retry. -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -3369,12 +3369,20 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             </div>
         </div>
 
-        <div id="errorContainer" class="status-box error" style="display: none;">
-            <h3>Não foi possível carregar o catálogo.</h3>
-            <p id="mcoCatalogErrorDetail" role="status">Não conseguimos sincronizar todos os jogos. Tente novamente.</p>
-            <button type="button" onclick="location.reload()" style="padding:12px 20px;border:1px solid #27b8f0;border-radius:9px;background:#12334a;color:#fff;font-weight:bold;cursor:pointer;margin:12px 0">↻ Tentar novamente</button>
-            <div id="mcoCatalogPreview" hidden style="text-align:left;margin:12px auto;max-width:800px"></div>
-        </div>
+        <section id="errorContainer" class="status-box mco-gamer-error" style="display:none" aria-labelledby="mcoErrorTitle">
+            <div class="mco-error-emblem" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14h18c5 0 8 4 9 9l2 9c1 5-4 8-8 4l-6-6H18l-6 6c-4 4-9 1-8-4l2-9c1-5 4-9 9-9Z"/><path d="M15 19v10m-5-5h10"/><circle cx="33" cy="21" r="1.5"/><circle cx="38" cy="26" r="1.5"/></svg></div>
+            <span class="mco-error-kicker">MCO GAMES // CHECKPOINT</span>
+            <h2 id="mcoErrorTitle" tabindex="-1">OPA, GAMER!</h2>
+            <h3 id="mcoErrorSubtitle">Encontramos um bug nessa fase!</h3>
+            <p id="mcoCatalogErrorDetail" role="status" aria-live="polite">Não conseguimos carregar os jogos agora. Mas ainda não é Game Over!</p>
+            <button id="mcoErrorRetry" class="mco-error-action mco-error-retry" type="button" onclick="mcoRetryCatalog()">↻ Tentar novamente</button>
+            <p class="mco-error-help">O problema continua? Avise nossa equipe para desbloquearmos essa fase juntos!</p>
+            <a id="mcoErrorContact" class="mco-error-action mco-error-contact" href="https://wa.me/5599981810222" target="_blank" rel="noopener noreferrer">Reportar bug pelo WhatsApp</a>
+            <span class="mco-error-phone">Suporte: (99) 98181-0222</span>
+            <a class="mco-error-home" href="./">⌂ Voltar à HOME</a>
+            <p id="mcoErrorReference" class="mco-error-reference"></p>
+            <p class="mco-error-footer">MCO GAMES • O jogo não pode parar!</p>
+        </section>
 
         <div id="mainContent" style="display: none;">
             <select id="igMobileCategory" class="ig-mobile-category" aria-label="Navegar por categoria" onchange="selectInstagramCategory(this.value)">
@@ -4802,6 +4810,9 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         // Mantém a lista original carregada das quatro abas.
         // `games` contém somente os jogos que devem aparecer no site.
         let sourceGames = [];
+        // Estado da sincronização independente do estado de renderização. Fail closed.
+        let mcoCatalogState='loading',mcoCatalogLoadTask=null,mcoCatalogInitialized=false;
+        let mcoCatalogTimersStarted=false,mcoCatalogErrorSequence=0;
 
         // Filtro global de plataforma aplicado no desktop, mobile e busca.
         // Valores possíveis: ALL, PS5, PS4.
@@ -5839,7 +5850,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
         function mcoLoadFlashOffers() {
             if (typeof MCO_PAGAMENTO_URL === 'undefined' || !mcoCardOnline()) return Promise.resolve(false);
-            mcoFlashOffersTask = (async () => {
+            if(mcoFlashOffersTask)return mcoFlashOffersTask;
+            const task = (async () => {
                 const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
                 const timer = setTimeout(() => ctrl && ctrl.abort(), 9000);
                 try {
@@ -5854,7 +5866,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     return false; // Sem resposta: mantém o que já estava (o servidor continua conferindo o preço).
                 } finally { clearTimeout(timer); }
             })();
-            return mcoFlashOffersTask;
+            mcoFlashOffersTask=task;
+            return task.finally(()=>{if(mcoFlashOffersTask===task)mcoFlashOffersTask=null;});
         }
         function mcoPsnCampaignTimestamp(value){
             if(typeof value==='number'&&Number.isFinite(value))return value;
@@ -6030,7 +6043,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     mcoPsnCampaignsLastSuccessAt=Date.now();
                     mcoPersistPsnCampaignCache(next);
 
-                    if(Array.isArray(sourceGames)&&sourceGames.length){
+                    if(mcoCatalogState==='ready'&&Array.isArray(sourceGames)&&sourceGames.length){
                         const map=new Map(next.map(c=>[c.id,c]));
                         sourceGames.forEach(g=>{
                             if(g.sheetName==='PROMOCAO'&&g.campaignId)g.psnCampaign=map.get(g.campaignId)||null;
@@ -6048,7 +6061,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     console.warn('Campanhas PSN temporariamente indisponíveis; última resposta válida preservada.',error);
                     // Mesmo sem rede, reavalia os horários de início/fim já conhecidos.
                     // Assim, uma campanha expirada localmente sai no horário correto.
-                    if(Array.isArray(sourceGames)&&sourceGames.length){
+                    if(mcoCatalogState==='ready'&&Array.isArray(sourceGames)&&sourceGames.length){
                         removeExpiredTimedGames();
                         mcoRenderPsnCampaignMobileBanners();
                     }
@@ -6422,7 +6435,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             const value=new URLSearchParams(window.location.search).get('categoria');
             if (!value) { mcoCategoryRoute=''; mcoCampaignRouteId=''; return; }
             const requested=categoryKey(value);
-            const found=games.find(game=>categoryKey(game.category)===requested);
+            const found=MCO_HOME_CATEGORIES.some(c=>c.key===requested);
             if (!found) { mcoCategoryRoute=''; mcoCampaignRouteId=''; return; }
             mcoCategoryRoute=requested;
             if(requested!=='promocao')mcoCampaignRouteId='';
@@ -6941,8 +6954,6 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             return parsedGames;
         }
 
-        const MCO_CATALOG_CACHE_KEY='mco_catalog_preview_v1';
-        const MCO_CATALOG_CACHE_TTL=15*60*1000;
         function mcoValidateCatalogRows(rows){
             const keys=(rows[0]||[]).map(v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''));
             const has=(...names)=>names.some(n=>keys.includes(n));
@@ -6950,31 +6961,16 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             if(rows.slice(1).some(row=>row.length!==rows[0].length))throw new Error('CSV com linhas incompletas.');
         }
         async function parseSheetWithPapa(tab) {
-            const urls=[buildSheetCsvUrl(tab),`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${encodeURIComponent(tab.gid)}&cb=${Date.now()}`,buildSheetCsvUrl(tab)];
+            // A fonte pública do catálogo é distinta da fonte auxiliar IMAGENS/RESUMOS.
+            // Não misturar dados de outra planilha no fallback; cache-bust novo a cada tentativa.
             let lastError;
-            for(let i=0;i<urls.length;i++){
+            for(let i=0;i<3;i++){
                 if(i)await new Promise(r=>setTimeout(r,i*450));
-                try{const rows=await mcoDownloadCsv(urls[i]);mcoValidateCatalogRows(rows);return parseSheetCsv(tab.sheet,tab.category,rows);}
+                try{const rows=await mcoDownloadCsv(buildSheetCsvUrl(tab));mcoValidateCatalogRows(rows);return parseSheetCsv(tab.sheet,tab.category,rows);}
                 catch(err){lastError=err;console.warn('MCO CSV',tab.sheet,'tentativa',i+1,err.message);}
             }
             throw new Error(tab.sheet+': '+(lastError&&lastError.message||'falha de conexão'));
         }
-        function mcoCatalogPreviewNames(list){
-            return [...new Set(list.map(g=>String(g.name||g.title||'').trim()).filter(Boolean))].slice(0,60);
-        }
-        function mcoSaveCatalogPreview(list){
-            try{localStorage.setItem(MCO_CATALOG_CACHE_KEY,JSON.stringify({at:Date.now(),names:mcoCatalogPreviewNames(list)}));}catch(_){}
-        }
-        function mcoShowCatalogPreview(partial){
-            const box=document.getElementById('mcoCatalogPreview');if(!box)return;
-            let names=mcoCatalogPreviewNames(partial), cached=false;
-            if(!names.length){try{const c=JSON.parse(localStorage.getItem(MCO_CATALOG_CACHE_KEY)||'null');if(c&&Date.now()>=c.at&&Date.now()-c.at<=MCO_CATALOG_CACHE_TTL&&Array.isArray(c.names)){names=c.names.filter(n=>typeof n==='string').slice(0,60);cached=true;}}catch(_){}}
-            box.textContent='';box.hidden=!names.length;if(!names.length)return;
-            const heading=document.createElement('p');heading.textContent=cached?'Última lista sincronizada (consulta apenas; até 15 minutos).':'Prévia parcial dos jogos recebidos (consulta apenas).';box.appendChild(heading);
-            const note=document.createElement('p');note.textContent='Preços, categorias e compras ficam indisponíveis até a sincronização completa.';box.appendChild(note);
-            const ul=document.createElement('ul');names.forEach(name=>{const li=document.createElement('li');li.textContent=name;ul.appendChild(li);});box.appendChild(ul);
-        }
-
         function buildImageSheetCsvUrl() {
             const cacheBust = Date.now();
             if (IMAGE_SHEET_GID) {
@@ -7166,7 +7162,17 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             }
         }
 
-        async function fetchCatalogFromSheets() {
+        function fetchCatalogFromSheets() {
+            if(mcoCatalogLoadTask)return mcoCatalogLoadTask;
+            mcoCatalogState='loading';
+            document.getElementById('errorContainer').style.display='none';
+            document.getElementById('mainContent').style.display='none';
+            document.getElementById('loadingContainer').style.display='block';
+            mcoCatalogLoadTask=mcoLoadCatalogOnce().finally(()=>{mcoCatalogLoadTask=null;});
+            return mcoCatalogLoadTask;
+        }
+        async function mcoLoadCatalogOnce() {
+            let phase='MCO-SYNC';
             try {
                 // Oferta relâmpago: consulta em paralelo com as abas, sem travar a loja se o servidor demorar.
                 const flashTask = mcoLoadFlashOffers();
@@ -7175,18 +7181,17 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 const settled = await Promise.all(SHEET_TABS.map(tab=>parseSheetWithPapa(tab).then(value=>({ok:true,value}),error=>({ok:false,error}))));
                 const failures=settled.filter(r=>!r.ok);
                 if(failures.length){
-                    showError('Sincronização incompleta: '+failures.length+' de '+SHEET_TABS.length+' categorias indisponíveis. Tente novamente.',settled.filter(r=>r.ok).flatMap(r=>r.value));
+                    console.warn('[MCO] Categorias indisponíveis:',failures.map(r=>String(r.error?.message||r.error)));
+                    showError('MCO-SYNC');
                     return;
                 }
                 const results=settled.map(r=>r.value);
-                let flashLate = false;
-                await Promise.race([flashTask, new Promise(r => setTimeout(() => { flashLate = true; r(); }, 2500))]);
-                let psnCampaignLate=false;
-                await Promise.race([psnCampaignTask,new Promise(r=>setTimeout(()=>{psnCampaignLate=true;r();},2500))]);
-                if(psnCampaignLate)psnCampaignTask.then(()=>{if(Array.isArray(games)&&games.length){const map=new Map(mcoPsnCampaigns.map(c=>[c.id,c]));sourceGames.forEach(g=>{if(g.sheetName==='PROMOCAO'&&g.campaignId)g.psnCampaign=map.get(g.campaignId)||null;});removeExpiredTimedGames();populateCategories();renderGames();}});
-                if(!window.mcoPsnCampaignTimer)window.mcoPsnCampaignTimer=setInterval(()=>mcoLoadPsnCampaigns(),30000);
-                if (flashLate) flashTask.then(changed => { if (changed && Array.isArray(games) && games.length) removeExpiredTimedGames(); });
-                if (!window.mcoFlashTimer) window.mcoFlashTimer = setInterval(() => { mcoLoadFlashOffers().then(changed => { if (changed) removeExpiredTimedGames(); }); }, 120000);
+                // Serviços opcionais não devem atrasar a sincronização por mais de 2,5s.
+                await Promise.race([Promise.allSettled([flashTask,psnCampaignTask]),new Promise(r=>setTimeout(r,2500))]);
+                flashTask.then(changed=>{if(changed&&mcoCatalogState==='ready')mcoRunCatalogRender(removeExpiredTimedGames);}).catch(err=>console.warn('[MCO] Oferta:',err));
+                if(!window.mcoPsnCampaignTimer)window.mcoPsnCampaignTimer=setInterval(()=>{if(mcoCatalogState==='ready')mcoLoadPsnCampaigns().catch(err=>console.warn('[MCO] Campanhas:',err));},30000);
+                if(!window.mcoFlashTimer)window.mcoFlashTimer=setInterval(()=>{if(mcoCatalogState==='ready')mcoLoadFlashOffers().then(changed=>{if(changed)mcoRunCatalogRender(removeExpiredTimedGames);}).catch(err=>console.warn('[MCO] Oferta:',err));},120000);
+                phase='MCO-VIEW';mcoCatalogState='rendering';
 
                 sourceGames = results.flat();
                 const psnCampaignMap=new Map(mcoPsnCampaigns.map(c=>[c.id,c]));
@@ -7219,77 +7224,95 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 mcoHomeRandomCards={};
 
                 if (games.length === 0) {
-                    showError();
+                    showError('MCO-EMPTY');
                     return;
                 }
-
-                mcoSaveCatalogPreview(games);
                 document.getElementById('loadingContainer').style.display = 'none';
                 document.getElementById('mainContent').style.display = 'block';
 
-                const initialConsolePreference =
-                    showInitialConsolePromptIfNeeded();
-
-                if (initialConsolePreference === null) {
-                    selectedPlatformFilter = 'ALL';
-                    syncPlatformFilterUi();
+                const firstLoad=!mcoCatalogInitialized;
+                if(firstLoad){
+                    const initialConsolePreference=showInitialConsolePromptIfNeeded();
+                    if(initialConsolePreference===null){selectedPlatformFilter='ALL';syncPlatformFilterUi();}
+                    registerPersonalizationVisit();
+                    const initialCategoryParam=new URLSearchParams(window.location.search).get('categoria');
+                    mcoCategoryRoute=MCO_HOME_CATEGORIES.some(c=>c.key===categoryKey(initialCategoryParam))?categoryKey(initialCategoryParam):'';
+                    mcoCampaignRouteId=mcoCategoryRoute==='promocao'?(new URLSearchParams(location.search).get('campanha')||''):'';
                 }
-
-                registerPersonalizationVisit();
-
                 populateCategories();
-                const initialCategoryParam=new URLSearchParams(window.location.search).get('categoria');
-                mcoCategoryRoute=initialCategoryParam&&games.some(g=>categoryKey(g.category)===categoryKey(initialCategoryParam))?categoryKey(initialCategoryParam):'';
-                try{mcoCampaignRouteId=mcoCategoryRoute==='promocao'?(new URLSearchParams(location.search).get('campanha')||''):'';}catch(_){mcoCampaignRouteId='';}
                 syncSortUi();
                 renderLaunchCarousel();
                 renderPreorderCarousel();
                 renderPromotionCarousel();
 
                 // Na abertura/atualização normal, começa em um jogo aleatório.
-                randomizeInitialInstagramGame();
-
+                if(firstLoad)randomizeInitialInstagramGame();
                 renderGames();
-                const directGameApplied = applySharedGameFromUrl();
-                if (!directGameApplied) applySharedCategoryFromUrl();
+                if(firstLoad){
+                    const directGameApplied=applySharedGameFromUrl();
+                    if(!directGameApplied)applySharedCategoryFromUrl();
+                    mcoCatalogInitialized=true;
+                }
 
                 if (
                     window.matchMedia(
                         '(min-width: 801px)'
                     ).matches
                 ) {
-                    startAutoScroll(
-                        'launchGrid'
-                    );
-
-                    startAutoScroll(
-                        'preorderGrid'
-                    );
-
-                    startAutoScroll(
-                        'promotionGrid'
-                    );
+                    for(const id of ['launchGrid','preorderGrid','promotionGrid'])if(!carouselIntervals.has(id))startAutoScroll(id);
                 }
 
                 startComboCoverRotator();
 
                 updateTimers();
-                setInterval(updateTimers, 1000);
-                setInterval(refreshSpecialOfferValues, 30000);
-
-            } catch (err) {
-                console.error('Erro ao carregar as abas da planilha:', err);
-                showError();
+                mcoCatalogState='ready';
+                if(!mcoCatalogTimersStarted){
+                    mcoCatalogTimersStarted=true;
+                    setInterval(()=>mcoRunCatalogRender(updateTimers),1000);
+                    setInterval(()=>mcoRunCatalogRender(refreshSpecialOfferValues),30000);
+                }
+            } catch(err){
+                console.error('[MCO] '+phase,err);
+                showError(phase);
             }
         }
-
-
-        function showError(message,partial=[]) {
-            document.getElementById('loadingContainer').style.display = 'none';
-            document.getElementById('mainContent').style.display = 'none';
-            document.getElementById('errorContainer').style.display = 'block';
-            document.getElementById('mcoCatalogErrorDetail').textContent=message||'Não conseguimos sincronizar os jogos. Verifique a conexão e tente novamente.';
-            mcoShowCatalogPreview(partial);
+        function mcoRetryCatalog(){return fetchCatalogFromSheets();}
+        function mcoRunCatalogRender(fn){
+            if(mcoCatalogState!=='ready'&&mcoCatalogState!=='rendering')return false;
+            try{return fn();}catch(err){
+                if(mcoCatalogState==='rendering')throw err;
+                console.error('[MCO] MCO-VIEW',err);showError('MCO-VIEW');return false;
+            }
+        }
+        function mcoCatalogCanBuy(){return mcoCatalogState==='ready';}
+        function showError(kind='MCO-SYNC'){
+            mcoCatalogState='failed';
+            const code=['MCO-SYNC','MCO-VIEW','MCO-EMPTY'].includes(kind)?kind:'MCO-SYNC';
+            // No cached price or partially loaded purchase path. Existing payment confirmations are independent.
+            selectedCart=[];pendingPurchaseGameId=null;
+            document.getElementById('bottomBar')?.classList.remove('active');
+            for(const cleanup of [closePurchaseConfirm,closeModal,()=>toggleInstagramPopup(false),()=>mcoPlexSetDetailMode(false),()=>document.getElementById('mcoConsoleOnboarding')?.classList.remove('visible')]){
+                try{cleanup();}catch(err){console.warn('[MCO] Fechamento de visualização:',err);}
+            }
+            const errorBox=document.getElementById('errorContainer');
+            document.getElementById('loadingContainer').style.display='none';
+            document.getElementById('mainContent').style.display='none';
+            errorBox.style.display='block';
+            const messages={
+                'MCO-SYNC':'Não conseguimos sincronizar todas as categorias agora. Tente novamente. As compras ficam em pausa até o carregamento completo.',
+                'MCO-VIEW':'Os dados chegaram, mas encontramos um bug ao exibir os jogos. Tente novamente para continuar.',
+                'MCO-EMPTY':'Não encontramos jogos disponíveis nesta rodada. Tente novamente em instantes.'
+            };
+            document.getElementById('mcoCatalogErrorDetail').textContent=messages[code]+' Ainda não é Game Over!';
+            const category=MCO_HOME_CATEGORIES.find(c=>c.key===mcoCategoryRoute)||MCO_HOME_CATEGORIES.find(c=>c.key===categoryKey(new URLSearchParams(location.search).get('categoria')))||MCO_HOME_CATEGORIES.find(c=>c.key===categoryKey(document.getElementById('categorySelect')?.value))||(mcoHomeFeedMode?MCO_HOME_CATEGORIES.find(c=>c.key===categoryKey(instagramCategory)):null);
+            const section=selectedSearchGameId?'Página do jogo':category?category.title:'Home / busca';
+            const timestamp=new Date().toISOString();
+            const reference=code+'-'+Date.now().toString(36).toUpperCase()+'-'+(++mcoCatalogErrorSequence);
+            document.getElementById('mcoErrorReference').textContent='Código: '+reference;
+            // Sem URL completa, identificadores do cliente, pedidos, tokens ou exceções internas.
+            const report='Olá, MCO GAMES! Encontrei um bug na loja. Podem verificar?\nSeção: '+section+'\nCódigo: '+reference+'\nHorário (UTC): '+timestamp+'\nVersão: 2M.3.87';
+            document.getElementById('mcoErrorContact').href='https://wa.me/'+PHONE_NUMBER+'?text='+encodeURIComponent(report);
+            try{document.getElementById('mcoErrorTitle').focus({preventScroll:true});errorBox.scrollTop=0;}catch(_){}
         }
 
         function populateCategories() {
@@ -7309,6 +7332,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             const platformGames = getPlatformFilteredGames(games);
             const categoryNames=platformGames.map(g=>g.category);
             if(mcoGetCatalogListings().length)categoryNames.push('Catálogo');
+            const previousCategory=MCO_HOME_CATEGORIES.find(c=>c.key===categoryKey(previousValue));
+            if(previousCategory)categoryNames.push(previousCategory.category);
             const categories = getOrderedCategories(categoryNames);
 
             categories.forEach(cat => {
@@ -7324,7 +7349,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                     categoryKey(option.value) === categoryKey(previousValue)
                 );
 
-            select.value = canKeepPrevious ? previousValue : 'ALL';
+            const previousOption=[...select.options].find(option=>categoryKey(option.value)===categoryKey(previousValue));
+            select.value = canKeepPrevious&&previousOption ? previousOption.value : 'ALL';
         }
 
         function getPlatformData(game, platform) {
@@ -7444,6 +7470,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
 
         function toggleSelectType(gameId, type) {
+            if(!mcoCatalogCanBuy())return;
             const game = games.find(g => g.id === gameId);
             if (!game) return;
 
@@ -7506,6 +7533,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         let pendingPurchaseGameId = null;
 
         function buyGameDirect(event, gameId) {
+            if(!mcoCatalogCanBuy())return;
             event.stopPropagation();
             if(window.matchMedia('(max-width: 800px)').matches&&!mcoIsCurrentFeedGame(gameId)&&!document.body.classList.contains('mco-plex-detail-active'))return;
 
@@ -7572,6 +7600,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
 
         function confirmPurchaseChoice() {
+            if(!mcoCatalogCanBuy())return;
             if (!pendingPurchaseGameId) return;
             const requiresCheck = mcoOrderNeedsAvailabilityCheck();
             closePurchaseConfirm();
@@ -7593,6 +7622,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             });
         }
         function mcoRequestAvailabilityWhatsApp() {
+            if(!mcoCatalogCanBuy())return;
             if (!selectedCart.length) return;
             const message = '🎮 *MCO GAMES — CONSULTA DE COMPRA*\n\n' +
                 'Olá! Tenho interesse nos seguintes jogos:\n\n' +
@@ -8411,6 +8441,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
 
         function openGameById(gameId, updateUrl = true, openOptions = {}) {
+            if(mcoCatalogState!=='ready'&&mcoCatalogState!=='rendering')return false;
             const game = resolveGameReference(gameId);
             if (!game) return false;
 
@@ -11426,7 +11457,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             updateSearchClearButton();
             toggleInstagramPopup(false);
             document.title = 'MCO GAMES — Sua Loja Digital';
-            renderGames();
+            if(mcoCatalogState==='failed')mcoRetryCatalog();else renderGames();
 
             if (typeof closeCompactMobileSearch === 'function') closeCompactMobileSearch(true);
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -11687,7 +11718,10 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
         function getInstagramCategories() {
             const platformGames = getPlatformFilteredGames(games);
-            const cats = getOrderedCategories(platformGames.map(g => g.category));
+            const names=platformGames.map(g=>g.category);
+            const selected=MCO_HOME_CATEGORIES.find(c=>c.key===categoryKey(instagramCategory));
+            if(selected)names.push(selected.category);
+            const cats=getOrderedCategories(names);
             return ['ALL', ...cats];
         }
 
@@ -13328,7 +13362,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
 
 
-        function renderInstagramView() {
+        function renderInstagramView(){return mcoRunCatalogRender(mcoRenderInstagramViewInternal);}
+        function mcoRenderInstagramViewInternal() {
             const viewer =
                 document.getElementById(
                     'igViewer'
@@ -13683,7 +13718,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                                               )
                                             : (
                                                 categoryKey(instagramCategory)==='catalogo'
-                                                    ? mcoGetCatalogListings(platformVal)
+                                                    ? mcoGetCatalogListings(selectedPlatformFilter)
                                                     : platformGames.filter(
                                                         game =>
                                                             instagramCategory === 'ALL' ||
@@ -14808,7 +14843,8 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             return true;
         }
 
-        function renderGames() {
+        function renderGames(){return mcoRunCatalogRender(mcoRenderGamesInternal);}
+        function mcoRenderGamesInternal() {
             if(selectedSearchGameId)mcoCategoryRoute='';
             const catalogContainer = document.getElementById('catalogContainer');
             const layout = document.getElementById('instagramLayout');
@@ -15144,6 +15180,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
 
         function openPaymentModal() {
+            if(!mcoCatalogCanBuy())return;
             if (selectedCart.length === 0) return;
             mcoPrecisaConsulta = mcoOrderNeedsAvailabilityCheck();
             // Sem o link de cartão, vaga sem estoque confirmado segue por consulta (regra de sempre).
@@ -15180,6 +15217,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
 
         function mcoCardViaWhatsApp() {
+            if(!mcoCatalogCanBuy())return;
             const message = buildWhatsAppOrderMessage('CARD');
             window.open(`https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(message)}`, '_blank');
             closePaymentModal();
@@ -15187,6 +15225,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
 
         async function mcoGerarLinkCartao(metodo = 'cartao', whatsapp = '') {
+            if(!mcoCatalogCanBuy())return;
             const ehPix = metodo === 'pix';
             const foneCli = mcoWaNormalizar(whatsapp) || mcoWaNormalizar((document.getElementById('mcoWaInput') || {}).value);
             const step = document.getElementById('cardStep'), txt = document.getElementById('cardStepText');
@@ -15197,8 +15236,9 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             const pixBox = document.querySelector('#paymentOverlay .payment-total-box'); if (pixBox) pixBox.style.display = 'none';
             box.style.display = 'none'; link.style.display = 'none'; wa.style.display = 'none';
             txt.innerText = 'Gerando seu link seguro de pagamento…';
-            let itens;
+            let itens,orderItemsText;
             try {
+                orderItemsText=buildOrderItemsText();
                 itens = selectedCart.map(item => {
                     const game = games.find(g => g.id === item.gameId);
                     if (!game || !game.sheetName || !game.sheetId) {
@@ -15222,7 +15262,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 clearTimeout(timer);
                 const r = await resp.json();
                 if (!r || !r.ok || !/^https:\/\//.test(r.url || '')) throw new Error((r && r.erro) || 'Não foi possível gerar o link.');
-                try { sessionStorage.setItem('mcoPedidoCartao', JSON.stringify({ pedido: r.pedido, itens: buildOrderItemsText(), total: r.total })); } catch (_) {}
+                try { sessionStorage.setItem('mcoPedidoCartao', JSON.stringify({ pedido: r.pedido, itens: orderItemsText, total: r.total })); } catch (_) {}
                 document.getElementById('cardTotalValue').innerText = mcoWholeMoney(r.total);
                 document.querySelector('#cardTotalBox small').innerText = ehPix ? 'Total no Pix' : 'Total no cartão';
                 document.getElementById('cardTotalNote').innerText = ehPix ? 'valor do anúncio · QR Code e copia e cola na próxima tela' : 'à vista pelo valor do anúncio · parcelado com os juros calculados no pagamento';
@@ -15279,6 +15319,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         else mcoConferirRetornoCartao();
 
         function selectPaymentMethod(method) {
+            if(!mcoCatalogCanBuy())return;
             if (method === 'PIX' && mcoPrecisaConsulta) {
                 closePaymentModal();
                 mcoRequestAvailabilityWhatsApp();
@@ -15312,6 +15353,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
 
         async function copyPixKey() {
+            if(!mcoCatalogCanBuy())return;
             const status = document.getElementById('pixCopiedStatus');
 
             try {
@@ -15335,6 +15377,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
         }
 
         function sendPixOrderToWhatsApp() {
+            if(!mcoCatalogCanBuy())return;
             const message = buildWhatsAppOrderMessage('PIX');
             const whatsappUrl = `https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(message)}`;
             window.open(whatsappUrl, '_blank');
@@ -24278,6 +24321,27 @@ body.mco-plex-lightbox-open { overflow:hidden !important; }
     animation:none!important;opacity:1!important;transform:none!important;
   }
 }
+</style>
+
+
+<style id="mco-gamer-recovery-2m387">
+#errorContainer.mco-gamer-error{box-sizing:border-box;width:min(100%,580px);margin:clamp(10px,4vh,32px) auto;padding:clamp(16px,4vw,34px);border:1px solid #315b76;border-radius:20px;background:radial-gradient(ellipse at top,#173148 0%,#101b2a 48%,#0b131e 100%);box-shadow:0 12px 44px #0005;color:#f3f8ff;text-align:center;overflow-wrap:anywhere;}
+#errorContainer .mco-error-emblem{width:60px;height:60px;margin:0 auto 10px;display:grid;place-items:center;color:#66dcff;border:1px solid #38799b;border-radius:18px;background:#102b40;box-shadow:0 0 24px #38c4ff26;}
+#errorContainer .mco-error-emblem svg{width:40px;height:40px;}
+#errorContainer .mco-error-kicker{font-size:.69rem;letter-spacing:.16em;color:#8cbacf;font-weight:800;}
+#errorContainer h2{margin:9px 0 5px;font-size:clamp(1.5rem,5vw,2.1rem);color:#72ddff;letter-spacing:.025em;}
+#errorContainer h3{font-size:clamp(1rem,3.7vw,1.18rem);color:#f1f7ff;margin:0 0 10px;}
+#errorContainer p{font-size:.9rem;line-height:1.48;color:#c1d0e1;margin:8px 0 12px;}
+#errorContainer .mco-error-action{display:flex;align-items:center;justify-content:center;min-height:46px;width:100%;max-width:360px;box-sizing:border-box;margin:12px auto;padding:12px 15px;border-radius:11px;font-family:inherit;font-size:.95rem;font-weight:800;text-decoration:none;cursor:pointer;}
+#errorContainer .mco-error-retry{background:#153b54;color:#f4fbff;border:1px solid #55cfff;}
+#errorContainer .mco-error-contact{background:#123e34;color:#d6ffeb;border:1px solid #50c995;}
+#errorContainer .mco-error-action:focus-visible,#errorContainer a:focus-visible{outline:2px solid #fff;outline-offset:3px;}
+#errorContainer .mco-error-help{margin-top:18px;}
+#errorContainer .mco-error-phone{display:block;color:#a9becd;font-size:.8rem;}
+#errorContainer .mco-error-home{display:inline-block;color:#9edbff;padding:10px;margin:5px 0 0;text-decoration:underline;font-weight:700;}
+#errorContainer .mco-error-reference{font-size:.73rem;color:#9cbbcf;margin:5px 0;}
+#errorContainer .mco-error-footer{border-top:1px solid #30475b;padding-top:12px;margin-bottom:0;color:#9eb6c9;font-size:.75rem;}
+@media(max-width:800px){#errorContainer.mco-gamer-error{margin:8px auto;max-height:calc(100% - 16px)!important;padding:16px 14px;overflow:auto!important;}#errorContainer .mco-error-emblem{width:48px;height:48px;}#errorContainer .mco-error-emblem svg{width:34px;height:34px;}#errorContainer .mco-error-action{margin:9px auto;}#errorContainer .mco-error-help{margin-top:12px;}}
 </style>
 
 </body>
