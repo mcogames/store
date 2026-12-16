@@ -3385,7 +3385,28 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
 <style>
 .mco-smart-section{margin:0 0 24px}.mco-smart-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}.mco-smart-heading h2{font-size:1.05rem}.mco-smart-heading a{color:var(--accent-green);font-size:.8rem;text-decoration:none}.mco-smart-grid{display:flex;gap:12px;overflow-x:auto;padding:3px 0 10px}.mco-smart-item{position:relative;flex:0 0 155px;min-width:0}.mco-smart-item .mco-chome-game{height:100%}.mco-favorite-button{border:1px solid #526274;background:#101923;color:#fff;border-radius:10px;min-width:38px;min-height:36px;font-size:22px;cursor:pointer;line-height:1}.mco-favorite-button[aria-pressed=true]{color:#ff6384;border-color:#ff6384}.mco-smart-item>.mco-favorite-button{position:absolute;right:7px;top:7px;z-index:3}.card-info>.mco-favorite-button{align-self:flex-end}.mco-smart-section p{color:var(--text-muted);font-size:.85rem}@media(max-width:800px){.mco-smart-item{flex-basis:132px}}
 </style>
-</head>
+<script id="mco-smooth-motion">
+function mcoSmoothRail(el,direction=1){
+ if(el._mcoMotionStop)el._mcoMotionStop();
+ const controller=new AbortController(),signal=controller.signal;let raf=0,last=0,v=0,pos=el.scrollLeft,hover=false,held=false,until=0,visible=true,dir=direction;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const on=(name,fn)=>el.addEventListener(name,fn,{passive:true,signal});
+ on('pointerenter',e=>{if(e.pointerType==='mouse')hover=true;});on('pointerleave',()=>hover=false);
+ on('pointerdown',()=>{held=true;v=0;});on('pointerup',()=>{held=false;until=performance.now()+1600;});on('pointercancel',()=>{held=false;until=performance.now()+1600;});
+ window.addEventListener('pointerup',()=>{if(held){held=false;until=performance.now()+1600;}},{signal,passive:true});
+ on('wheel',()=>{v=0;until=performance.now()+1600;});on('scroll',()=>{if(Math.abs(el.scrollLeft-pos)>1.5)pos=el.scrollLeft;});
+ const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(e=>{visible=e[0].isIntersecting;}):null;observer?.observe(el);
+ el._mcoMotionStop=()=>{cancelAnimationFrame(raf);controller.abort();observer?.disconnect();};
+ function tick(now){if(!el.isConnected){el._mcoMotionStop();return;}const dt=last?Math.min(40,now-last):0;last=now;
+ const max=el.scrollWidth-el.clientWidth;
+ if(!visible||document.hidden||reduced.matches||max<2||!el.clientWidth){v=0;pos=el.scrollLeft;}
+ else {const pause=hover||held||now<until||el.contains(document.activeElement);if(!pause){if(pos>=max-.5)dir=-1;if(pos<=.5)dir=1;}
+ v+=((pause?0:dir*20)-v)*Math.min(1,dt/100);if(pause&&Math.abs(v)<.4)v=0;
+ if(held||now<until){v=0;pos=el.scrollLeft;}else if(v){pos=Math.max(0,Math.min(max,pos+v*dt/1000));el.scrollLeft=pos;}}
+ raf=requestAnimationFrame(tick);}
+ raf=requestAnimationFrame(tick);
+}
+</script></head>
 <body>
 
     <div
@@ -4201,8 +4222,7 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
             const durationMs=Math.max(36000,displayGames.length*4300);
             const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             let startedAt=null;
-            let pausedAt=0;
-            let pausedTotal=0;
+            let motionTime=0,motionLast=0,motionRate=1;
             let paused=false;
             let hoverTarget=null;
 
@@ -4215,11 +4235,11 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
             const onPointerEnter=()=>{
                 if(paused||reducedMotion)return;
                 paused=true;
-                pausedAt=performance.now();
+
             };
             const onPointerLeave=()=>{
                 if(!paused||reducedMotion)return;
-                pausedTotal+=performance.now()-pausedAt;
+
                 paused=false;
             };
 
@@ -4268,7 +4288,11 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
                 const baseTileSize=targetTileSize;
                 const minScale=mobileNow?.38:.40;
 
-                const elapsed=(paused?pausedAt:now)-startedAt-pausedTotal;
+                const dt=motionLast?Math.min(48,now-motionLast):0; motionLast=now;
+                motionRate+=((paused?0:1)-motionRate)*Math.min(1,dt/100);
+                if(paused&&motionRate<.015)motionRate=0;
+                if(!document.hidden)motionTime+=dt*motionRate;
+                const elapsed=motionTime;
                 const cycleProgress=reducedMotion?0:((elapsed%durationMs)/durationMs);
                 const distance=cycleProgress*groupWidth;
                 const trackX=-groupWidth+distance;
@@ -4439,7 +4463,7 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
                 track.append(firstGroup,secondGroup);
                 grid.replaceChildren(track);
 
-                let frame=0,lastTime=0,groupWidth=0,logicalScroll=0,resumeTimer=0,paused=false,visible=true,disposed=false;
+                let frame=0,lastTime=0,groupWidth=0,logicalScroll=0,resumeTimer=0,paused=false,visible=true,disposed=false,velocity=0,hovered=false,held=false;
                 const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 const speed=22; // px/s — movimento lento para não competir com a leitura.
                 const normalizePosition=()=>{
@@ -4450,14 +4474,14 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
                 };
                 const pause=()=>{
                     paused=true;
-                    logicalScroll=grid.scrollLeft;
                     grid.classList.add('mco-home-carousel-paused');
                     if(resumeTimer)clearTimeout(resumeTimer);
                 };
                 const resumeSoon=()=>{
                     if(resumeTimer)clearTimeout(resumeTimer);
                     resumeTimer=setTimeout(()=>{
-                        normalizePosition();
+                        if(hovered||held||grid.contains(document.activeElement))return;
+                        logicalScroll=grid.scrollLeft;
                         paused=false;
                         grid.classList.remove('mco-home-carousel-paused');
                         lastTime=0;
@@ -4466,9 +4490,12 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
                 const onVisibility=()=>{if(document.visibilityState!=='visible')lastTime=0;};
                 const tick=now=>{
                     if(disposed||!grid.isConnected)return;
-                    if(!paused&&!reduceMotion&&visible&&document.visibilityState==='visible'&&groupWidth>grid.clientWidth+8){
+                    if(!reduceMotion&&visible&&document.visibilityState==='visible'&&groupWidth>grid.clientWidth+8){
                         const elapsed=lastTime?Math.min(48,now-lastTime):16;
-                        const distance=speed*elapsed/1000;
+                        velocity += ((paused?0:speed)-velocity)*Math.min(1,elapsed/100);
+                        if(paused&&velocity<0.4)velocity=0;
+                        const distance=velocity*elapsed/1000;
+                        if(distance>0){
                         if(direction==='ltr'){
                             // Os cartões se deslocam visualmente da esquerda para a direita.
                             logicalScroll-=distance;
@@ -4479,20 +4506,21 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
                             if(logicalScroll>=groupWidth)logicalScroll-=groupWidth;
                         }
                         grid.scrollLeft=logicalScroll;
-                    }
+                        }
+                    }else velocity=0;
                     lastTime=now;
                     frame=requestAnimationFrame(tick);
                 };
-                const onPointerEnter=event=>{if(event.pointerType==='mouse')pause();};
-                const onPointerLeave=event=>{if(event.pointerType==='mouse')resumeSoon();};
-                const onPointerDown=()=>pause();
-                const onPointerUp=()=>resumeSoon();
+                const onPointerEnter=event=>{if(event.pointerType==='mouse'){hovered=true;pause();}};
+                const onPointerLeave=event=>{if(event.pointerType==='mouse'){hovered=false;resumeSoon();}};
+                const onPointerDown=()=>{held=true;velocity=0;pause();};
+                const onPointerUp=()=>{held=false;resumeSoon();};
                 const onTouchStart=()=>pause();
                 const onTouchEnd=()=>resumeSoon();
                 const onWheel=()=>{pause();resumeSoon();};
                 const onFocusIn=()=>pause();
                 const onFocusOut=event=>{if(!grid.contains(event.relatedTarget))resumeSoon();};
-                const onScroll=()=>{if(paused)logicalScroll=grid.scrollLeft;};
+                const onScroll=()=>{if(paused&&velocity===0)logicalScroll=grid.scrollLeft;};
                 grid.addEventListener('pointerenter',onPointerEnter,{passive:true});
                 grid.addEventListener('pointerleave',onPointerLeave,{passive:true});
                 grid.addEventListener('pointerdown',onPointerDown,{passive:true});
@@ -4705,17 +4733,17 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
             try{localStorage.setItem(MCO_FAVORITES_KEY,JSON.stringify([...mcoFavorites]));}catch(_){}
             document.querySelectorAll('.mco-favorite-button').forEach(mcoSyncFavoriteButton);
             if(new URLSearchParams(location.search).get('explorar')==='favorites'&&!selectedSearchGameId)renderGames();
-            else {const home=document.getElementById('mcoSmartHome');if(home)mcoSmartHome(home);}
+            else {const home=document.getElementById('mcoSmartHome');if(home){const positions=[...home.querySelectorAll(".mco-smart-section")].map(x=>[x.dataset.smartKey,x.querySelector(".mco-smart-grid")?.scrollLeft||0]);mcoSmartHome(home);for(const [key,pos] of positions){const rail=home.querySelector(`[data-smart-key="${key}"] .mco-smart-grid`);if(rail)rail.scrollLeft=pos;}}}
         },true);
         function mcoSmartItems(key){const list=mcoDiscoveryList();const recent=getRecentlyViewedGames();if(key==='favorites')return list.filter(g=>mcoFavorites.has(getGameInternalIdentity(g)));if(key==='recent')return recent.filter(g=>list.includes(g));return getPersonalizedGames(list.filter(g=>!recent.includes(g)&&!mcoFavorites.has(getGameInternalIdentity(g))));}
         function mcoSmartHome(target){
             target.replaceChildren();
             for(const [key,title] of [['recent','Continue explorando'],['for-you',isPersonalizationReady()?'Selecionados para você':'Descubra novos jogos'],['favorites','Minha lista de desejos']]){
                 const items=mcoSmartItems(key);if(!items.length&&key!=='favorites')continue;
-                const section=document.createElement('section');section.className='mco-smart-section';
+                const section=document.createElement('section');section.className='mco-smart-section';section.dataset.smartKey=key;
                 const head=document.createElement('div');head.className='mco-smart-heading';const h=document.createElement('h2');h.textContent=title;
                 const a=document.createElement('a');a.href=getStoreBaseUrl()+'?explorar='+key;a.textContent='Ver todos ('+items.length+') →';head.append(h,a);section.append(head);
-                const grid=document.createElement('div');grid.className='mco-smart-grid';items.slice(0,8).forEach(g=>{const wrap=document.createElement('div');wrap.className='mco-smart-item';wrap.append(mcoHomeGameCard(g),mcoFavoriteButton(g));grid.append(wrap);});section.append(grid);
+                const grid=document.createElement('div');grid.className='mco-smart-grid';items.slice(0,key==='recent'?15:8).forEach(g=>{const wrap=document.createElement('div');wrap.className='mco-smart-item';wrap.append(mcoHomeGameCard(g),mcoFavoriteButton(g));grid.append(wrap);});section.append(grid);mcoSmoothRail(grid,key==='for-you'?-1:1);
                 if(!items.length){const p=document.createElement('p');p.textContent='Toque no coração de um jogo para salvar aqui.';section.append(p);}target.append(section);
             }
         }
@@ -10117,6 +10145,7 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
                 )
                 .forEach(
                     carousel => {
+                        if(document.hidden||carousel.closest('.card')?.matches(':hover, :focus-within')||carousel.matches(':hover, :focus-within'))return;
                         const images =
                             carousel.querySelectorAll(
                                 '.combo-cover-image'
@@ -21855,7 +21884,7 @@ body > .container { padding-top: 12px !important; }
   #mcoCategoryHome .mco-home-carousel[data-carousel-direction="ltr"]::before,
   #mcoCategoryHome .mco-home-carousel[data-carousel-direction="rtl"]::before { content:none !important; }
   #mcoCategoryHome .mco-home-carousel-static { overflow-x:auto !important; }
-  #mcoCategoryHome .mco-home-carousel.mco-home-carousel-paused { scroll-snap-type:x proximity !important; }
+  #mcoCategoryHome .mco-home-carousel.mco-home-carousel-paused { scroll-snap-type:none !important; }
 
   /* Product detail mode always provides a clear route back to the list. */
   .mco-mobile-feed-header { pointer-events:none !important; }
@@ -21958,7 +21987,7 @@ body > .container { padding-top: 12px !important; }
   #mcoCategoryHome .mco-home-carousel .mco-chome-platforms { font-size:.68rem !important; }
   #mcoCategoryHome .mco-home-carousel .mco-chome-price { font-size:.92rem !important; }
   #mcoCategoryHome .mco-home-carousel-static { overflow-x:auto !important; }
-  #mcoCategoryHome .mco-home-carousel.mco-home-carousel-paused { scroll-snap-type:x proximity !important; }
+  #mcoCategoryHome .mco-home-carousel.mco-home-carousel-paused { scroll-snap-type:none !important; }
 }
 @media (prefers-reduced-motion:reduce) {
   #mcoCategoryHome .mco-home-carousel-track { scroll-behavior:auto !important; }
@@ -24601,6 +24630,8 @@ body.mco-plex-lightbox-open { overflow:hidden !important; }
       <h2 id="mxTitle"></h2>
       <p id="mxDetail"></p>
     </div>
+    <div id="mxPreview" class="mx-preview" hidden></div>
+    <div id="mxCount" class="mx-count" hidden></div>
     <div class="mx-actions">
       <button id="mxGo" type="button"></button>
       <button id="mxNext" type="button">Outra dica</button>
@@ -24869,6 +24900,16 @@ body.mco-plex-lightbox-open { overflow:hidden !important; }
         byId('mxTip').hidden = false;
         launcher.hidden = true;
         box.hidden = false;
+        const preview=byId('mxPreview');preview.replaceChildren();
+        const items=Array.isArray(tip.items)?tip.items:[];
+        preview.hidden=!items.length;byId('mxCount').hidden=!items.length;
+        byId('mxCount').textContent=items.length+' JOGOS ENCONTRADOS';
+        for(const item of items.slice(0,12)){
+            const b=document.createElement('button');b.type='button';b.title=item.name;
+            const url=mcoPlexSafeImageUrl(item.img);if(url){const img=document.createElement('img');img.src=url;img.alt='';img.loading='lazy';b.append(img);}
+            const label=document.createElement('span');label.textContent=item.name;b.append(label);b.addEventListener('click',()=>openGame(item.id));preview.append(b);
+        }
+        mcoSmoothRail(preview,1);
         box.scrollTop = 0;
         stopTimer();
         if (!position(box) && !manual) { close(); return; }
@@ -25078,5 +25119,9 @@ body.mco-plex-lightbox-open { overflow:hidden !important; }
 })();
 </script>
 
-</body>
+<style id="mco-motion-hud">
+#mcoSmartHome,.mco-smart-section,.mco-smart-grid{min-width:0;max-width:100%;box-sizing:border-box}.mco-smart-section{overflow:hidden}.mco-smart-grid,.mx-preview{scroll-snap-type:none!important;scroll-behavior:auto!important;overscroll-behavior-x:contain;scrollbar-width:none}.mco-smart-grid::-webkit-scrollbar,.mx-preview::-webkit-scrollbar{display:none}
+@media(min-width:801px){#mcoSmartHome{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}#mcoSmartHome [data-smart-key=favorites]{grid-column:1/-1}#mcoSmartHome .mco-smart-heading{flex-wrap:wrap}#mcoSmartHome .mco-smart-grid{mask-image:linear-gradient(to right,#000 0%,#000 95%,transparent 100%)}}
+#mcoExplorer{--mx-accent:var(--accent-green,#18b8ff);width:min(360px,calc(100% - 32px));border-radius:4px 22px 4px 22px;border-color:var(--mx-accent);background:linear-gradient(135deg,#16334a,#0b1625 65%,#101323);box-shadow:0 0 18px #18b8ff22,0 12px 36px #0009;padding:14px 16px 8px}#mcoExplorer .mx-head{border-bottom:1px solid #35536a;padding-bottom:8px}#mxBrand:after{content:'DISCOVERY SYSTEM';display:block;font-size:8px;letter-spacing:.16em;color:var(--mx-soft)}#mxTip h2{font-size:1.12rem;margin-top:12px}#mcoExplorer #mxGo{background:linear-gradient(110deg,#0878d1,var(--mx-accent));color:#fff;border-radius:3px 12px 3px 12px}#mcoExplorer #mxNext{border-radius:3px 12px 3px 12px}.mx-preview{display:flex;gap:8px;overflow-x:auto;margin:12px 0 6px}.mx-preview button{flex:0 0 88px;min-width:0;text-align:left!important}.mx-preview img{display:block;width:88px;aspect-ratio:1;object-fit:cover;border-radius:6px;border:1px solid #35536a}.mx-preview span{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}.mx-count{font-size:10px;letter-spacing:.08em;color:#79e2c4;font-weight:800}.mx-count:before{content:'● ';}#mcoExplorer:not([hidden]){animation:mcoHudIn .24s ease-out}@keyframes mcoHudIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){#mcoExplorer{animation:none!important}}@media(max-width:800px){#mcoExplorer{width:min(332px,calc(100% - 24px))}}
+</style></body>
 </html>
