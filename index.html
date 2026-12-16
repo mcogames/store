@@ -8555,7 +8555,7 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
 
             rememberViewedGame(game);
             selectedSearchGameId = game.id;
-            if (search) search.value = game.name;
+            if (search) search.value = ''; // Mantém a busca global vazia ao abrir um jogo.
             if (categorySelect) categorySelect.value = 'ALL';
             instagramInitialTargetGameRef = '';
             instagramTransitionDirection = 0;
