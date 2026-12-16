@@ -3376,6 +3376,12 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
 }
 </style>
 
+<style id="mco-explorer-page-style">
+.mco-explorer-page{padding:24px;margin:0 0 22px;border:1px solid var(--border-color);border-radius:18px;background:linear-gradient(120deg,#102d43,var(--card-bg));color:var(--text-main)}
+.mco-explorer-page button{display:block;margin-bottom:20px;background:transparent;color:var(--accent-green);border:0;cursor:pointer;font-weight:800;min-height:40px}
+.mco-explorer-page small{color:var(--accent-green);font-weight:900;letter-spacing:.12em}.mco-explorer-page h1{font-size:clamp(1.6rem,4vw,2.8rem);margin:8px 0}.mco-explorer-page p{color:var(--text-muted);line-height:1.5}
+@media(max-width:800px){#catalogContainer:has(.mco-explorer-page){display:block!important}.mco-explorer-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mco-explorer-page{padding:16px}}
+</style>
 </head>
 <body>
 
@@ -8757,6 +8763,10 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
                 openGameById(ref, false);
             } else if (selectedSearchGameId) {
                 backFromProductMode(false);
+            } else if (new URLSearchParams(location.search).has('explorar') || document.querySelector('.mco-explorer-page')) {
+                mcoCategoryRoute=''; mcoCampaignRouteId=''; mcoHomeFeedMode=false;
+                document.getElementById('searchInput').value=''; document.getElementById('categorySelect').value='ALL';
+                updateSearchClearButton(); renderGames();
             }
         });
 
@@ -11542,6 +11552,7 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
         }
 
         function handleCatalogFilterInput() {
+            mcoExitExplorerRoute();
             if(mcoCategoryRoute){mcoCategoryRoute='';if(window.history?.replaceState)window.history.replaceState({},'',getStoreBaseUrl());}
             // Qualquer nova digitação ou troca de categoria encerra o modo produto.
             if (selectedSearchGameId) {
@@ -13508,6 +13519,7 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
 
         function renderInstagramView(){return mcoRunCatalogRender(mcoRenderInstagramViewInternal);}
         function mcoRenderInstagramViewInternal() {
+            if (new URLSearchParams(location.search).has('explorar') && !selectedSearchGameId) return mcoRenderGamesInternal();
             const viewer =
                 document.getElementById(
                     'igViewer'
@@ -14998,6 +15010,32 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
         }
 
         function renderGames(){return mcoRunCatalogRender(mcoRenderGamesInternal);}
+        function mcoExplorerCollection() {
+            const params = new URLSearchParams(location.search);
+            const key = params.get('explorar') || '';
+            if (!key || key.length > 180) return null;
+            const list = mcoDiscoveryList();
+            const genre = params.get('genero') || '';
+            const headings = {'combo':'Combos','audio/pt':'Voz em português','recent':'Vistos recentemente','discover':'Explore a loja','special/genre':'Ofertas do mesmo gênero'};
+            const categories = {'promocao':'Promoções','oferta-relampago':'Ofertas relâmpago','pre-venda':'Pré-vendas','lancamento-em-oferta':'Lançamentos em oferta'};
+            let title = headings[key], items = list;
+            if (key === 'combo') items = list.filter(g => g.isCombo);
+            else if (key === 'audio/pt') items = list.filter(g => mcoPlexArrayValue(g.psnVoiceLanguages).some(v => /^(?:portugues(?:\b|$)|portuguese(?:\b|$)|pt(?:[-_ ](?:br|pt))?$)/.test(mcoPlexNormalizeGenre(v))));
+            else if (key === 'recent') items = getRecentlyViewedGames().filter(g => list.includes(g));
+            else if (key.startsWith('genre/')) {
+                const k = key.slice(6); items = mcoDiscoveryGenreMatches(list,k);
+                title = items.flatMap(mcoPlexGetGenres).find(v => mcoPlexNormalizeGenre(v) === k) || 'Jogos por gênero';
+            } else if (key.startsWith('category/') && categories[key.slice(9)]) {
+                title = categories[key.slice(9)]; items = list.filter(g => categoryKey(g.category) === key.slice(9));
+            } else if (key === 'special/genre') {
+                const keys = genre.split('|').filter(Boolean);
+                items = list.filter(g => categoryKey(g.category) === 'promocao' && mcoPlexGetGenres(g).some(v => keys.includes(mcoPlexNormalizeGenre(v))));
+            } else if (key !== 'discover') return null;
+            return {title,items};
+        }
+        function mcoExitExplorerRoute() {
+            if (new URLSearchParams(location.search).has('explorar')) history.replaceState({},'',getStoreBaseUrl());
+        }
         function mcoRenderGamesInternal() {
             if(selectedSearchGameId)mcoCategoryRoute='';
             const catalogContainer = document.getElementById('catalogContainer');
@@ -15020,6 +15058,24 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
             mcoPlexSetDetailMode(false);
 
             syncPlatformFilterUi();
+            const collection = !searchVal && catVal === 'ALL' && !mcoCategoryRoute && mcoExplorerCollection();
+            if (collection) {
+                mcoHomeSetVisibility(false,false);
+                if(layout) layout.style.display='none';
+                if(mobileCategory) mobileCategory.style.display='none';
+                setFeatureSectionsVisible(false);
+                catalogContainer.replaceChildren();
+                const hero=document.createElement('section'); hero.className='mco-explorer-page';
+                const back=document.createElement('button'); back.type='button'; back.textContent='← Voltar à HOME'; back.onclick=goToStoreHome;
+                const kicker=document.createElement('small'); kicker.textContent='MCO EXPLORER';
+                const heading=document.createElement('h1'); heading.textContent=collection.title;
+                const meta=document.createElement('p'); meta.textContent=collection.items.length+' jogos • Explore a coleção ou faça uma nova busca na loja.';
+                hero.append(back,kicker,heading,meta); catalogContainer.append(hero);
+                const grid=document.createElement('div'); grid.className='category-grid mco-explorer-grid';
+                sortGamesForCurrentView(collection.items).forEach(g=>grid.append(createCardElement(g)));
+                if(!collection.items.length){const empty=document.createElement('p');empty.className='search-empty';empty.textContent='Nenhum jogo disponível nesta coleção no momento.';grid.append(empty);}
+                catalogContainer.append(grid); document.title=collection.title+' | MCO GAMES'; updateTimers(); return;
+            }
 
             // O endereço ?categoria=... é uma página exclusiva, nunca uma rolagem ao carrossel.
             const matchedCategory=mcoCategoryRoute?MCO_HOME_CATEGORIES.find(c=>c.key===mcoCategoryRoute):null;
@@ -24886,7 +24942,21 @@ body.mco-plex-lightbox-open { overflow:hidden !important; }
                 return;
             }
         }
-        showResults(tip);
+        const params = new URLSearchParams();
+        params.set('explorar',tip.key);
+        if(tip.key==='special/genre') {
+            const current=resolveGameReference(selectedSearchGameId || feedId());
+            params.set('genero',mcoPlexGetGenres(current).map(mcoPlexNormalizeGenre).join('|'));
+        }
+        close();
+        selectedSearchGameId=null; searchBeforeProductMode=''; mcoProductReturnContext=null;
+        mcoCategoryRoute=''; mcoCampaignRouteId=''; mcoHomeFeedMode=false;
+        byId('searchInput').value=''; byId('categorySelect').value='ALL';
+        instagramCategory='ALL'; instagramIndex=0;
+        window.history.pushState({},'',getStoreBaseUrl()+'?'+params.toString());
+        updateSearchClearButton(); hideSearchSuggestions();
+        if(typeof closeCompactMobileSearch==='function') closeCompactMobileSearch(true);
+        renderGames(); window.scrollTo({top:0,behavior:'auto'});
     }
     function sync() {
         frame = 0;
