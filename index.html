@@ -3235,6 +3235,30 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 
 
 
+
+<style id="mco-explorer-v1-styles">
+#mcoExplorer{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:99980;width:min(340px,calc(100vw - 28px));font-family:inherit;color:#f4f8fc;}
+#mcoExplorer[hidden]{display:none!important}
+#mcoExplorer .mco-explorer-card{overflow:hidden;border:1px solid rgba(75,176,226,.38);border-radius:17px;background:linear-gradient(145deg,rgba(15,29,43,.98),rgba(10,17,27,.98));box-shadow:0 16px 48px rgba(0,0,0,.42),0 0 26px rgba(32,174,230,.10);backdrop-filter:blur(14px);}
+#mcoExplorer .mco-explorer-head{display:flex;align-items:center;gap:9px;padding:12px 13px 9px;border-bottom:1px solid rgba(255,255,255,.07)}
+#mcoExplorer .mco-explorer-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#174e70,#15334b);color:#8ce0ff;font-size:18px;flex:0 0 auto}
+#mcoExplorer .mco-explorer-title{font-size:.78rem;font-weight:900;letter-spacing:.11em;color:#a9e6ff}
+#mcoExplorer .mco-explorer-sub{font-size:.67rem;color:#91a7b8;margin-top:2px}
+#mcoExplorer .mco-explorer-close{margin-left:auto;border:0;background:transparent;color:#9eb2c1;font-size:20px;cursor:pointer;padding:4px 7px;border-radius:8px}
+#mcoExplorer .mco-explorer-body{padding:13px 14px 14px}
+#mcoExplorer .mco-explorer-kicker{font-size:.65rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#71c8ef;margin-bottom:6px}
+#mcoExplorer .mco-explorer-message{font-size:.91rem;line-height:1.38;font-weight:850;color:#fff}
+#mcoExplorer .mco-explorer-detail{font-size:.76rem;line-height:1.45;color:#b6c5d1;margin-top:6px}
+#mcoExplorer .mco-explorer-actions{display:flex;gap:8px;margin-top:13px}
+#mcoExplorer .mco-explorer-go{flex:1;min-height:38px;border:1px solid #2786b7;border-radius:10px;background:linear-gradient(135deg,#176b9d,#145078);color:#fff;font-size:.75rem;font-weight:850;padding:8px 10px;cursor:pointer}
+#mcoExplorer .mco-explorer-next{min-width:40px;border:1px solid #344b5d;border-radius:10px;background:#152434;color:#c5d6e2;font-size:17px;cursor:pointer}
+#mcoExplorer .mco-explorer-foot{display:flex;justify-content:space-between;align-items:center;margin-top:9px;color:#7890a2;font-size:.62rem}
+#mcoExplorerLauncher{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:99979;width:48px;height:48px;border:1px solid #398cb4;border-radius:50%;background:linear-gradient(145deg,#174c6c,#102b41);color:#a8e8ff;box-shadow:0 8px 24px #0007;cursor:pointer;font-size:20px;display:none}
+#mcoExplorerLauncher.is-visible{display:grid;place-items:center}
+@media(max-width:520px){#mcoExplorer{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(330px,calc(100vw - 24px))}#mcoExplorerLauncher{right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px))}}
+@media(prefers-reduced-motion:reduce){#mcoExplorer *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+
 </head>
 <body>
 
@@ -11265,6 +11289,9 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
                 game?.id,
                 ...(Array.isArray(game?.comboNames) ? game.comboNames : []),
                 ...(Array.isArray(game?.comboCodes) ? game.comboCodes : []),
+                ...(Array.isArray(game?.psnGenres) ? game.psnGenres : []),
+                ...(Array.isArray(game?.genres) ? game.genres : []),
+                ...(Array.isArray(game?.genre) ? game.genre : [game?.genre]),
                 game?.isCombo ? 'combo pacote pack' : '',
                 game?.targetDate,
                 game?.oldPrice,
@@ -14859,6 +14886,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
             if (selectedSearchGameId) {
                 const detailGame = games.find(game => String(game.id) === String(selectedSearchGameId));
                 if (detailGame) {
+                    if (typeof window.mcoExplorerRememberGame === 'function') window.mcoExplorerRememberGame(detailGame);
                     mcoPlexRenderDetailPage(detailGame);
                     return;
                 }
@@ -24343,6 +24371,61 @@ body.mco-plex-lightbox-open { overflow:hidden !important; }
 #errorContainer .mco-error-footer{border-top:1px solid #30475b;padding-top:12px;margin-bottom:0;color:#9eb6c9;font-size:.75rem;}
 @media(max-width:800px){#errorContainer.mco-gamer-error{margin:8px auto;max-height:calc(100% - 16px)!important;padding:16px 14px;overflow:auto!important;}#errorContainer .mco-error-emblem{width:48px;height:48px;}#errorContainer .mco-error-emblem svg{width:34px;height:34px;}#errorContainer .mco-error-action{margin:9px auto;}#errorContainer .mco-error-help{margin-top:12px;}}
 </style>
+
+
+<div id="mcoExplorer" hidden aria-live="polite" aria-label="Dica MCO Explorer">
+ <div class="mco-explorer-card">
+  <div class="mco-explorer-head"><div class="mco-explorer-mark" aria-hidden="true">✦</div><div><div class="mco-explorer-title">MCO EXPLORER</div><div class="mco-explorer-sub">Uma descoberta para continuar explorando</div></div><button class="mco-explorer-close" type="button" data-mco-explorer-close aria-label="Fechar dica">×</button></div>
+  <div class="mco-explorer-body"><div class="mco-explorer-kicker" data-mco-explorer-kicker>Descoberta</div><div class="mco-explorer-message" data-mco-explorer-message></div><div class="mco-explorer-detail" data-mco-explorer-detail></div><div class="mco-explorer-actions"><button class="mco-explorer-go" type="button" data-mco-explorer-go>Explorar agora →</button><button class="mco-explorer-next" type="button" data-mco-explorer-next aria-label="Outra dica">↻</button></div><div class="mco-explorer-foot"><span data-mco-explorer-count>Dica personalizada</span><span>Você pode fechar quando quiser</span></div></div>
+ </div>
+</div>
+<button id="mcoExplorerLauncher" type="button" aria-label="Abrir dicas MCO Explorer" title="Descubra mais jogos">✦</button>
+<script id="mco-explorer-v1">
+(function(){
+ 'use strict';
+ if(window.__mcoExplorerV1Ready)return;window.__mcoExplorerV1Ready=true;
+ const KEY='mco_explorer_v1_state';let tips=[],index=0,activeTip=null,shown=false;
+ const $=sel=>document.querySelector(sel);
+ function readState(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(_){return {}}}
+ function saveState(patch){try{localStorage.setItem(KEY,JSON.stringify({...readState(),...patch}))}catch(_){}}
+ function allGames(){let list=[];try{if(typeof sourceGames!=='undefined'&&Array.isArray(sourceGames))list=sourceGames;else if(typeof games!=='undefined'&&Array.isArray(games))list=games}catch(_){}return list.filter(g=>g&&!g.isHidden&&g.name)}
+ function norm(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
+ function genresOf(g){if(typeof window.mcoPlexGetGenres==='function')return window.mcoPlexGetGenres(g);const a=[...(Array.isArray(g.psnGenres)?g.psnGenres:[]),...(Array.isArray(g.genres)?g.genres:[])];return [...new Set(a.map(x=>String(x||'').trim()).filter(Boolean))]}
+ function buildTips(){const list=allGames();if(!list.length)return [];
+  const out=[];const genreCounts=new Map();list.forEach(g=>genresOf(g).forEach(v=>{const k=String(v).trim();if(k)genreCounts.set(k,(genreCounts.get(k)||0)+1)}));
+  const popular=[...genreCounts.entries()].filter(x=>x[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  popular.forEach(([genre,count])=>out.push({type:'Gêneros',title:`Curte ${genre}?`,detail:`Encontramos ${count} jogos cadastrados com esse gênero. Explore outras opções e descubra sua próxima aventura.`,label:`Ver ${genre}`,action:'genre',value:genre,weight:5}));
+  const promos=list.filter(g=>/promo/i.test(String(g.category||'')));
+  if(promos.length)out.push({type:'Oportunidades',title:'Já conferiu as ofertas disponíveis?',detail:`Há ${promos.length} jogo(s) na área de promoção. Talvez aquele título que você queria esteja por lá.`,label:'Ver promoções',action:'category',value:'promocao',weight:4});
+  const preorder=list.filter(g=>/pré.?venda/i.test(String(g.category||'')));
+  if(preorder.length)out.push({type:'Novidades',title:'Quer ficar de olho no que está chegando?',detail:'Explore os jogos em pré-venda e conheça os próximos lançamentos.',label:'Ver pré-vendas',action:'category',value:'pre-venda',weight:3});
+  const launches=list.filter(g=>/lançamento/i.test(String(g.category||'')));
+  if(launches.length)out.push({type:'Novidades',title:'Tem novidade no catálogo!',detail:'Veja os lançamentos disponíveis e encontre algo novo para jogar.',label:'Ver lançamentos em oferta',action:'category',value:'lancamento-em-oferta',weight:3});
+  const combos=list.filter(g=>g.isCombo||/combo|pacote/i.test(String(g.name||'')));
+  if(combos.length)out.push({type:'Descoberta',title:'Já explorou nossos combos?',detail:'Alguns jogos aparecem em coleções e pacotes. Vale conferir as opções disponíveis.',label:'Buscar combos',action:'search',value:'combo',weight:2});
+  const viewed=readState().lastGameId;const current=list.find(g=>String(g.id)===String(viewed));
+  if(current){const same= list.filter(g=>String(g.id)!==String(current.id)&&genresOf(current).some(a=>genresOf(g).some(b=>norm(a)===norm(b)))).slice(0,1)[0];if(same)out.push({type:'Recomendação',title:`Se você gostou de ${current.name}...`,detail:`Talvez também curta ${same.name}. Veja se ele combina com seu estilo.`,label:'Conhecer recomendação',action:'game',value:String(same.id),weight:6});}
+  return out;
+ }
+ function pickTip(){tips=buildTips();if(!tips.length)return null;const last=readState().lastTipKey;let candidates=tips.filter(t=>t.type+'|'+t.title!==last);if(!candidates.length)candidates=tips;const recent=readState().recentTypes||[];candidates.sort((a,b)=>(a.weight||0)-(b.weight||0));const diverse=candidates.find(t=>!recent.slice(-2).includes(t.type));return diverse||candidates[(index++)%candidates.length]}
+ function render(){const el=$('#mcoExplorer');if(!el)return;activeTip=pickTip();if(!activeTip)return;el.querySelector('[data-mco-explorer-kicker]').textContent=activeTip.type;el.querySelector('[data-mco-explorer-message]').textContent=activeTip.title;el.querySelector('[data-mco-explorer-detail]').textContent=activeTip.detail;el.querySelector('[data-mco-explorer-go]').textContent=activeTip.label+' →';el.querySelector('[data-mco-explorer-count]').textContent=`${tips.length} caminhos de descoberta`;el.hidden=false;$('#mcoExplorerLauncher').classList.remove('is-visible');shown=true;saveState({lastTipKey:activeTip.type+'|'+activeTip.title,recentTypes:[...(readState().recentTypes||[]),activeTip.type].slice(-5),lastShownAt:Date.now()});}
+ function go(){if(!activeTip)return;const t=activeTip;close(false);if(t.action==='genre'||t.action==='search'){const input=$('#searchInput');if(input){input.value=t.value; if(typeof window.handleCatalogFilterInput==='function')window.handleCatalogFilterInput();else input.dispatchEvent(new Event('input',{bubbles:true}));input.focus({preventScroll:true});window.scrollTo({top:0,behavior:'smooth'});}return;}
+  if(t.action==='game'&&typeof window.openGameById==='function'){window.openGameById(t.value,true);return;}
+  if(t.action==='category'){const routeMap={promocao:'promocao','pre-venda':'pre-venda','lancamento-em-oferta':'lancamento-em-oferta'};const route=routeMap[t.value];if(route){if(typeof window.goToStoreHome==='function')window.goToStoreHome();const url=new URL(location.href);url.searchParams.set('categoria',route);location.href=url.toString();}}
+ }
+ function close(remember=true){const el=$('#mcoExplorer');if(el)el.hidden=true;$('#mcoExplorerLauncher')?.classList.add('is-visible');shown=false;if(remember)saveState({dismissedAt:Date.now()});}
+ function eligible(){const main=$('#mainContent');return !!(main&&getComputedStyle(main).display!=='none'&&allGames().length&& !document.hidden&&!$('#checkoutModal:not([hidden])')&&!$('#paymentModal:not([hidden])'));}
+ function init(){const el=$('#mcoExplorer');if(!el)return;el.querySelector('[data-mco-explorer-close]').addEventListener('click',()=>close());el.querySelector('[data-mco-explorer-next]').addEventListener('click',render);el.querySelector('[data-mco-explorer-go]').addEventListener('click',go);$('#mcoExplorerLauncher').addEventListener('click',render);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&shown)close(false)});
+  // Atraso e limite de frequência: a dica não interrompe a entrada na loja.
+  const state=readState();const elapsed=Date.now()-Number(state.lastShownAt||0);const delay=Math.max(18000,Math.min(45000,elapsed>86400000?22000:45000-elapsed));
+  setTimeout(()=>{if(eligible()&&!readState().dismissedForSession)render();else if(allGames().length)$('#mcoExplorerLauncher')?.classList.add('is-visible')},delay);
+  let lastRoute=location.href;const observer=new MutationObserver(()=>{if(!allGames().length)return;if(!shown&&$('#mcoExplorerLauncher')&&!$('#mcoExplorerLauncher').classList.contains('is-visible')&&readState().dismissedAt&&Date.now()-readState().dismissedAt>90000)$('#mcoExplorerLauncher').classList.add('is-visible')});observer.observe(document.body,{childList:true,subtree:true});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+ window.mcoExplorerRememberGame=function(game){if(game)saveState({lastGameId:String(game.id||''),lastGameName:String(game.name||'')})};
+})();
+</script>
 
 </body>
 </html>

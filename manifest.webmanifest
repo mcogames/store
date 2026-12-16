@@ -1,0 +1,17 @@
+{
+  "name": "MCO GAMES — Sua Loja Digital",
+  "short_name": "MCO GAMES",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1017",
+  "theme_color": "#101923",
+  "icons": [
+    {
+      "src": "./favicon-mco.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
