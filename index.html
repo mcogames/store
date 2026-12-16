@@ -3259,6 +3259,63 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
 @media(prefers-reduced-motion:reduce){#mcoExplorer *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 
+
+<style id="mco-plex-global-search-fix">
+/* Correção: manter a busca global visível também nas páginas cinematográficas PLEX. */
+body.mco-plex-detail-active header.mco-unified-toolbar > .controls {
+    display:flex !important;
+    flex:0 1 270px !important;
+    width:auto !important;
+    min-width:0 !important;
+    height:42px !important;
+    min-height:42px !important;
+    margin:0 !important;
+    padding:0 !important;
+    overflow:visible !important;
+}
+body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-box) {
+    display:none !important;
+}
+@media (min-width:801px) {
+    body.mco-plex-detail-active header.mco-unified-toolbar .controls .search-box {
+        display:flex !important;
+        flex:1 1 250px !important;
+        width:250px !important;
+        min-width:190px !important;
+        max-width:270px !important;
+        height:40px !important;
+        min-height:40px !important;
+        border:1px solid rgba(92,174,218,.48) !important;
+        border-radius:12px !important;
+        background:#101a26 !important;
+        overflow:visible !important;
+    }
+    body.mco-plex-detail-active header.mco-unified-toolbar .controls .search-input {
+        display:block !important;
+        width:100% !important;
+        min-width:0 !important;
+        height:38px !important;
+        padding:0 34px 0 36px !important;
+        opacity:1 !important;
+        pointer-events:auto !important;
+        color:#f3f8fc !important;
+        font-size:.82rem !important;
+    }
+    body.mco-plex-detail-active header.mco-unified-toolbar .controls .search-icon {
+        left:11px !important;
+        transform:translateY(-50%) !important;
+    }
+}
+@media (max-width:800px) {
+    body.mco-plex-detail-active header.mco-unified-toolbar > .controls {
+        flex:1 1 auto !important;
+        width:auto !important;
+        min-width:0 !important;
+        max-width:none !important;
+    }
+}
+</style>
+
 </head>
 <body>
 
@@ -21765,7 +21822,6 @@ body.mco-plex-detail-active > .container {
     overflow:visible !important;
 }
 body.mco-plex-detail-active .hero-section,
-body.mco-plex-detail-active .controls,
 body.mco-plex-detail-active #igMobileCategory,
 body.mco-plex-detail-active #mcoCategoryHome,
 body.mco-plex-detail-active #mcoCategoryLanding,
