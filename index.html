@@ -3386,23 +3386,28 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
 .mco-smart-section{margin:0 0 24px}.mco-smart-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}.mco-smart-heading h2{font-size:1.05rem}.mco-smart-heading a{color:var(--accent-green);font-size:.8rem;text-decoration:none}.mco-smart-grid{display:flex;gap:12px;overflow-x:auto;padding:3px 0 10px}.mco-smart-item{position:relative;flex:0 0 155px;min-width:0}.mco-smart-item .mco-chome-game{height:100%}.mco-favorite-button{border:1px solid #526274;background:#101923;color:#fff;border-radius:10px;min-width:38px;min-height:36px;font-size:22px;cursor:pointer;line-height:1}.mco-favorite-button[aria-pressed=true]{color:#ff6384;border-color:#ff6384}.mco-smart-item>.mco-favorite-button{position:absolute;right:7px;top:7px;z-index:3}.card-info>.mco-favorite-button{align-self:flex-end}.mco-smart-section p{color:var(--text-muted);font-size:.85rem}@media(max-width:800px){.mco-smart-item{flex-basis:132px}}
 </style>
 <script id="mco-smooth-motion">
-function mcoSmoothRail(el,direction=1){
+function mcoSmoothRail(el,direction=1,desktopLoop=false){
  if(el._mcoMotionStop)el._mcoMotionStop();
  const controller=new AbortController(),signal=controller.signal;let raf=0,last=0,v=0,pos=el.scrollLeft,hover=false,held=false,until=0,visible=true,dir=direction;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const desktop=matchMedia('(min-width:801px)');let looping=false,cycle=0,initialized=false;
  const on=(name,fn)=>el.addEventListener(name,fn,{passive:true,signal});
  on('pointerenter',e=>{if(e.pointerType==='mouse')hover=true;});on('pointerleave',()=>hover=false);
  on('pointerdown',()=>{held=true;v=0;});on('pointerup',()=>{held=false;until=performance.now()+1600;});on('pointercancel',()=>{held=false;until=performance.now()+1600;});
  window.addEventListener('pointerup',()=>{if(held){held=false;until=performance.now()+1600;}},{signal,passive:true});
- on('wheel',()=>{v=0;until=performance.now()+1600;});on('scroll',()=>{if(Math.abs(el.scrollLeft-pos)>1.5)pos=el.scrollLeft;});
+ on('wheel',()=>{v=0;until=performance.now()+1600;});on('scroll',()=>{if(held||performance.now()<until||Math.abs(v)<.01)pos=el.scrollLeft;});
  const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(e=>{visible=e[0].isIntersecting;}):null;observer?.observe(el);
  el._mcoMotionStop=()=>{cancelAnimationFrame(raf);controller.abort();observer?.disconnect();};
  function tick(now){if(!el.isConnected){el._mcoMotionStop();return;}const dt=last?Math.min(40,now-last):0;last=now;
+ const clones=[...el.querySelectorAll(':scope > [data-smart-loop-copy]')];
+ const wantLoop=desktopLoop&&desktop.matches&&!reduced.matches&&clones.length>0;
+ if(wantLoop!==looping||!initialized){clones.forEach(c=>c.hidden=!wantLoop);looping=wantLoop;initialized=true;dir=looping?-direction:direction;v=0;pos=el.scrollLeft;}
+ if(looping){const originals=[...el.children].filter(c=>!c.hasAttribute('data-smart-loop-copy'));cycle=originals.reduce((sum,c)=>sum+c.getBoundingClientRect().width,0)+originals.length*(parseFloat(getComputedStyle(el).columnGap)||0);if(cycle<=el.clientWidth+2){clones.forEach(c=>c.style.display='none');v=0;raf=requestAnimationFrame(tick);return;}clones.forEach(c=>c.style.display='');if(pos<cycle*.5||pos>=cycle*2.5){pos=cycle+((pos%cycle)+cycle)%cycle;el.scrollLeft=pos;}}
  const max=el.scrollWidth-el.clientWidth;
  if(!visible||document.hidden||reduced.matches||max<2||!el.clientWidth){v=0;pos=el.scrollLeft;}
- else {const pause=hover||held||now<until||el.contains(document.activeElement);if(!pause){if(pos>=max-.5)dir=-1;if(pos<=.5)dir=1;}
+ else {const pause=hover||held||now<until||el.contains(document.activeElement);if(!pause&&!looping){if(pos>=max-.5)dir=-1;if(pos<=.5)dir=1;}
  v+=((pause?0:dir*20)-v)*Math.min(1,dt/100);if(pause&&Math.abs(v)<.4)v=0;
- if(held||now<until){v=0;pos=el.scrollLeft;}else if(v){pos=Math.max(0,Math.min(max,pos+v*dt/1000));el.scrollLeft=pos;}}
+ if(held||now<until){v=0;pos=el.scrollLeft;}else if(v){pos+=v*dt/1000;if(looping){if(pos<cycle)pos+=cycle;else if(pos>=2*cycle)pos-=cycle;}pos=Math.max(0,Math.min(max,pos));el.scrollLeft=pos;}}
  raf=requestAnimationFrame(tick);}
  raf=requestAnimationFrame(tick);
 }
@@ -4248,17 +4253,7 @@ function mcoSmoothRail(el,direction=1){
 
                 if(startedAt===null)startedAt=now;
                 const banner=marquee.closest('.mco-chome-banner, .mco-category-landing-main')||marquee.parentElement;
-                if(banner&&banner!==hoverTarget){
-                    if(hoverTarget){
-                        hoverTarget.removeEventListener('mouseenter',onPointerEnter);
-                        hoverTarget.removeEventListener('mouseleave',onPointerLeave);
-                    }
-                    hoverTarget=banner;
-                    if(!reducedMotion){
-                        hoverTarget.addEventListener('mouseenter',onPointerEnter,{passive:true});
-                        hoverTarget.addEventListener('mouseleave',onPointerLeave,{passive:true});
-                    }
-                }
+
 
                 const viewportWidth=Math.max(1,marquee.clientWidth||estimatedMarqueeWidth);
                 const bannerHeight=Math.max(120,banner?.clientHeight||(isMobile?156:174));
@@ -4743,7 +4738,7 @@ function mcoSmoothRail(el,direction=1){
                 const section=document.createElement('section');section.className='mco-smart-section';section.dataset.smartKey=key;
                 const head=document.createElement('div');head.className='mco-smart-heading';const h=document.createElement('h2');h.textContent=title;
                 const a=document.createElement('a');a.href=getStoreBaseUrl()+'?explorar='+key;a.textContent='Ver todos ('+items.length+') →';head.append(h,a);section.append(head);
-                const grid=document.createElement('div');grid.className='mco-smart-grid';items.slice(0,key==='recent'?15:8).forEach(g=>{const wrap=document.createElement('div');wrap.className='mco-smart-item';wrap.append(mcoHomeGameCard(g),mcoFavoriteButton(g));grid.append(wrap);});section.append(grid);mcoSmoothRail(grid,key==='for-you'?-1:1);
+                const grid=document.createElement('div');grid.className='mco-smart-grid';const shown=items.slice(0,key==='recent'?15:8);const add=(g,copy=false)=>{const wrap=document.createElement('div');wrap.className='mco-smart-item';wrap.append(mcoHomeGameCard(g),mcoFavoriteButton(g));if(copy){wrap.dataset.smartLoopCopy='1';wrap.hidden=true;wrap.setAttribute('aria-hidden','true');wrap.querySelectorAll('a,button').forEach(x=>x.tabIndex=-1);}grid.append(wrap);};shown.forEach(g=>add(g));if(key!=='favorites'&&shown.length>1){for(let i=0;i<2;i++)shown.forEach(g=>add(g,true));}section.append(grid);mcoSmoothRail(grid,key==='for-you'?-1:1,key!=='favorites');
                 if(!items.length){const p=document.createElement('p');p.textContent='Toque no coração de um jogo para salvar aqui.';section.append(p);}target.append(section);
             }
         }
@@ -20223,9 +20218,9 @@ body > .container { padding-top: 12px !important; }
 #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-catalog-marquee{left:44%}
 #mcoCategoryLanding.mco-category-hero[data-category="catalogo"] .mco-category-landing-copy{width:min(44%,560px)!important}
 .mco-chome-banner.mco-catalog-banner:hover .mco-catalog-marquee-track,
-#mcoCategoryLanding.mco-category-hero[data-category="catalogo"]:hover .mco-catalog-marquee-track{animation-play-state:paused}
+#mcoCategoryLanding.mco-category-hero[data-category="catalogo"]:hover .mco-catalog-marquee-track{animation-play-state:running}
 .mco-chome-banner.mco-catalog-banner:hover .mco-catalog-cover-tile,
-#mcoCategoryLanding.mco-category-hero[data-category="catalogo"]:hover .mco-catalog-cover-tile{animation-play-state:paused}
+#mcoCategoryLanding.mco-category-hero[data-category="catalogo"]:hover .mco-catalog-cover-tile{animation-play-state:running}
 @keyframes mcoCatalogMarquee{from{transform:translate3d(var(--mco-catalog-cycle-offset,-50%),-50%,0)}to{transform:translate3d(0,-50%,0)}}
 @keyframes mcoCatalogCoverGrow{
   0%{transform:scale(.58)}
@@ -25123,5 +25118,8 @@ body.mco-plex-lightbox-open { overflow:hidden !important; }
 #mcoSmartHome,.mco-smart-section,.mco-smart-grid{min-width:0;max-width:100%;box-sizing:border-box}.mco-smart-section{overflow:hidden}.mco-smart-grid,.mx-preview{scroll-snap-type:none!important;scroll-behavior:auto!important;overscroll-behavior-x:contain;scrollbar-width:none}.mco-smart-grid::-webkit-scrollbar,.mx-preview::-webkit-scrollbar{display:none}
 @media(min-width:801px){#mcoSmartHome{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}#mcoSmartHome [data-smart-key=favorites]{grid-column:1/-1}#mcoSmartHome .mco-smart-heading{flex-wrap:wrap}#mcoSmartHome .mco-smart-grid{mask-image:linear-gradient(to right,#000 0%,#000 95%,transparent 100%)}}
 #mcoExplorer{--mx-accent:var(--accent-green,#18b8ff);width:min(360px,calc(100% - 32px));border-radius:4px 22px 4px 22px;border-color:var(--mx-accent);background:linear-gradient(135deg,#16334a,#0b1625 65%,#101323);box-shadow:0 0 18px #18b8ff22,0 12px 36px #0009;padding:14px 16px 8px}#mcoExplorer .mx-head{border-bottom:1px solid #35536a;padding-bottom:8px}#mxBrand:after{content:'DISCOVERY SYSTEM';display:block;font-size:8px;letter-spacing:.16em;color:var(--mx-soft)}#mxTip h2{font-size:1.12rem;margin-top:12px}#mcoExplorer #mxGo{background:linear-gradient(110deg,#0878d1,var(--mx-accent));color:#fff;border-radius:3px 12px 3px 12px}#mcoExplorer #mxNext{border-radius:3px 12px 3px 12px}.mx-preview{display:flex;gap:8px;overflow-x:auto;margin:12px 0 6px}.mx-preview button{flex:0 0 88px;min-width:0;text-align:left!important}.mx-preview img{display:block;width:88px;aspect-ratio:1;object-fit:cover;border-radius:6px;border:1px solid #35536a}.mx-preview span{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}.mx-count{font-size:10px;letter-spacing:.08em;color:#79e2c4;font-weight:800}.mx-count:before{content:'● ';}#mcoExplorer:not([hidden]){animation:mcoHudIn .24s ease-out}@keyframes mcoHudIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){#mcoExplorer{animation:none!important}}@media(max-width:800px){#mcoExplorer{width:min(332px,calc(100% - 24px))}}
+#loadingContainer{background:transparent!important;border:0!important;box-shadow:none!important;}
+.mco-smart-grid>[hidden]{display:none!important}
+@media(min-width:801px){#mcoSmartHome .mco-smart-grid{mask-image:linear-gradient(to right,transparent 0%,#000 5%,#000 95%,transparent 100%)}}
 </style></body>
 </html>
