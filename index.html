@@ -3411,7 +3411,8 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
  raf=requestAnimationFrame(tick);}
  raf=requestAnimationFrame(tick);
 }
-</script></head>
+</script><style id="mco-favorites-disabled">.mco-favorite-button,[data-smart-key="favorites"]{display:none!important}</style>
+</head>
 <body>
 
     <div
@@ -4730,15 +4731,15 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             if(new URLSearchParams(location.search).get('explorar')==='favorites'&&!selectedSearchGameId)renderGames();
             else {const home=document.getElementById('mcoSmartHome');if(home){const positions=[...home.querySelectorAll(".mco-smart-section")].map(x=>[x.dataset.smartKey,x.querySelector(".mco-smart-grid")?.scrollLeft||0]);mcoSmartHome(home);for(const [key,pos] of positions){const rail=home.querySelector(`[data-smart-key="${key}"] .mco-smart-grid`);if(rail)rail.scrollLeft=pos;}}}
         },true);
-        function mcoSmartItems(key){const list=mcoDiscoveryList();const recent=getRecentlyViewedGames();if(key==='favorites')return list.filter(g=>mcoFavorites.has(getGameInternalIdentity(g)));if(key==='recent')return recent.filter(g=>list.includes(g));return getPersonalizedGames(list.filter(g=>!recent.includes(g)&&!mcoFavorites.has(getGameInternalIdentity(g))));}
+        function mcoSmartItems(key){const list=mcoDiscoveryList();const recent=getRecentlyViewedGames();if(key==='favorites')return list.filter(g=>mcoFavorites.has(getGameInternalIdentity(g)));if(key==='recent')return recent.filter(g=>list.includes(g));return getPersonalizedGames(list.filter(g=>!recent.includes(g)));}
         function mcoSmartHome(target){
             target.replaceChildren();
-            for(const [key,title] of [['recent','Continue explorando'],['for-you',isPersonalizationReady()?'Selecionados para você':'Descubra novos jogos'],['favorites','Minha lista de desejos']]){
+            for(const [key,title] of [['recent','Continue explorando'],['for-you',isPersonalizationReady()?'Selecionados para você':'Descubra novos jogos']]){
                 const items=mcoSmartItems(key);if(!items.length&&key!=='favorites')continue;
                 const section=document.createElement('section');section.className='mco-smart-section';section.dataset.smartKey=key;
                 const head=document.createElement('div');head.className='mco-smart-heading';const h=document.createElement('h2');h.textContent=title;
                 const a=document.createElement('a');a.href=getStoreBaseUrl()+'?explorar='+key;a.textContent='Ver todos ('+items.length+') →';head.append(h,a);section.append(head);
-                const grid=document.createElement('div');grid.className='mco-smart-grid';const shown=items.slice(0,key==='recent'?15:8);const add=(g,copy=false)=>{const wrap=document.createElement('div');wrap.className='mco-smart-item';wrap.append(mcoHomeGameCard(g),mcoFavoriteButton(g));if(copy){wrap.dataset.smartLoopCopy='1';wrap.hidden=true;wrap.setAttribute('aria-hidden','true');wrap.querySelectorAll('a,button').forEach(x=>x.tabIndex=-1);}grid.append(wrap);};shown.forEach(g=>add(g));if(key!=='favorites'&&shown.length>1){for(let i=0;i<2;i++)shown.forEach(g=>add(g,true));}section.append(grid);mcoSmoothRail(grid,key==='for-you'?-1:1,key!=='favorites');
+                const grid=document.createElement('div');grid.className='mco-smart-grid';const shown=items.slice(0,key==='recent'?15:8);const add=(g,copy=false)=>{const wrap=document.createElement('div');wrap.className='mco-smart-item';wrap.append(mcoHomeGameCard(g));if(copy){wrap.dataset.smartLoopCopy='1';wrap.hidden=true;wrap.setAttribute('aria-hidden','true');wrap.querySelectorAll('a,button').forEach(x=>x.tabIndex=-1);}grid.append(wrap);};shown.forEach(g=>add(g));if(key!=='favorites'&&shown.length>1){for(let i=0;i<2;i++)shown.forEach(g=>add(g,true));}section.append(grid);mcoSmoothRail(grid,key==='for-you'?-1:1,key!=='favorites');
                 if(!items.length){const p=document.createElement('p');p.textContent='Toque no coração de um jogo para salvar aqui.';section.append(p);}target.append(section);
             }
         }
@@ -5829,6 +5830,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                 return getPersonalizedGames(source);
             }
 
+            if(searchTerm) return source.sort((a,b)=>mcoSearchScore(b,searchTerm)-mcoSearchScore(a,searchTerm));
             return source;
         }
 
@@ -10387,7 +10389,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             }
 
             const favoriteMount=card.querySelector('.card-info')||card;
-            favoriteMount.append(mcoFavoriteButton(game));
+            // Favoritos temporariamente desativados.
             return card;
         }
 
@@ -11457,6 +11459,11 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                 .trim();
         }
 
+        // MCO Smart Search 4: exact matches first, then bounded typo tolerance.
+        function mcoSearchClean(v){return normalizeCatalogSearch(v).replace(/[^a-z0-9]+/g,' ').trim();}
+        function mcoSearchAlias(v){return mcoSearchClean(v).replace(/\bgta\b/g,'grand theft auto').replace(/\bnfs\b/g,'need for speed').replace(/\bcod\b/g,'call of duty').replace(/\bgow\b/g,'god of war').replace(/\brdr\b/g,'red dead redemption').replace(/\b(vi|iv|iii|ii|v)\b/g,x=>({vi:'6',iv:'4',iii:'3',ii:'2',v:'5'})[x]);}
+        function mcoSearchDistance(a,b){let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(q[j-1]+1,p[j]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q;}return p[b.length];}
+        function mcoSearchScore(game,raw){const q=mcoSearchAlias(raw), names=[game?.name,...(Array.isArray(game?.comboNames)?game.comboNames:[])].map(mcoSearchAlias);if(!q)return 0;let best=0;for(const n of names){if(n===q)best=Math.max(best,100);else if(n.startsWith(q))best=Math.max(best,90);else if(n.includes(q))best=Math.max(best,80);else {const words=n.split(' '), tokens=q.split(' ');let fuzzy=false;const ok=tokens.every(t=>words.some(w=>{if(w===t||(!/^\d+$/.test(t)&&t.length>=3&&w.startsWith(t)))return true;if(t.length<4||/\d/.test(t)||/\d/.test(w)||Math.abs(w.length-t.length)>1)return false;if(mcoSearchDistance(t,w)<=1){fuzzy=true;return true;}return false;}));if(ok)best=Math.max(best,fuzzy?40:65);}}return best;}
         function gameMatchesGlobalSearch(game, rawTerm) {
             const term = normalizeCatalogSearch(rawTerm);
             if (!term) return true;
@@ -11488,7 +11495,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                 game?.ps5Secondary
             ].map(value => normalizeCatalogSearch(value)).filter(Boolean).join(' ');
 
-            return searchableText.includes(term);
+            return searchableText.includes(term) || mcoSearchScore(game,term)>0;
         }
 
         function getGlobalCatalogSearchResults(rawTerm) {
@@ -11534,6 +11541,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                     gameMatchesGlobalSearch(game, term)
                 )
                 .sort((a, b) => {
+                    const score=mcoSearchScore(b,term)-mcoSearchScore(a,term);if(score)return score;
                     const aName = normalizeCatalogSearch(a.name);
                     const bName = normalizeCatalogSearch(b.name);
                     const aStarts = aName.startsWith(term) ? 0 : 1;
@@ -11608,6 +11616,8 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             hideSearchSuggestions();
         }
 
+        let mcoSearchAnalyticsTimer;
+        document.addEventListener('input',event=>{if(event.target?.id!=='searchInput'||!event.isTrusted)return;clearTimeout(mcoSearchAnalyticsTimer);const raw=event.target.value.trim();if(raw.length<3||raw.length>100||/@|\d{7,}/.test(raw))return;mcoSearchAnalyticsTimer=setTimeout(()=>{if(document.getElementById('searchInput')?.value.trim()!==raw||!games.length)return;const term=mcoSearchClean(raw);if(!term)return;const count=getGlobalCatalogSearchResults(raw).length;try{const key='mco:search-analytics-v1';let rows=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(rows))rows=[];rows.push({term,count,at:new Date().toISOString()});localStorage.setItem(key,JSON.stringify(rows.slice(-300)));}catch(_){}},1800);},true);
         function handleCatalogFilterInput() {
             mcoExitExplorerRoute();
             if(mcoCategoryRoute){mcoCategoryRoute='';if(window.history?.replaceState)window.history.replaceState({},'',getStoreBaseUrl());}
@@ -15076,7 +15086,8 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             const headings = {'combo':'Combos','audio/pt':'Voz em português','recent':'Vistos recentemente','discover':'Explore a loja','special/genre':'Ofertas do mesmo gênero'};
             const categories = {'promocao':'Promoções','oferta-relampago':'Ofertas relâmpago','pre-venda':'Pré-vendas','lancamento-em-oferta':'Lançamentos em oferta'};
             let title = headings[key], items = list;
-            if (key === 'favorites' || key === 'for-you') {title=key==='favorites'?'Minha lista de desejos':'Selecionados para você';items=mcoSmartItems(key);}
+            if (key === 'favorites') return null;
+            if (key === 'for-you') {title='Selecionados para você';items=mcoSmartItems(key);}
             else if (key === 'combo') items = list.filter(g => g.isCombo);
             else if (key === 'audio/pt') items = list.filter(g => mcoPlexArrayValue(g.psnVoiceLanguages).some(v => /^(?:portugues(?:\b|$)|portuguese(?:\b|$)|pt(?:[-_ ](?:br|pt))?$)/.test(mcoPlexNormalizeGenre(v))));
             else if (key === 'recent') items = getRecentlyViewedGames().filter(g => list.includes(g));
@@ -24709,7 +24720,7 @@ body.mco-plex-lightbox-open { overflow:hidden !important; }
             if (category) tips[tips.length - 1].category = category;
         };
         if(isPersonalizationReady()) group('for-you',7,'Jogos que combinam com você','Descubra sugestões com base na sua navegação.','Selecionados para você',mcoSmartItems('for-you'));
-        group('favorites',6,'Seus jogos favoritos','Volte à sua lista de desejos.','Minha lista de desejos',mcoSmartItems('favorites'));
+
         const currentGenres = mcoPlexGetGenres(current);
         const genres = new Map();
         for (const game of list) {
