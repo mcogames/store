@@ -25394,7 +25394,19 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
  function aviso(t){var m=document.getElementById('mcoGcMsg');if(m){m.textContent=t;m.style.display='';}}
  /* ---- vitrine ---- */
  function fechar(){var o=document.getElementById('mcoGcOv');if(o)o.remove();document.body.classList.remove('modal-open');}
+ /* 2M.9.60: os gift cards ficam na aba única "Plus e Gift Cards" (bloco mcoPGScript). render() monta a vitrine dentro dela. */
+ function render(el,fecharAba){
+  el.innerHTML='<div class="gc-mut">Crédito para a carteira da sua conta PSN brasileira. Você recebe um link para revelar o código.</div><div class="mco-gc-grid" id="mcoGcGrid"></div>'+
+   '<div class="mco-gc-rules"><b>Como funciona</b><ul><li><b>Pix:</b> com estoque, o código fica pronto logo depois do pagamento.</li><li><b>Cartão:</b> o código é liberado após conferência, em até '+esc(D.prazoHoras||2)+' horas.</li><li><b>Sob encomenda:</b> o código chega em até '+esc(D.prazoHoras||2)+' horas, no mesmo link.</li><li>Até '+esc(max())+' gift cards por pedido. Pode juntar com jogos no mesmo carrinho. Gift card não aceita cupom.</li></ul></div>'+
+   '<div id="mcoGcMsg" class="gc-mut" style="display:none;color:#ffd77a;margin-top:8px"></div>'+
+   '<div class="mco-gc-foot"><span class="gc-mut" id="mcoGcCount"></span><span><button class="mco-gc-btn alt" type="button" id="mcoGcMais">Continuar comprando</button> <button class="mco-gc-btn" type="button" id="mcoGcPagar">Ir para o pagamento</button></span></div>';
+  var f=fecharAba||fechar;
+  el.querySelector('#mcoGcMais').onclick=function(){f();};
+  el.querySelector('#mcoGcPagar').onclick=function(){f();sync();try{if(selectedCart.length)openModal();}catch(_){}};
+  pintar();
+ }
  function abrir(){
+  if(typeof window.mcoPGAbrir==='function'){window.mcoPGAbrir('gift');return;}
   if(!D||!D.itens||!D.itens.length){carregar(true).then(function(){if(D&&D.itens&&D.itens.length)abrir();});return;}
   fechar();
   var o=document.createElement('div');o.id='mcoGcOv';o.className='mco-gc-ov';
@@ -25420,28 +25432,7 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
   var c=document.getElementById('mcoGcCount');if(c)c.textContent=noCarrinho()?noCarrinho()+' de '+max()+' gift card(s) no carrinho':'';
   var p=document.getElementById('mcoGcPagar');if(p)p.style.display=(typeof selectedCart!=='undefined'&&selectedCart.length)||noCarrinho()?'':'none';
  }
- /* ---- aba própria no menu (lista de categorias do computador e do celular) ---- */
- var VAL='__GIFTCARDS__',LAST=new WeakMap();
- function poeOpcao(sel){
-  if(!sel||!D||!D.itens||!D.itens.length)return;
-  if(!sel.querySelector('option[value="'+VAL+'"]')){var op=document.createElement('option');op.value=VAL;op.textContent='🎁 Gift Cards';sel.appendChild(op);}
-  if(sel.value!==VAL)LAST.set(sel,sel.value);
- }
- function menu(){
-  ['categorySelect','igMobileCategory'].forEach(function(id){
-   var sel=document.getElementById(id);if(!sel||sel.dataset.mcoGc)return poeOpcao(sel);
-   sel.dataset.mcoGc='1';poeOpcao(sel);
-   new MutationObserver(function(){poeOpcao(sel);}).observe(sel,{childList:true});
-   sel.addEventListener('focus',function(){if(sel.value!==VAL)LAST.set(sel,sel.value);});
-  });
- }
- document.addEventListener('change',function(e){
-  var sel=e.target;if(!sel||(sel.id!=='categorySelect'&&sel.id!=='igMobileCategory'))return;
-  if(sel.value!==VAL){LAST.set(sel,sel.value);return;}
-  e.stopImmediatePropagation();e.stopPropagation();
-  sel.value=LAST.has(sel)?LAST.get(sel):'ALL';
-  abrir();
- },true);
+ /* 2M.9.60: a aba própria "Gift Cards" saiu: agora é a aba única "Plus e Gift Cards" (mcoPGScript). */
  /* ---- volta do pagamento: mostra o link de cada gift card ---- */
  window.mcoGcRetorno=function(ov,r){
   var g=r&&r.gift;if(!g)return;
@@ -25467,18 +25458,17 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
    save();sync();try{updateBottomBar();}catch(_){}
    return D;}).catch(function(){return D;});
  }
+ var PRONTO=null;
  function iniciar(){
   load();sync();
-  carregar(false).then(function(){
-   menu();
-   try{if(new URLSearchParams(location.search).get('giftcards')==='1'&&D)abrir();}catch(_){}
-  });
+  PRONTO=carregar(false);
  }
  window.mcoGcAbrir=abrir;
+ window.mcoGc={carregar:function(force){return force||!PRONTO?(PRONTO=carregar(!!force)):PRONTO;},dados:function(){return D;},render:render};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar,{once:true});else iniciar();
 })();
 </script>
-<!-- MCO GAMES · PS PLUS COMPARTILHADA (NEXUS 2M.9.00 / MCO PAGAMENTOS 2M.5.00). Bloco independente: só aparece se o MCO PAGAMENTOS tiver planos ligados. -->
+<!-- MCO GAMES · PS PLUS COMPARTILHADA (NEXUS 2M.9.60 / MCO PAGAMENTOS 2M.5.40). Só aparece dentro da aba "Plus e Gift Cards" (sem faixa na página inicial). -->
 <style id="mcoPlusStyle">
 .mco-plus-banner{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(120deg,#1b1406,#3a2a05 55%,#0b1a2b);border:1px solid #6b5313;border-radius:18px;padding:16px 18px;margin:0 0 18px;color:#fff;box-shadow:0 14px 34px #0006}
 .mco-plus-banner .mpb-ico{font-size:30px}
@@ -25508,84 +25498,117 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
 .mco-plus-banner .mpb-vagas b{color:#ffcc33}
 </style>
 <script id="mcoPlusScript">
+/* MCO GAMES · PS PLUS COMPARTILHADA (NEXUS 2M.9.60 / MCO PAGAMENTOS 2M.5.40).
+ * 2M.9.60: aparece dentro da aba "Plus e Gift Cards" (sem faixa na página inicial). Cada conta tem 4 vagas
+ * (2 PS5 + 2 PS4 Primária) e o grupo fecha com 2 pagas. O plano aparece só com o nome; o preço fica em cada vaga.
+ * Vagas que sobraram em grupos já comprados aparecem com preço proporcional ("grupo já ativo"). */
 (function(){
  'use strict';
  var URL_PAG=(typeof MCO_PAGAMENTO_URL==='string'&&/\/exec$/.test(MCO_PAGAMENTO_URL))?MCO_PAGAMENTO_URL:'https://script.google.com/macros/s/AKfycbx3pGnkWH4o00lW3gR8poQbHtSTkjqAXt7h8DTfaHUhkuQ3guZNmqenk9wUCdORn__E/exec';
  var SITE_WA='https://wa.me/'+(typeof PHONE_NUMBER!=='undefined'?String(PHONE_NUMBER).replace(/\D/g,''):'');
- var D=null;
+ var D=null,PROM=null,PROM_T=0;
  function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
  function brl(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
  function quando(ms){if(!ms)return '';var d=new Date(ms);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
+ function data(ms){return ms?new Date(ms).toLocaleDateString('pt-BR'):'';}
  function api(q){return fetch(URL_PAG+'?'+new URLSearchParams(q).toString(),{credentials:'omit'}).then(function(r){return r.json();});}
  function fone(v){var d=String(v||'').replace(/\D/g,'').replace(/^0+/,'');if(d.length===10||d.length===11)d='55'+d;return /^55[1-9]\d{9,10}$/.test(d)?d:'';}
- function carregar(){return api({acao:'plusgrupos'}).then(function(r){D=r&&r.ok&&r.ligado?r:null;return D;}).catch(function(){D=null;return null;});}
- /* 2M.9.40: preço por console (PS5 60% / PS4 40% da PSN). Pagamentos antigo sem "precos" = o mesmo preço nas duas. */
+ function carregar(force){
+  if(!force&&PROM&&Date.now()-PROM_T<30000)return PROM;
+  PROM_T=Date.now();
+  PROM=api({acao:'plusgrupos'}).then(function(r){D=r&&r.ok&&r.ligado?r:null;if(D){D.planos=D.planos||[];D.sobras=D.sobras||[];}return D;}).catch(function(){D=null;return null;});
+  return PROM;
+ }
+ /* Preço por console (Pagamentos antigo sem "precos" = o mesmo preço nas duas). */
  function pc(p,c){return p.precos&&p.precos[c]>=1?p.precos[c]:p.preco;}
  function disp(p,c){return p.disponivel?(p.disponivel[c]||0):(pc(p,c)>=1?1:0);}
- /* 2M.9.41: planos de 1, 3 e 12 meses. Pagamentos antigo não manda "meses" = 12. */
  function ms(p){return Number(p&&p.meses)||12;}
  function dur(m){m=Number(m)||12;return m+(m===1?' mês':' meses');}
  function duracoes(){var o=[];D.planos.forEach(function(p){if(o.indexOf(ms(p))<0)o.push(ms(p));});return o.sort(function(a,b){return b-a;});}
- function menorDe(m){return D.planos.filter(function(p){return ms(p)===m;}).reduce(function(x,p){var v=Math.min(pc(p,'PS5')||Infinity,pc(p,'PS4')||Infinity);return v!==Infinity&&(!x||v<x)?v:x;},0);}
- function menor(){return D.planos.reduce(function(m,p){var v=Math.min(pc(p,'PS5')||Infinity,pc(p,'PS4')||Infinity);return v!==Infinity&&(!m||v<m)?v:m;},0);}
- function banner(){
-  if(!D||!D.planos.length||document.getElementById('mcoPlusBanner'))return;
-  var alvo=document.getElementById('mcoCategoryHome');if(!alvo)return;
-  var el=document.createElement('div');el.id='mcoPlusBanner';el.className='mco-plus-banner';
-  var ds=duracoes();
-  var vagas=ds.length>1?ds.map(function(m){return '<span>'+esc(dur(m))+' a partir de <b>'+esc(brl(menorDe(m)))+'</b></span>';}).join('')
-   :D.planos.map(function(p){return ['PS5','PS4'].filter(function(c){return disp(p,c)>0;}).map(function(c){return '<span>'+esc(p.nome)+' '+c+' · <b>'+esc(brl(pc(p,c)))+'</b> · 1 vaga</span>';}).join('');}).join('');
-  el.innerHTML='<div class="mpb-ico" aria-hidden="true">⭐</div><div class="mpb-txt"><h3>PS Plus compartilhada'+(ds.length>1?'':' · '+esc(dur(ds[0])))+'</h3><p>Vaga Primária no seu PS5 ou PS4 a partir de <b>'+esc(brl(menor()))+'</b>. Você paga a sua vaga e a gente compra quando o grupo fechar.</p><div class="mpb-vagas">'+vagas+'</div></div><button type="button">Ver planos</button>';
-  el.querySelector('button').onclick=abrir;
-  alvo.insertBefore(el,alvo.firstChild);
+ function planosIds(){var o=[];D.planos.concat(D.sobras).forEach(function(p){if(o.indexOf(p.plano)<0)o.push(p.plano);});return o;}
+ function nomeDe(id){var p=D.planos.concat(D.sobras).filter(function(x){return x.plano===id;})[0];return p?p.nome:id;}
+ function arte(id){return D.imagens&&D.imagens[id]||'';}
+ /* Menor preço de tudo o que está à venda (vagas e sobras): fica em destaque na aba. */
+ function menor(){
+  if(!D)return 0;var m=0;
+  D.planos.forEach(function(p){['PS5','PS4'].forEach(function(c){var v=disp(p,c)>0?pc(p,c):0;if(v>=1&&(!m||v<m))m=v;});});
+  D.sobras.forEach(function(s){if(s.preco>=1&&(!m||s.preco<m))m=s.preco;});
+  return m;
  }
  function fechar(){var o=document.getElementById('mcoPlusOv');if(o)o.remove();}
  function caixa(html){fechar();var o=document.createElement('div');o.id='mcoPlusOv';o.className='mco-plus-ov';o.innerHTML='<div class="mco-plus-md" role="dialog" aria-modal="true" aria-label="PS Plus compartilhada"><button class="mp-x" type="button" aria-label="Fechar">✕</button>'+html+'</div>';
   o.addEventListener('click',function(e){if(e.target===o||e.target.closest('.mp-x'))fechar();});document.body.appendChild(o);return o;}
- function abrir(){
-  if(!D){carregar().then(function(r){if(r&&r.planos.length)abrir();else caixa('<h2>PS Plus compartilhada</h2><p class="mp-mut">No momento não há vagas à venda. Fale com a gente no WhatsApp.</p>');});return;}
-  var S={meses:duracoes()[0],plano:D.planos[0].plano,console:''};
+ /* Monta a escolha da vaga dentro de "el" (aba Plus e Gift Cards ou caixa própria). */
+ function montar(el){
+  if(!D||(!D.planos.length&&!D.sobras.length)){el.innerHTML='<p class="mp-mut">No momento não há vagas da PS Plus à venda. Fale com a gente no WhatsApp.</p>';return;}
+  var ds=D.planos.length?duracoes():[];
+  var ids=planosIds();
+  var S={meses:ds[0]||12,plano:ids[0],console:'',sobra:''};
   var wa='';try{wa=localStorage.getItem('mcoWaCliente')||'';}catch(_){}
-  var o=caixa('<h2>PS Plus compartilhada</h2><div class="mp-mut">Cada conta tem 2 vagas: 1 PS5 Primária e 1 PS4 Primária. Você usa a Plus na sua própria conta.</div>'+
-   '<div id="mpDurBox"><div class="mp-mut" style="margin-top:10px"><b>Duração</b></div><div class="mp-opts" id="mpDur"></div></div>'+
-   '<div class="mp-mut" style="margin-top:10px"><b>1. Escolha o plano</b></div><div class="mp-opts" id="mpPlanos"></div>'+
+  var m0=menor();
+  el.innerHTML='<div class="mp-hero">'+(m0?'<span class="mp-from">a partir de <b>'+esc(brl(m0))+'</b></span>':'')+'<span class="mp-mut">Vaga <b>Primária</b> no seu PS5 ou PS4. Cada conta tem 4 vagas (2 PS5 + 2 PS4) e o grupo fecha com 2 vagas pagas. Você usa a Plus na sua própria conta.</span></div>'+
+   '<div id="mpDurBox"><div class="mp-mut" style="margin-top:10px"><b>Duração</b></div><div class="mp-opts mp-row" id="mpDur"></div></div>'+
+   '<div class="mp-mut" style="margin-top:10px"><b>1. Escolha o plano</b></div><div class="mp-opts mp-row" id="mpPlanos"></div>'+
    '<div class="mp-mut"><b>2. Escolha a sua vaga</b></div><div class="mp-opts" id="mpVagas"></div>'+
-   '<div class="mp-rules"><b>Como funciona a venda em grupo</b><ol><li>Você paga a sua vaga agora. O pagamento garante o seu lugar.</li><li>Quando a outra vaga for paga, o grupo fecha e a gente compra a Plus numa conta nova.</li><li>Se o grupo não fechar em '+esc(D.prazoDias||7)+' dias, você escolhe: esperar mais, ficar com crédito na loja ou receber o dinheiro de volta.</li><li>Você recebe o acesso por um link seguro. Não pode trocar a senha nem ativar em outro console. Não renova sozinha.</li></ol></div>'+
-   '<label class="mp-mut"><b>3. Seu WhatsApp</b> (avisamos por ele quando o grupo fechar)<input type="tel" id="mpWa" placeholder="(51) 99999-0000" value="'+esc(wa)+'"></label>'+
-   '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:14px"><input type="checkbox" id="mpOk" style="width:20px;height:20px;margin-top:2px"><span>Li e aceito as regras da venda em grupo.</span></label>'+
-   '<div class="mp-btns"><button class="mp-btn alt" type="button" data-m="pix">Pagar no Pix</button><button class="mp-btn" type="button" data-m="cartao">Pagar no cartão</button></div><div id="mpMsg"></div>');
+   '<div class="mp-rules" id="mpRules"></div>'+
+   '<label class="mp-mut"><b>3. Seu WhatsApp</b> (avisamos por ele)<input type="tel" id="mpWa" placeholder="(51) 99999-0000" value="'+esc(wa)+'"></label>'+
+   '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:14px"><input type="checkbox" id="mpOk" style="width:20px;height:20px;margin-top:2px"><span>Li e aceito as regras da PS Plus compartilhada.</span></label>'+
+   '<div class="mp-btns"><button class="mp-btn alt" type="button" data-m="pix">Pagar no Pix</button><button class="mp-btn" type="button" data-m="cartao">Pagar no cartão</button></div><div id="mpMsg"></div>';
+  var q=function(s){return el.querySelector(s);};
+  function regras(){
+   var sob=S.sobra?D.sobras.filter(function(x){return x.sobra===S.sobra&&x.console===S.console;})[0]:null;
+   q('#mpRules').innerHTML=sob?'<b>Vaga em grupo já ativo</b><ol><li>A Plus desta conta já está comprada. Você paga só o tempo que falta: vale até <b>'+esc(data(sob.vence))+'</b>.</li><li>No Pix, o acesso sai logo depois do pagamento. No cartão, sai depois da conferência de segurança, em até 2 horas, no mesmo link.</li><li>Você recebe o acesso por um link seguro. Não pode trocar a senha nem ativar em outro console. Não renova sozinha.</li></ol>'
+    :'<b>Como funciona a venda em grupo</b><ol><li>Você paga a sua vaga agora. O pagamento garante o seu lugar.</li><li>Quando mais 1 vaga for paga (PS5 ou PS4), o grupo fecha e a gente compra a Plus numa conta nova.</li><li>Se o grupo não fechar em '+esc(D.prazoDias||7)+' dias, você escolhe: esperar mais, ficar com crédito na loja ou receber o dinheiro de volta.</li><li>Você recebe o acesso por um link seguro. Não pode trocar a senha nem ativar em outro console. Não renova sozinha.</li></ol>';
+  }
   function pinta(){
-   var ds=duracoes();if(ds.indexOf(S.meses)<0)S.meses=ds[0];
-   o.querySelector('#mpDurBox').style.display=ds.length>1?'':'none';
-   o.querySelector('#mpDur').innerHTML=ds.map(function(m){return '<label class="mp-opt'+(m===S.meses?' sel':'')+'"><input type="radio" name="mpDu" value="'+m+'"'+(m===S.meses?' checked':'')+'><b>'+esc(dur(m))+'</b><span class="mp-mut">a partir de '+esc(brl(menorDe(m)))+'</span></label>';}).join('');
    var lista=D.planos.filter(function(p){return ms(p)===S.meses;});
-   if(!lista.some(function(p){return p.plano===S.plano;}))S.plano=lista[0].plano;
-   o.querySelector('#mpPlanos').innerHTML=lista.map(function(p){return '<label class="mp-opt'+(p.plano===S.plano?' sel':'')+'"><input type="radio" name="mpPl" value="'+esc(p.plano)+'"'+(p.plano===S.plano?' checked':'')+'><b>'+esc(p.nome)+'</b><span class="mp-mut">PS5 '+esc(brl(pc(p,'PS5')))+' · PS4 '+esc(brl(pc(p,'PS4')))+'</span></label>';}).join('');
-   var pl=lista.filter(function(p){return p.plano===S.plano;})[0]||lista[0];
-   if(S.console&&!disp(pl,S.console))S.console='';
-   o.querySelector('#mpVagas').innerHTML=['PS5','PS4'].filter(function(c){return disp(pl,c)>0;}).map(function(c){return '<label class="mp-opt'+(S.console===c?' sel':'')+'"><input type="radio" name="mpCv" value="'+c+'"'+(S.console===c?' checked':'')+'><b>'+c+' Primária<span class="mp-disp">1 vaga disponível</span></b><span class="mp-pr">'+esc(brl(pc(pl,c)))+'</span></label>';}).join('')||'<p class="mp-mut">Sem vaga à venda neste plano agora.</p>';
-   Array.prototype.forEach.call(o.querySelectorAll('input[name=mpPl]'),function(i){i.onchange=function(){S.plano=i.value;pinta();};});
-   Array.prototype.forEach.call(o.querySelectorAll('input[name=mpDu]'),function(i){i.onchange=function(){S.meses=Number(i.value);pinta();};});
-   Array.prototype.forEach.call(o.querySelectorAll('input[name=mpCv]'),function(i){i.onchange=function(){S.console=i.value;pinta();};});
+   q('#mpDurBox').style.display=ds.length>1?'':'none';
+   q('#mpDur').innerHTML=ds.map(function(m){return '<label class="mp-opt mp-chip'+(m===S.meses?' sel':'')+'"><input type="radio" name="mpDu" value="'+m+'"'+(m===S.meses?' checked':'')+'><b>'+esc(dur(m))+'</b></label>';}).join('');
+   // Plano: só o nome (decisão do Mariano). Mostra os planos desta duração e os que têm vaga em grupo já ativo.
+   var vis=ids.filter(function(id){return lista.some(function(p){return p.plano===id;})||D.sobras.some(function(s){return s.plano===id;});});
+   if(vis.indexOf(S.plano)<0)S.plano=vis[0];
+   q('#mpPlanos').innerHTML=vis.map(function(id){var a=arte(id);return '<label class="mp-opt mp-chip'+(id===S.plano?' sel':'')+'"><input type="radio" name="mpPl" value="'+esc(id)+'"'+(id===S.plano?' checked':'')+'>'+(a?'<img class="mp-art" src="'+esc(a)+'" alt="" loading="lazy">':'')+'<b>'+esc(nomeDe(id))+'</b></label>';}).join('');
+   var pl=lista.filter(function(p){return p.plano===S.plano;})[0]||null;
+   var opts=[];
+   if(pl)['PS5','PS4'].forEach(function(c){var n=disp(pl,c);if(n>0)opts.push({c:c,sobra:'',preco:pc(pl,c),n:n,fecha:pl.fecha&&pl.fecha[c]>0});});
+   D.sobras.filter(function(s){return s.plano===S.plano;}).sort(function(a,b){return a.preco-b.preco;}).slice(0,4).forEach(function(s){opts.push({c:s.console,sobra:s.sobra,preco:s.preco,n:s.livres,vence:s.vence,cheio:s.cheio});});
+   if(!opts.some(function(o){return o.c===S.console&&o.sobra===S.sobra;})){S.console='';S.sobra='';}
+   var min=opts.reduce(function(m,o){return !m||o.preco<m?o.preco:m;},0);
+   q('#mpVagas').innerHTML=opts.map(function(o){var on=o.c===S.console&&o.sobra===S.sobra,k=o.c+'|'+o.sobra;
+    return '<label class="mp-opt'+(on?' sel':'')+(o.sobra?' mp-sob':'')+'"><input type="radio" name="mpCv" value="'+esc(k)+'"'+(on?' checked':'')+'><b>'+o.c+' Primária'+
+     (o.sobra?'<span class="mp-disp">Grupo já ativo · vale até '+esc(data(o.vence))+' · acesso logo após o pagamento</span>':'<span class="mp-disp">'+o.n+(o.n>1?' vagas disponíveis':' vaga disponível')+(o.fecha?' · fecha um grupo que está esperando':'')+' · '+esc(dur(S.meses))+'</span>')+
+     '</b>'+(o.preco===min&&opts.length>1?'<span class="mp-tag">Menor preço</span>':'')+'<span class="mp-pr">'+(o.sobra&&o.cheio>o.preco?'<s>'+esc(brl(o.cheio))+'</s> ':'')+esc(brl(o.preco))+'</span></label>';}).join('')||'<p class="mp-mut">Sem vaga deste plano agora. Escolha outro plano ou outra duração.</p>';
+   Array.prototype.forEach.call(el.querySelectorAll('input[name=mpPl]'),function(i){i.onchange=function(){S.plano=i.value;S.console='';S.sobra='';pinta();};});
+   Array.prototype.forEach.call(el.querySelectorAll('input[name=mpDu]'),function(i){i.onchange=function(){S.meses=Number(i.value);S.console='';S.sobra='';pinta();};});
+   Array.prototype.forEach.call(el.querySelectorAll('input[name=mpCv]'),function(i){i.onchange=function(){var p=i.value.split('|');S.console=p[0];S.sobra=p[1]||'';pinta();};});
+   regras();
   }
   pinta();
-  Array.prototype.forEach.call(o.querySelectorAll('[data-m]'),function(b){b.onclick=function(){
-   var msg=o.querySelector('#mpMsg');msg.innerHTML='';
-   var f=fone(o.querySelector('#mpWa').value);
+  Array.prototype.forEach.call(el.querySelectorAll('[data-m]'),function(b){b.onclick=function(){
+   var msg=q('#mpMsg');msg.innerHTML='';
+   var f=fone(q('#mpWa').value);
    if(!S.console){msg.innerHTML='<div class="mp-err">Escolha a sua vaga: PS5 ou PS4.</div>';return;}
    if(!f){msg.innerHTML='<div class="mp-err">Informe o seu WhatsApp com DDD, ex.: (51) 99999-0000.</div>';return;}
-   if(!o.querySelector('#mpOk').checked){msg.innerHTML='<div class="mp-err">Marque que leu e aceita as regras da venda em grupo.</div>';return;}
+   if(!q('#mpOk').checked){msg.innerHTML='<div class="mp-err">Marque que leu e aceita as regras da PS Plus compartilhada.</div>';return;}
    try{localStorage.setItem('mcoWaCliente',f);}catch(_){}
-   Array.prototype.forEach.call(o.querySelectorAll('[data-m]'),function(x){x.disabled=true;});b.textContent='Gerando o link…';
-   api({acao:'pluslink',plano:S.plano,meses:String(S.meses),console:S.console,whatsapp:f,metodo:b.dataset.m,aceite:'1'}).then(function(r){
+   Array.prototype.forEach.call(el.querySelectorAll('[data-m]'),function(x){x.disabled=true;});b.textContent='Gerando o link…';
+   var pedidoQ={acao:'pluslink',plano:S.plano,meses:String(S.meses),console:S.console,whatsapp:f,metodo:b.dataset.m,aceite:'1'};
+   if(S.sobra)pedidoQ.sobra=S.sobra;
+   api(pedidoQ).then(function(r){
     if(!r||!r.ok||!/^https:\/\//.test(r.url||''))throw Error(r&&r.erro||'Não conseguimos gerar o link agora.');
-    try{sessionStorage.setItem('mcoPlusPedido',JSON.stringify({pedido:r.pedido,plano:S.plano,meses:S.meses,console:S.console}));}catch(_){}
+    try{sessionStorage.setItem('mcoPlusPedido',JSON.stringify({pedido:r.pedido,plano:S.plano,meses:S.meses,console:S.console,sobra:S.sobra}));}catch(_){}
+    try{window.mcoIntel&&window.mcoIntel.event('plus',S.plano+' '+S.console+(S.sobra?' sobra':''));}catch(_){}
     window.location.href=r.url;
-   }).catch(function(e){Array.prototype.forEach.call(o.querySelectorAll('[data-m]'),function(x){x.disabled=false;});b.textContent=b.dataset.m==='pix'?'Pagar no Pix':'Pagar no cartão';
+   }).catch(function(e){Array.prototype.forEach.call(el.querySelectorAll('[data-m]'),function(x){x.disabled=false;});b.textContent=b.dataset.m==='pix'?'Pagar no Pix':'Pagar no cartão';
+    carregar(true);
     msg.innerHTML='<div class="mp-err">'+esc(e.message||e)+' Se preferir, <a href="'+esc(SITE_WA)+'" target="_blank" rel="noopener" style="color:#fff">fale com a gente no WhatsApp</a>.</div>';});
   };});
  }
- /* Volta da InfinitePay com pedido PLS: confere no servidor e mostra a situação do grupo. */
+ function abrir(){
+  if(typeof window.mcoPGAbrir==='function'){window.mcoPGAbrir('plus');return;}
+  carregar().then(function(){var o=caixa('<h2>PS Plus compartilhada</h2><div id="mpBox"></div>');montar(o.querySelector('#mpBox'));});
+ }
+ /* Volta da InfinitePay com pedido PLS: confere no servidor e mostra a situação do grupo (ou o acesso da vaga em grupo já ativo). */
  function retorno(){
   var p;try{p=new URLSearchParams(window.location.search);}catch(_){return false;}
   var pedido=p.get('pedido');if(!pedido||!/^PLS\d{14}$/.test(pedido))return false;
@@ -25598,25 +25621,199 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
    var share='https://wa.me/?text='+encodeURIComponent('Bora dividir a PS Plus? Falta 1 vaga no meu grupo da MCO GAMES: '+link);
    if(!pago){caixa('<h2>Ainda não identificamos o pagamento</h2><p class="mp-mut">Pedido '+esc(pedido)+'. Se você pagou, pode levar alguns minutos. Fale com a gente se precisar.</p><a class="mp-btn" style="display:block;text-align:center;text-decoration:none" href="'+esc(SITE_WA+'?text='+encodeURIComponent('Olá! Paguei (ou tentei pagar) a vaga da PS Plus, pedido '+pedido+'. Pode conferir?'))+'" target="_blank" rel="noopener">Falar no WhatsApp</a>');return;}
    if(!x){caixa('<h2>Pagamento confirmado! 🎉</h2><div class="mp-ok">Sua vaga está garantida. Em instantes você recebe no WhatsApp o número do seu grupo.</div><p class="mp-mut">Pedido '+esc(pedido)+'</p>');return;}
-   caixa('<h2>Vaga garantida! 🎉</h2><div class="mp-ok"><b>Grupo #'+esc(x.numero)+' · PS Plus '+esc(x.nome)+' '+esc(dur(x.meses))+'</b><br>Sua vaga: '+esc(x.console)+' Primária<br>'+
-    (x.fechado?'<b>O grupo fechou!</b> Agora a gente compra a Plus e manda o seu acesso no WhatsApp.':'Falta a vaga <b>'+esc((x.falta||[]).join('/'))+'</b> para fechar. Prazo: '+esc(quando(x.prazo))+'.')+'</div>'+
-    (x.fechado?'':'<p class="mp-mut">Conhece alguém com '+esc((x.falta||[]).join('/'))+'? Compartilhe para fechar mais rápido.</p><a class="mp-btn alt" style="display:block;text-align:center;text-decoration:none" href="'+esc(share)+'" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>')+
+   if(x.sobra){
+    var e=x.entrega;
+    caixa('<h2>Pagamento confirmado! 🎉</h2><div class="mp-ok"><b>PS Plus '+esc(x.nome)+' · vaga '+esc(x.console)+' Primária</b><br>Vale até <b>'+esc(data(x.vence))+'</b>.<br>'+
+     (e&&e.link?(e.retido?'Pago no cartão: fazemos uma conferência de segurança e o acesso é liberado em até 2 horas, <b>neste mesmo link</b>. Guarde-o.':'O seu acesso já está pronto.')+'<a class="mp-btn alt" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="'+esc(e.link)+'" target="_blank" rel="noopener">'+(e.retido?'Abrir o meu link (guarde-o)':'Ver o meu acesso')+'</a>'
+      :'O link do seu acesso chega pelo WhatsApp em até 2 horas.')+'</div><p class="mp-mut">Pedido '+esc(pedido)+'</p>');
+    return;
+   }
+   caixa('<h2>Vaga garantida! 🎉</h2><div class="mp-ok"><b>Grupo #'+esc(x.numero)+' · PS Plus '+esc(x.nome)+(x.meses?' '+esc(dur(x.meses)):'')+'</b><br>Sua vaga: '+esc(x.console)+' Primária<br>'+
+    (x.fechado?'<b>O grupo fechou!</b> Agora a gente compra a Plus e manda o seu acesso no WhatsApp.':'Falta <b>1 vaga (PS5 ou PS4)</b> para fechar. Prazo: '+esc(quando(x.prazo))+'.')+'</div>'+
+    (x.fechado?'':'<p class="mp-mut">Conhece alguém com PS5 ou PS4? Compartilhe para fechar mais rápido.</p><a class="mp-btn alt" style="display:block;text-align:center;text-decoration:none" href="'+esc(share)+'" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>')+
     '<p class="mp-mut">Pedido '+esc(pedido)+'</p>');
   }).catch(function(){caixa('<h2>Não conseguimos conferir agora</h2><p class="mp-mut">Pedido '+esc(pedido)+'. Recarregue a página em instantes ou fale com a gente no WhatsApp.</p>');});
   return true;
  }
- function iniciar(){
-  var voltou=retorno();
-  carregar().then(function(){
-   banner();
-   var t=0,iv=setInterval(function(){banner();if(document.getElementById('mcoPlusBanner')||++t>20)clearInterval(iv);},1500);
-   try{if(!voltou&&new URLSearchParams(location.search).get('plus'))abrir();}catch(_){}
-  });
- }
+ window.mcoPlus={carregar:carregar,dados:function(){return D;},render:montar,menor:menor,voltou:false};
  window.mcoPlusAbrir=abrir;
+ function iniciar(){window.mcoPlus.voltou=retorno();carregar();}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();
 })();
 </script>
 
+<!-- MCO GAMES · ABA "PLUS E GIFT CARDS" + PESQUISA (NEXUS 2M.9.60) -->
+<style id="mcoPGStyle">
+.mco-pg-md{max-width:960px}
+.mco-pg-md .pg-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 4px}
+.mco-pg-md .pg-chip{background:#2b230a;border:1px solid #6b5313;color:#ffe3a1;border-radius:999px;padding:6px 12px;font-size:13.5px}
+.mco-pg-md .pg-chip b{color:#ffcc33;font-size:15px}
+.mco-pg-md .pg-nav{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.mco-pg-md .pg-nav button{border:1px solid #37536e;background:#0a1320;color:#fff;border-radius:12px;padding:9px 14px;font:800 14px system-ui,Arial,sans-serif;cursor:pointer}
+.mco-pg-md .pg-sec{border-top:1px solid #24405c;margin-top:14px;padding-top:12px}
+.mco-pg-md .pg-sec>h3{margin:0 0 6px;font-size:19px}
+.mco-pg-md .mp-hero{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:linear-gradient(120deg,#1b1406,#3a2a05 55%,#0b1a2b);border:1px solid #6b5313;border-radius:14px;padding:10px 12px}
+.mco-pg-md .mp-from{background:#ffcc33;color:#1a1200;border-radius:10px;padding:6px 10px;font-weight:800;white-space:nowrap}
+.mco-pg-md .mp-from b{font-size:17px}
+.mco-pg-md .mp-opts{display:grid;gap:8px;margin:10px 0}
+.mco-pg-md .mp-opts.mp-row{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.mco-pg-md .mp-opt{display:flex;align-items:center;gap:10px;border:1.5px solid #24405c;border-radius:14px;padding:10px 12px;cursor:pointer;background:#0a1320}
+.mco-pg-md .mp-opt.sel{border-color:#ffcc33;box-shadow:0 0 0 3px #ffcc3326}
+.mco-pg-md .mp-opt.mp-sob{border-style:dashed;border-color:#6b5313}
+.mco-pg-md .mp-opt.mp-sob.sel{border-style:solid;border-color:#ffcc33}
+.mco-pg-md .mp-opt input{width:18px;height:18px}
+.mco-pg-md .mp-opt b{flex:1}
+.mco-pg-md .mp-opt .mp-pr{font-weight:800;white-space:nowrap}.mco-pg-md .mp-opt .mp-pr s{color:#9fb3c8;font-weight:600;font-size:12.5px}
+.mco-pg-md .mp-tag{font-size:12px;font-weight:800;background:#0d3b2a;color:#8ff0c4;border-radius:8px;padding:2px 8px;white-space:nowrap}
+.mco-pg-md .mp-disp{display:block;font-size:12px;font-weight:700;color:#8ff0c4}
+.mco-pg-md .mp-art{width:38px;height:38px;border-radius:9px;object-fit:cover}
+.mco-pg-md .mp-mut{color:#9fb3c8;font-size:13.5px}
+.mco-pg-md .mp-rules{background:#0a1828;border:1px solid #24405c;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:10px 0}
+.mco-pg-md .mp-rules ol{margin:4px 0;padding-left:18px}
+.mco-pg-md input[type=tel]{width:100%;font:inherit;background:#06111c;color:#fff;border:1px solid #37536e;border-radius:12px;padding:11px;box-sizing:border-box}
+.mco-pg-md .mp-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;max-width:520px}
+.mco-pg-md .mp-btn{border:0;border-radius:12px;padding:13px;font:800 15px system-ui,Arial,sans-serif;cursor:pointer;background:#18B8FF;color:#04121f}
+.mco-pg-md .mp-btn.alt{background:#ffcc33;color:#1a1200}.mco-pg-md .mp-btn[disabled]{opacity:.5;cursor:not-allowed}
+.mco-pg-md .mp-err{background:#3b0d14;border:1px solid #7a1f2c;color:#ffc4cc;border-radius:12px;padding:10px;font-size:14px;margin-top:8px}
+.mco-pg-hit{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:linear-gradient(120deg,#1b1406,#3a2a05 55%,#0b1a2b);border:1px solid #6b5313;border-radius:14px;padding:12px 14px;margin:0 0 14px;color:#fff}
+.mco-pg-hit button{border:0;border-radius:12px;padding:10px 16px;font:800 14.5px system-ui,Arial,sans-serif;background:#ffcc33;color:#1a1200;cursor:pointer}
+.mco-search-suggestion.mco-pg-sug .mco-search-suggestion-combo{background:#ffcc33;color:#1a1200}
+</style>
+<script id="mcoPGScript">
+/* MCO GAMES · ABA "PLUS E GIFT CARDS" (NEXUS 2M.9.60). Uma aba só no menu de categorias: PS Plus em cima, gift cards embaixo.
+ * Aparece quando pelo menos um dos dois está à venda. A pesquisa do site também acha a Plus e os gift cards e leva para esta aba.
+ * Usa window.mcoPlus (bloco mcoPlusScript) e window.mcoGc (bloco mcoGcScript); cada um continua cuidando do próprio pagamento. */
+(function(){
+ 'use strict';
+ var VAL='__PLUSGIFT__',LAST=new WeakMap(),LABEL='⭐ Plus e Gift Cards';
+ function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+ function brl(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+ function plusD(){var d=window.mcoPlus&&window.mcoPlus.dados();return d&&((d.planos&&d.planos.length)||(d.sobras&&d.sobras.length))?d:null;}
+ function giftD(){var d=window.mcoGc&&window.mcoGc.dados();return d&&d.itens&&d.itens.length?d:null;}
+ function ligada(){return !!(plusD()||giftD());}
+ function menorGift(){var d=giftD();return d?d.itens.reduce(function(m,x){return x.preco>=1&&(!m||x.preco<m)?x.preco:m;},0):0;}
+ function fechar(){var o=document.getElementById('mcoPGOv');if(o)o.remove();document.body.classList.remove('modal-open');}
+ function abrir(foco){
+  if(!ligada()){pronto().then(function(){if(ligada())abrir(foco);});return;}
+  fechar();
+  var p=plusD(),g=giftD(),mp=p&&window.mcoPlus.menor(),mg=menorGift();
+  var o=document.createElement('div');o.id='mcoPGOv';o.className='mco-gc-ov';
+  o.innerHTML='<div class="mco-gc-md mco-pg-md" role="dialog" aria-modal="true" aria-label="Plus e Gift Cards"><button class="gc-x" type="button" aria-label="Fechar">✕</button><h2>⭐ Plus e Gift Cards</h2>'+
+   '<div class="pg-top">'+(mp?'<span class="pg-chip">PS Plus a partir de <b>'+esc(brl(mp))+'</b></span>':'')+(mg?'<span class="pg-chip">Gift Card a partir de <b>'+esc(brl(mg))+'</b></span>':'')+'</div>'+
+   (p&&g?'<div class="pg-nav"><button type="button" data-ir="mcoPGPlus">⭐ PS Plus compartilhada</button><button type="button" data-ir="mcoPGGift">🎁 Gift Cards</button></div>':'')+
+   (p?'<section class="pg-sec" id="mcoPGPlus"><h3>⭐ PS Plus compartilhada</h3><div id="mcoPGPlusBox"></div></section>':'')+
+   (g?'<section class="pg-sec" id="mcoPGGift"><h3>🎁 Gift Cards PlayStation</h3><div id="mcoPGGiftBox"></div></section>':'')+'</div>';
+  o.addEventListener('click',function(e){if(e.target===o||e.target.closest('.gc-x'))fechar();var b=e.target.closest('[data-ir]');if(b){var s=document.getElementById(b.dataset.ir);if(s)s.scrollIntoView({behavior:'smooth',block:'start'});}});
+  document.body.appendChild(o);document.body.classList.add('modal-open');
+  if(p)window.mcoPlus.render(o.querySelector('#mcoPGPlusBox'));
+  if(g)window.mcoGc.render(o.querySelector('#mcoPGGiftBox'),fechar);
+  try{window.mcoIntel&&window.mcoIntel.event('category','plus-gift');}catch(_){}
+  if(foco==='gift'&&g)setTimeout(function(){var s=document.getElementById('mcoPGGift');if(s)s.scrollIntoView({block:'start'});},30);
+ }
+ window.mcoPGAbrir=abrir;
+ /* ---- aba no menu de categorias (computador e celular) ---- */
+ function poeOpcao(sel){
+  if(!sel)return;
+  var op=sel.querySelector('option[value="'+VAL+'"]');
+  if(!ligada()){if(op)op.remove();return;}
+  if(!op){op=document.createElement('option');op.value=VAL;op.textContent=LABEL;sel.appendChild(op);}
+  if(sel.value!==VAL)LAST.set(sel,sel.value);
+ }
+ function menu(){
+  ['categorySelect','igMobileCategory'].forEach(function(id){
+   var sel=document.getElementById(id);if(!sel)return;
+   if(sel.dataset.mcoPg)return poeOpcao(sel);
+   sel.dataset.mcoPg='1';poeOpcao(sel);
+   new MutationObserver(function(){if(!sel.querySelector('option[value="'+VAL+'"]')&&ligada())poeOpcao(sel);}).observe(sel,{childList:true});
+   sel.addEventListener('focus',function(){if(sel.value!==VAL)LAST.set(sel,sel.value);});
+  });
+ }
+ document.addEventListener('change',function(e){
+  var sel=e.target;if(!sel||(sel.id!=='categorySelect'&&sel.id!=='igMobileCategory'))return;
+  if(sel.value!==VAL){LAST.set(sel,sel.value);return;}
+  e.stopImmediatePropagation();e.stopPropagation();
+  sel.value=LAST.has(sel)?LAST.get(sel):'ALL';
+  abrir();
+ },true);
+ /* ---- pesquisa: acha a PS Plus e os gift cards ---- */
+ function norm(v){return String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();}
+ function itens(){
+  var out=[],p=plusD(),g=giftD();
+  if(p){
+   var vistos={};
+   p.planos.concat(p.sobras).forEach(function(x){
+    if(vistos[x.plano])return;vistos[x.plano]=1;
+    var m=0;p.planos.concat(p.sobras).forEach(function(y){if(y.plano!==x.plano)return;var vs=y.sobra?[y.preco]:[y.precos?y.precos.PS5:y.preco,y.precos?y.precos.PS4:y.preco];vs.forEach(function(v){if(v>=1&&(!m||v<m))m=v;});});
+    out.push({tipo:'plus',nome:'PS Plus '+x.nome,meta:'PS Plus compartilhada · vaga PS5 ou PS4',preco:m,
+     busca:norm('ps plus playstation plus psplus psn plus assinatura compartilhada online jogar online '+x.nome+' '+x.plano)});
+   });
+  }
+  if(g)g.itens.forEach(function(x){
+   out.push({tipo:'gift',nome:x.nome,meta:'Gift Card PSN',preco:x.preco,
+    busca:norm('gift card giftcard gift cards cartao presente cartao psn psn card saldo carteira credito playstation store '+x.nome+' '+(x.face||'')+' '+(x.desc||''))});
+  });
+  return out;
+ }
+ function achar(raw){
+  var q=norm(raw);if(q.length<2)return [];
+  var t=q.split(' ').filter(Boolean);
+  return itens().filter(function(it){
+   var w=it.busca.split(' ');
+   if((' '+it.busca+' ').indexOf(' '+q)>=0)return true;
+   return t.every(function(k){return w.some(function(x){return /^\d+$/.test(k)?x===k:x.indexOf(k)===0;});});
+  });
+ }
+ function wrap(name,fn){var o=window[name];if(typeof o!=='function')return false;window[name]=fn(o);return true;}
+ function sugestoes(){
+  var input=document.getElementById('searchInput'),panel=document.getElementById('mcoSearchSuggestions');
+  if(!input||!panel)return;
+  Array.prototype.forEach.call(panel.querySelectorAll('.mco-pg-sug'),function(b){b.remove();});
+  var hits=achar(input.value);if(!hits.length)return;
+  var tipos={};hits=hits.filter(function(h){if(h.tipo==='gift'){if(tipos.gift>=2)return false;tipos.gift=(tipos.gift||0)+1;}return true;}).slice(0,3);
+  hits.forEach(function(h){
+   var b=document.createElement('button');b.type='button';b.className='mco-search-suggestion mco-pg-sug';b.setAttribute('role','option');
+   b.innerHTML='<span class="mco-search-suggestion-name">'+esc(h.nome)+' <span class="mco-search-suggestion-combo">'+(h.tipo==='plus'?'PLUS':'GIFT')+'</span></span><span class="mco-search-suggestion-meta">'+esc(h.meta)+' · aba Plus e Gift Cards</span><span class="mco-search-suggestion-price">'+(h.preco?(h.tipo==='plus'?'a partir de ':'')+esc(brl(h.preco)):'')+'</span>';
+   b.addEventListener('pointerdown',function(ev){ev.preventDefault();});
+   b.addEventListener('click',function(){try{hideSearchSuggestions();}catch(_){}abrir(h.tipo);});
+   panel.insertBefore(b,panel.firstChild);
+  });
+  panel.classList.add('open');
+ }
+ function aviso(searchVal){
+  var box=document.getElementById('catalogContainer');if(!box)return;
+  var old=box.querySelector('.mco-pg-hit');if(old)old.remove();
+  if(!searchVal)return;
+  var hits=achar(searchVal);if(!hits.length)return;
+  var plus=hits.some(function(h){return h.tipo==='plus';}),gift=hits.some(function(h){return h.tipo==='gift';});
+  var el=document.createElement('div');el.className='mco-pg-hit';
+  el.innerHTML='<div><b>'+(plus&&gift?'⭐ PS Plus e 🎁 Gift Cards':plus?'⭐ PS Plus compartilhada':'🎁 Gift Cards PlayStation')+'</b><div style="font-size:13.5px;color:#ffe3a1">Achamos na aba Plus e Gift Cards: '+esc(hits.slice(0,3).map(function(h){return h.nome;}).join(', '))+'</div></div><button type="button">Abrir a aba</button>';
+  el.querySelector('button').onclick=function(){abrir(plus?'plus':'gift');};
+  box.insertBefore(el,box.firstChild);
+ }
+ function ligarPesquisa(){
+  wrap('updateSearchSuggestions',function(o){return function(){var r=o.apply(this,arguments);try{sugestoes();}catch(_){}return r;};});
+  wrap('renderFilteredResults',function(o){return function(f,searchVal){var r=o.apply(this,arguments);try{aviso(searchVal);}catch(_){}return r;};});
+ }
+ function pronto(){
+  var ps=[];
+  if(window.mcoPlus)ps.push(window.mcoPlus.carregar());
+  if(window.mcoGc)ps.push(window.mcoGc.carregar());
+  return Promise.all(ps.map(function(p){return Promise.resolve(p).catch(function(){return null;});}));
+ }
+ function iniciar(){
+  ligarPesquisa();
+  pronto().then(function(){
+   menu();
+   // a pesquisa já digitada antes de os dados chegarem
+   try{var i=document.getElementById('searchInput');if(i&&i.value.trim()){sugestoes();}}catch(_){}
+   var s;try{s=new URLSearchParams(location.search);}catch(_){return;}
+   var voltou=window.mcoPlus&&window.mcoPlus.voltou;
+   if(!voltou&&(s.get('pg')==='1'||s.get('plus')))abrir('plus');
+   else if(!voltou&&s.get('giftcards')==='1')abrir('gift');
+  });
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar,{once:true});else iniciar();
+})();
+</script>
 </body>
 </html>
