@@ -1514,6 +1514,10 @@
         .payment-overlay.active {
             display: flex;
         }
+        /* 2M.9.92: janela mais alta que a tela rola dentro do fundo escuro (margin:auto centraliza sem cortar o topo) */
+        .payment-overlay { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+        .payment-overlay.active { align-items: flex-start; }
+        .payment-overlay > .payment-modal { margin: auto 0; flex-shrink: 0; }
 
         .payment-modal {
             width: 100%;
@@ -25873,6 +25877,8 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
  #mainContent #mcoCategoryLanding.mco-category-hero.mco-pg-landing .mco-category-landing-meta{flex-wrap:wrap!important}}
 /* 2M.9.91: celular sem o botão Dicas por cima dos cards desta página */
 @media(max-width:800px){body.mco-pg-aberta #mcoExplorerLauncher{display:none!important}}
+/* 2M.9.92: no celular #mainContent[style*="display: block"] (mco-mobile-premium-v1) põe overflow:hidden e vencia o .mco-special-route; a página ficava sem rolagem por toque */
+@media(max-width:800px){body.mco-pg-aberta #mainContent.mco-special-route{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y pinch-zoom}}
 /* 2M.9.91: topo da home em duas metades; o trilho de capas do anúncio não alarga mais a home além da tela */
 @media(min-width:801px){#mcoCategoryHome .mco-chome-head{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
  #mcoCategoryHome .mco-chome-head>*{min-width:0}
