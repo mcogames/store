@@ -1581,6 +1581,26 @@
         .mco-wa-input.erro { border-color: var(--error-red); }
         .mco-wa-hint { display: block; color: var(--text-muted); font-size: 0.74rem; margin-top: 6px; text-align: center; }
         .mco-wa-hint.erro { color: var(--error-red); font-weight: 700; }
+        /* 2M.4.00: cupom de desconto (conferido no servidor de pagamentos) */
+        .mco-cupom-box { margin: -4px 0 16px; text-align: center; }
+        .mco-cupom-abrir { background: none; border: 1px dashed var(--border-color); border-radius: 10px; color: #cfd8e3; cursor: pointer; font-size: 0.84rem; font-weight: 700; padding: 9px 12px; width: 100%; }
+        .mco-cupom-abrir:hover { border-color: var(--accent-green); color: #fff; }
+        .mco-cupom-linha { display: flex; gap: 8px; }
+        .mco-cupom-linha[hidden] { display: none; }
+        .mco-cupom-linha input { flex: 1; min-width: 0; background: #1a202a; border: 1px solid var(--border-color); border-radius: 10px; color: #fff; font-size: 1rem; font-weight: 800; letter-spacing: 1px; padding: 11px 12px; text-align: center; text-transform: uppercase; outline: none; }
+        .mco-cupom-linha input:focus { border-color: var(--accent-green); }
+        .mco-cupom-linha button { background: var(--accent-green); border: 0; border-radius: 10px; color: #06130a; cursor: pointer; font-weight: 900; padding: 0 16px; }
+        .mco-cupom-linha button:disabled { opacity: .6; cursor: wait; }
+        .mco-cupom-msg { display: block; font-size: 0.78rem; margin-top: 6px; color: var(--text-muted); }
+        .mco-cupom-msg.ok { color: var(--accent-green); font-weight: 800; }
+        .mco-cupom-msg.erro { color: var(--error-red); font-weight: 700; }
+        .mco-cupom-msg button { background: none; border: 0; color: #cfd8e3; cursor: pointer; font-size: 0.76rem; text-decoration: underline; }
+        .mco-cupom-pubs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+        .mco-cupom-pub { background: #10261b; border: 1px solid #1f6b45; border-radius: 999px; color: #bdf5d6; cursor: pointer; font-size: 0.74rem; font-weight: 700; padding: 5px 10px; }
+        .mco-cupom-pub b { color: #fff; letter-spacing: .5px; }
+        .payment-total-box s { color: var(--text-muted); font-size: .8rem; margin-right: 6px; }
+        .mco-cupom-aviso { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9999; background: #10261b; border: 1px solid #1f6b45; border-radius: 12px; color: #dfffe9; font-size: .86rem; font-weight: 700; padding: 10px 14px; box-shadow: 0 8px 30px rgba(0,0,0,.45); max-width: 92vw; text-align: center; }
+        .mco-cupom-aviso button { background: none; border: 0; color: #fff; cursor: pointer; font-size: 1rem; margin-left: 8px; }
 
         .payment-question {
             font-size: 0.92rem;
@@ -3800,6 +3820,15 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                         <input type="tel" class="mco-wa-input" id="mcoWaInput" inputmode="tel" autocomplete="tel-national" maxlength="22" placeholder="(51) 99999-0000" aria-describedby="mcoWaMsg" oninput="mcoWaMascara(this, event)">
                         <small class="mco-wa-hint" id="mcoWaMsg" role="status">Só usamos para enviar o seu jogo.</small>
                     </div>
+                    <div class="mco-cupom-box" id="mcoCupomBox" style="display:none">
+                        <button type="button" class="mco-cupom-abrir" id="mcoCupomAbrir" onclick="mcoCupomAbrir()">🎟️ Tenho um cupom de desconto</button>
+                        <div class="mco-cupom-linha" id="mcoCupomLinha" hidden>
+                            <input id="mcoCupomInput" maxlength="24" placeholder="Código do cupom" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código do cupom" onkeydown="if(event.key==='Enter'){event.preventDefault();mcoCupomAplicar();}" oninput="mcoCupomDigitou()">
+                            <button type="button" id="mcoCupomBtn" onclick="mcoCupomAplicar()">Aplicar</button>
+                        </div>
+                        <small class="mco-cupom-msg" id="mcoCupomMsg" role="status" aria-live="polite"></small>
+                        <div class="mco-cupom-pubs" id="mcoCupomPubs"></div>
+                    </div>
                     <div class="payment-question">Escolha como deseja pagar:</div>
                     <div class="payment-methods">
                         <button type="button" class="payment-method-btn" onclick="selectPaymentMethod('PIX')">
@@ -4575,7 +4604,8 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             campaigns.forEach(c=>{
                 const own=listings.filter(g=>g.campaignId===c.id);if(!own.length)return;
                 const campaignCat={...cat,key:'promocao',campaignId:c.id};
-                const config={title:c.name,description:'Ofertas da PlayStation Store · válidas até '+new Date(c.end).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),image:c.banner,imageMobile:'',psnCampaign:true,campaign:c,campaignId:c.id};
+                const untilText='válidas até '+new Date(c.end).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+                const config={title:c.name,description:c.subtitle?c.subtitle+' · '+untilText:'Ofertas da PlayStation Store · '+untilText,image:c.banner,imageMobile:c.bannerMobile||'',psnCampaign:true,campaign:c,campaignId:c.id};
                 const section=document.createElement('section');section.className='mco-chome-section';section.dataset.category='promocao';section.dataset.campaign=c.id;
                 section.append(mcoHomeBanner(campaignCat,config,{games:own}));
                 const grid=document.createElement('div');grid.className='mco-chome-games';
@@ -4670,7 +4700,9 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                 };
                 image.src='./banner-promo-fundo.webp';
             }else{
-                mcoPsnCampaignSetImage(image,campaign?.banner);
+                // 2M.8.20: no celular usa a faixa própria do celular, se houver; se não abrir, volta para a do computador.
+                const small=!!(campaign?.bannerMobile&&window.matchMedia&&window.matchMedia('(max-width: 700px)').matches);
+                mcoPsnCampaignSetImage(image,small?campaign.bannerMobile:campaign?.banner,small?campaign.banner:'');
             }
             return {image,overlay,isYearEnd};
         }
@@ -4706,9 +4738,9 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                 title.textContent=c.name;
                 const expiry=document.createElement('small');
                 const date=new Date(c.end);
-                expiry.textContent=Number.isNaN(date.getTime())
+                expiry.textContent=(c.subtitle?c.subtitle+' · ':'')+(Number.isNaN(date.getTime())
                     ? 'Oferta PlayStation Store'
-                    : 'Válida até '+date.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+                    : 'Válida até '+date.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}));
                 caption.append(title,expiry);
                 a.append(caption);
                 box.append(a);
@@ -6089,7 +6121,11 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                 const id=String(c?.id||'').trim().toUpperCase(),name=String(c?.name||'').trim().slice(0,85);
                 const banner=String(c?.banner||'').trim(),start=mcoPsnCampaignTimestamp(c?.start),end=mcoPsnCampaignTimestamp(c?.end);
                 let safeBanner='';try{const u=new URL(banner);if(u.protocol==='https:'&&!u.username&&!u.password&&u.hostname==='drive.google.com')safeBanner=banner;}catch(_){}
-                return {id,name,banner:safeBanner,start,end};
+                // 2M.8.20: faixa do celular e subtítulo, opcionais (vêm do MCO PAGAMENTOS 2M.4.10).
+                const mobileRaw=String(c?.bannerMobile||'').trim();let safeMobile='';
+                try{const u=new URL(mobileRaw);if(u.protocol==='https:'&&!u.username&&!u.password&&u.hostname==='drive.google.com')safeMobile=mobileRaw;}catch(_){}
+                const subtitle=String(c?.subtitle||'').replace(/[<>\u0000-\u001f]/g,'').trim().slice(0,120);
+                return {id,name,banner:safeBanner,bannerMobile:safeMobile,subtitle,start,end};
             }).filter(c=>/^PSN-[A-F0-9]{12}$/.test(c.id)&&c.name&&c.banner&&Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.end>now&&c.end>c.start);
         }
 
@@ -6167,9 +6203,9 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             } catch(_) { return []; }
         }
 
-        function mcoPsnCampaignSetImage(img, raw) {
+        function mcoPsnCampaignSetImage(img, raw, fallbackRaw) {
             if(!img)return false;
-            const candidates=mcoPsnCampaignImageCandidates(raw);
+            const candidates=mcoPsnCampaignImageCandidates(raw).concat(fallbackRaw?mcoPsnCampaignImageCandidates(fallbackRaw):[]);
             let next=0;
             img.onerror=()=>{
                 if(next<candidates.length) {
@@ -6200,7 +6236,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             if(!active.length){box.hidden=true;return;}
             active.forEach(c=>{
                 const a=document.createElement('a');a.className='mco-psn-mobile-banner';a.href=mcoHomeCategoryUrl('promocao',c.id);
-                const img=document.createElement('img');img.alt='Banner '+c.name;img.loading='lazy';mcoPsnCampaignSetImage(img,c.banner);
+                const img=document.createElement('img');img.alt='Banner '+c.name;img.loading='lazy';mcoPsnCampaignSetImage(img,c.bannerMobile||c.banner,c.bannerMobile?c.banner:'');
                 const title=document.createElement('strong');title.textContent=c.name;
                 const end=document.createElement('small');end.textContent='Até '+new Date(c.end).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
                 a.append(img,title,end);box.append(a);
@@ -6839,6 +6875,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                 comboCodes: col('Códigos Combo', 'Codigos Combo'),
                 comboNames: col('Jogos do Combo', 'Nomes Combo'),
                 comboCovers: col('Capas do Combo', 'Capas Combo'),
+                psnOut: col('Fora da PSN', 'Saiu da PSN'),
                 normalPsn: col('Preço Normal PSN', 'Preco Normal PSN', 'PSN Normal'),
                 offerPs5PrimaryPrice: col('Oferta PS5 Primária - Preço', 'Oferta PS5 Primaria - Preco'),
                 offerPs5PrimaryQty: col('Oferta PS5 Primária - Qtd', 'Oferta PS5 Primaria - Qtd'),
@@ -7041,6 +7078,12 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                 if (ps4Primary > 0 || ps4Secondary > 0) platforms.push('PS4');
                 if (ps5Primary > 0 || ps5Secondary > 0) platforms.push('PS5');
 
+                // 2M.4.10: capa única montada no NEXUS (coluna Capa) entra como 1ª do carrossel do combo.
+                if (isCombo) {
+                    const ownCover = text(row[C.cover]);
+                    if (/^https?:\/\//i.test(ownCover) && comboCovers.indexOf(ownCover) < 0 && comboCovers.length > 1) comboCovers.unshift(ownCover);
+                }
+
                 const comboFirstCover =
                     comboCovers.find(url => /^https?:\/\//i.test(url)) || '';
 
@@ -7090,6 +7133,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                     comboCodes,
                     comboNames,
                     comboCovers,
+                    psnOut: C.psnOut >= 0 && C.psnOut !== undefined && C.psnOut !== null ? /^(SIM|S|X|TRUE|1)$/i.test(text(row[C.psnOut])) : false,
                     comboCount: comboNames.length || comboCodes.length,
                     isPs4OnlyException,
 
@@ -7830,6 +7874,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             const message = '🎮 *MCO GAMES — CONSULTA DE COMPRA*\n\n' +
                 'Olá! Tenho interesse nos seguintes jogos:\n\n' +
                 buildOrderItemsText() + '\n\n' +
+                (mcoCupomGuardado() ? '🎟️ Cupom: ' + mcoCupomGuardado() + '\n\n' : '') +
                 'Pode confirmar disponibilidade, prazo de entrega e o valor antes de eu realizar o pagamento?';
             window.open(`https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
         }
@@ -10308,7 +10353,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                 <div class="card-img-container mco-open-product" onclick="openGameById('${game.id}', true)" title="Ver detalhes de ${escapeHtml(game.name)}">
                     ${categoryBadgeHtml}
                     <span class="platform-tag">${escapeHtml(platformTag)}</span>
-                    ${comboBadgeHtml}
+                    ${categoryBadgeHtml ? comboBadgeHtml.replace('class="combo-badge"','class="combo-badge combo-badge--below"') : comboBadgeHtml}
                     ${timerHtml}
                     ${stockBadgeHtml}
                     ${specialBadgeHtml}
@@ -10318,6 +10363,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                 <div class="card-info">
                     <div class="card-title mco-open-product" onclick="openGameById('${game.id}', true)" title="Ver detalhes">${escapeHtml(game.name)}</div>
                     ${comboItemsHtml}
+                    ${game.psnOut ? '<div class="mco-psn-out" title="A PlayStation Store não vende mais este jogo. Aqui você ainda encontra.">⭐ Saiu da PS Store · ainda tem aqui</div>' : ''}
                     <div class="price-vip-row">
                         <div class="price-container">
                             ${game.oldPrice > displayMainPrice ? `<span class="old-price">${mcoWholeMoney(game.oldPrice)}</span>` : ''}
@@ -15337,10 +15383,12 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                   `⚠️ O valor final do cartão terá a taxa da máquina.\n\n` +
                   `Pode gerar a cobrança do cartão para mim, por favor?`;
 
+            const cupomTxt = mcoCupomNorm((document.getElementById('mcoCupomInput') || {}).value || mcoCupomGuardado());
             return `🔥 *PEDIDO - MCO GAMES* 🔥\n\n` +
                    `Olá! Quero comprar os seguintes itens do catálogo:\n\n` +
                    `📦 *Itens Escolhidos:*\n` +
                    buildOrderItemsText() + `\n\n` +
+                   (cupomTxt ? `🎟️ *Cupom:* ${cupomTxt} (para conferir)\n\n` : '') +
                    paymentLine;
         }
 
@@ -15459,6 +15507,124 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             return d;
         }
 
+        // ----- 2M.4.00: CUPOM DE DESCONTO -----
+        // O site só mostra a prévia. O servidor de pagamentos confere o cupom de novo, com o preço da planilha,
+        // e é ele que aplica o desconto no link (o navegador nunca decide o valor).
+        const MCO_CUPOM_KEY = 'mcoCupomCodigo';
+        let mcoCupom = null; // { codigo, desconto, total, totalAntes } quando aplicado
+        let mcoCupomPubCache = null;
+        function mcoCupomNorm(v) { return String(v || '').toUpperCase().replace(/\s+/g, '').replace(/[^A-Z0-9-]/g, '').slice(0, 24); }
+        function mcoCupomBRL(v) { return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+        function mcoCupomGuardado() { try { return mcoCupomNorm(sessionStorage.getItem(MCO_CUPOM_KEY) || ''); } catch (_) { return ''; } }
+        function mcoCupomGuardar(c) { try { if (c) sessionStorage.setItem(MCO_CUPOM_KEY, c); else sessionStorage.removeItem(MCO_CUPOM_KEY); } catch (_) {} }
+        function mcoMontarItensLink() {
+            return selectedCart.map(item => {
+                const game = games.find(g => g.id === item.gameId);
+                if (!game || !game.sheetName || !game.sheetId) {
+                    throw new Error('O anúncio mudou ou saiu da vitrine. Atualize a loja e selecione o jogo novamente.');
+                }
+                const it = { aba: game.sheetName, codigo: game.sheetId, plataforma: item.platform, modalidade: item.type,
+                    precoExibido: mcoPriceInt(item.price) };
+                // A oferta relâmpago marcada nunca pode virar silenciosamente preço normal.
+                if (game.flashOffer && game.flashOffer.id) it.oferta = game.flashOffer.id;
+                return it;
+            });
+        }
+        function mcoCupomMsg(txt, tipo, comRemover) {
+            const m = document.getElementById('mcoCupomMsg'); if (!m) return;
+            m.className = 'mco-cupom-msg' + (tipo ? ' ' + tipo : '');
+            m.textContent = txt || '';
+            if (comRemover) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'remover'; b.onclick = mcoCupomRemover; m.appendChild(document.createTextNode(' ')); m.appendChild(b); }
+        }
+        function mcoCupomPintarTotal() {
+            const el = document.getElementById('paymentTotalValue'); if (!el) return;
+            const total = calculateTotal();
+            if (mcoCupom) { el.innerHTML = ''; const s = document.createElement('s'); s.textContent = mcoWholeMoney(total); el.appendChild(s); el.appendChild(document.createTextNode(mcoCupomBRL(mcoCupom.total))); }
+            else el.textContent = mcoWholeMoney(total);
+        }
+        function mcoCupomAbrir(codigo) {
+            const l = document.getElementById('mcoCupomLinha'), a = document.getElementById('mcoCupomAbrir'), i = document.getElementById('mcoCupomInput');
+            if (l) l.hidden = false; if (a) a.style.display = 'none';
+            if (i) { if (codigo) i.value = codigo; if (!codigo) { try { i.focus(); } catch (_) {} } }
+        }
+        function mcoCupomDigitou() { if (mcoCupom) { mcoCupom = null; mcoCupomPintarTotal(); mcoCupomMsg(''); } }
+        function mcoCupomRemover() {
+            mcoCupom = null; mcoCupomGuardar('');
+            const i = document.getElementById('mcoCupomInput'); if (i) i.value = '';
+            mcoCupomMsg(''); mcoCupomPintarTotal();
+        }
+        async function mcoCupomAplicar(silencioso) {
+            const i = document.getElementById('mcoCupomInput'), btn = document.getElementById('mcoCupomBtn');
+            const codigo = mcoCupomNorm(i ? i.value : '');
+            if (i) i.value = codigo;
+            if (!codigo) { if (!silencioso) mcoCupomMsg('Digite o código do cupom.', 'erro'); return; }
+            const fone = mcoWaNormalizar((document.getElementById('mcoWaInput') || {}).value);
+            let itens; try { itens = mcoMontarItensLink(); } catch (e) { mcoCupomMsg(String(e.message || e), 'erro'); return; }
+            if (btn) btn.disabled = true; mcoCupomMsg('Conferindo o cupom…');
+            try {
+                const q = new URLSearchParams({ acao: 'cupom', codigo, itens: JSON.stringify(itens) }); if (fone) q.set('whatsapp', fone);
+                const r = await (await fetch(`${MCO_PAGAMENTO_URL}?${q.toString()}`, { credentials: 'omit' })).json();
+                if (!r || !r.ok) {
+                    mcoCupom = null; mcoCupomPintarTotal();
+                    if (r && r.precisaFone && !fone) { mcoCupomMsg('Este cupom é ligado ao WhatsApp: preencha o seu WhatsApp acima e toque em Aplicar.', 'erro'); mcoWaErro('Informe seu WhatsApp com DDD para usar o cupom.'); }
+                    else mcoCupomMsg((r && r.erro) || 'Não foi possível conferir o cupom.', 'erro');
+                    return;
+                }
+                mcoCupom = { codigo: r.codigo, desconto: r.desconto, total: r.total, totalAntes: r.totalAntes };
+                mcoCupomGuardar(r.codigo);
+                mcoCupomMsg(`✅ Cupom ${r.codigo} aplicado: -${mcoCupomBRL(r.desconto)}` + (r.restantes ? ` · restam ${r.restantes}` : '') + (r.fim ? ` · até ${r.fim}` : ''), 'ok', true);
+                mcoCupomPintarTotal();
+                window.mcoIntel?.event('cupom', r.codigo);
+            } catch (_) {
+                mcoCupomMsg('Não conseguimos conferir o cupom agora. Tente de novo.', 'erro');
+            } finally { if (btn) btn.disabled = false; }
+        }
+        async function mcoCupomPublicos() {
+            const box = document.getElementById('mcoCupomPubs'); if (!box) return;
+            try {
+                if (!mcoCupomPubCache || Date.now() - mcoCupomPubCache.t > 60000) {
+                    const r = await (await fetch(`${MCO_PAGAMENTO_URL}?acao=cupons`, { credentials: 'omit' })).json();
+                    mcoCupomPubCache = { t: Date.now(), lista: (r && r.ok && Array.isArray(r.cupons)) ? r.cupons : [] };
+                }
+            } catch (_) { return; }
+            box.innerHTML = '';
+            mcoCupomPubCache.lista.forEach(c => {
+                const b = document.createElement('button'); b.type = 'button'; b.className = 'mco-cupom-pub';
+                const forte = document.createElement('b'); forte.textContent = c.codigo; b.appendChild(document.createTextNode('🎟️ ')); b.appendChild(forte);
+                b.appendChild(document.createTextNode(' · ' + c.descricao + (c.restantes ? ' · restam ' + c.restantes : '') + (c.onde ? ' · ' + c.onde : '')));
+                b.title = 'Usar o cupom ' + c.codigo;
+                b.onclick = () => { mcoCupomAbrir(c.codigo); mcoCupomAplicar(); };
+                box.appendChild(b);
+            });
+        }
+        function mcoCupomPreparar() {
+            const box = document.getElementById('mcoCupomBox'); if (!box) return;
+            box.style.display = mcoCardOnline() ? '' : 'none';
+            mcoCupom = null;
+            const i = document.getElementById('mcoCupomInput'), guardado = mcoCupomGuardado();
+            if (guardado && i && !i.value) i.value = guardado;
+            const l = document.getElementById('mcoCupomLinha'), a = document.getElementById('mcoCupomAbrir');
+            const aberto = !!(i && i.value);
+            if (l) l.hidden = !aberto; if (a) a.style.display = aberto ? 'none' : '';
+            mcoCupomMsg('');
+            if (!mcoCardOnline()) return;
+            mcoCupomPublicos();
+            if (aberto) mcoCupomAplicar(true);
+        }
+        // Link de divulgação: mcogames.github.io/store/?cupom=NATAL10 guarda o cupom para o pagamento.
+        (function () {
+            let c = ''; try { c = mcoCupomNorm(new URLSearchParams(window.location.search).get('cupom') || ''); } catch (_) {}
+            if (!c) return;
+            mcoCupomGuardar(c);
+            const mostrar = () => {
+                const d = document.createElement('div'); d.className = 'mco-cupom-aviso'; d.setAttribute('role', 'status');
+                d.textContent = '🎟️ Cupom ' + c + ' guardado: escolha seus jogos e ele entra na hora do pagamento.';
+                const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Fechar'); x.onclick = () => d.remove();
+                d.appendChild(x); document.body.appendChild(d); setTimeout(() => { try { d.remove(); } catch (_) {} }, 9000);
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mostrar); else mostrar();
+        })();
+
         function openPaymentModal() {
             if(!mcoCatalogCanBuy())return;
             if (selectedCart.length === 0) return;
@@ -15483,6 +15649,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             document.getElementById('pixStep').classList.remove('active');
             document.getElementById('pixCopiedStatus').innerText = '';
             mcoWaPreparar();
+            mcoCupomPreparar();
             document.getElementById('paymentOverlay').classList.add('active');
         }
 
@@ -15520,17 +15687,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             let itens,orderItemsText;
             try {
                 orderItemsText=buildOrderItemsText();
-                itens = selectedCart.map(item => {
-                    const game = games.find(g => g.id === item.gameId);
-                    if (!game || !game.sheetName || !game.sheetId) {
-                        throw new Error('O anúncio mudou ou saiu da vitrine. Atualize a loja e selecione o jogo novamente.');
-                    }
-                    const it = { aba: game.sheetName, codigo: game.sheetId, plataforma: item.platform, modalidade: item.type,
-                        precoExibido: mcoPriceInt(item.price) };
-                    // A oferta relâmpago marcada nunca pode virar silenciosamente preço normal.
-                    if (game.flashOffer && game.flashOffer.id) it.oferta = game.flashOffer.id;
-                    return it;
-                });
+                itens = mcoMontarItensLink();
             } catch (e) {
                 txt.innerText = String(e?.message || e);
                 wa.style.display = '';
@@ -15539,20 +15696,28 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             try {
                 const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
                 const timer = setTimeout(() => ctrl && ctrl.abort(), 25000);
-                const resp = await fetch(`${MCO_PAGAMENTO_URL}?acao=link&metodo=${ehPix ? 'pix' : 'cartao'}&itens=${encodeURIComponent(JSON.stringify(itens))}${foneCli ? '&whatsapp=' + encodeURIComponent(foneCli) : ''}`, { method: 'GET', credentials: 'omit', ...(ctrl ? { signal: ctrl.signal } : {}) });
+                // 2M.4.00: o cupom digitado vai junto (mesmo sem ter clicado em Aplicar); o servidor confere e desconta.
+                const cupomCod = mcoCupomNorm((document.getElementById('mcoCupomInput') || {}).value || (mcoCupom && mcoCupom.codigo) || '');
+                const resp = await fetch(`${MCO_PAGAMENTO_URL}?acao=link&metodo=${ehPix ? 'pix' : 'cartao'}&itens=${encodeURIComponent(JSON.stringify(itens))}${foneCli ? '&whatsapp=' + encodeURIComponent(foneCli) : ''}${cupomCod ? '&cupom=' + encodeURIComponent(cupomCod) : ''}`, { method: 'GET', credentials: 'omit', ...(ctrl ? { signal: ctrl.signal } : {}) });
                 clearTimeout(timer);
                 const r = await resp.json();
                 if (!r || !r.ok || !/^https:\/\//.test(r.url || '')) throw new Error((r && r.erro) || 'Não foi possível gerar o link.');
                 try { sessionStorage.setItem('mcoPedidoCartao', JSON.stringify({ pedido: r.pedido, itens: orderItemsText, total: r.total })); } catch (_) {}
-                document.getElementById('cardTotalValue').innerText = mcoWholeMoney(r.total);
+                document.getElementById('cardTotalValue').innerText = r.desconto > 0 ? mcoCupomBRL(r.total) : mcoWholeMoney(r.total);
                 document.querySelector('#cardTotalBox small').innerText = ehPix ? 'Total no Pix' : 'Total no cartão';
                 document.getElementById('cardTotalNote').innerText = ehPix ? 'valor do anúncio · QR Code e copia e cola na próxima tela' : 'à vista pelo valor do anúncio · parcelado com os juros calculados no pagamento';
                 link.innerText = ehPix ? '⚡ Pagar com Pix' : '💳 Pagar com cartão';
-                txt.innerText = `Pedido ${r.pedido}. Ao clicar, você vai para a página segura da InfinitePay. O link vale por 2 horas.`;
+                txt.innerText = `Pedido ${r.pedido}.` + (r.desconto > 0 ? ` Cupom ${r.cupom}: -${mcoCupomBRL(r.desconto)} já descontado.` : '') + ` Ao clicar, você vai para a página segura da InfinitePay. O link vale por ${r.desconto > 0 ? '30 minutos' : '2 horas'}.`;
                 link.href = r.url;
                 box.style.display = ''; link.style.display = 'block'; wa.style.display = '';
             } catch (err) {
                 const msg = String(err && err.name === 'AbortError' ? 'O servidor demorou para responder.' : (err && err.message) || err);
+                if (/cupom|WhatsApp já/i.test(msg) && !/Não conseguimos gerar/i.test(msg)) {
+                    // Cupom recusado: nenhum link foi criado. Volta para trocar ou remover o cupom.
+                    txt.innerText = msg + ' Nenhum pagamento foi criado. Toque em Voltar para trocar ou remover o cupom.';
+                    wa.style.display = 'none';
+                    return;
+                }
                 const anuncioAtualizado = /mudou de categoria|mudou ou saiu da vitrine|preço deste anúncio foi atualizado|não possui anúncio comercial ativo|anúncio não encontrado/i.test(msg);
                 if (anuncioAtualizado) {
                     // Nunca cria um link com preco/categoria divergentes. Cliente atualiza e escolhe novamente.
@@ -15593,6 +15758,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             const ov = document.createElement('div');
             ov.className = 'payment-overlay active';
             ov.innerHTML = `<div class="payment-modal" onclick="event.stopPropagation()"><div class="payment-header"><div><span>PEDIDO ${pedido}</span><h2>${pago ? 'Pagamento confirmado! 🎉' : 'Ainda não identificamos o pagamento'}</h2></div><button class="close-btn" type="button">✕</button></div><div class="payment-body"><div class="pix-instruction">${pago ? 'Agora é só nos mandar o pedido no WhatsApp para liberarmos o seu jogo.' : 'Se você concluiu o pagamento, fale com a gente pelo WhatsApp com o número do pedido que conferimos na hora.'}</div><a class="btn-pix-whatsapp" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(texto)}">💬 Enviar no WhatsApp</a></div></div>`;
+            try { if (pago && r && r.gift && typeof window.mcoGcRetorno === 'function') window.mcoGcRetorno(ov, r); } catch (_) {} // 2M.9.30 gift cards
             ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.close-btn')) ov.remove(); });
             document.body.appendChild(ov);
         }
@@ -16097,6 +16263,13 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             box-shadow: 0 5px 18px rgba(0,0,0,.26);
         }
 
+
+
+        /* 2M.4.10: jogo que a PSN não vende mais (marcado no NEXUS). */
+        .mco-psn-out { display: inline-block; margin: 6px 0 2px; padding: 4px 9px; border-radius: 8px; border: 1px solid rgba(255,206,92,.5); background: rgba(70,46,6,.85); color: #ffd56b; font-size: .68rem; font-weight: 900; letter-spacing: .02em; }
+        /* 2M.4.10: com a etiqueta da categoria no canto, o selo COMBO desce para a linha de baixo. */
+        .card-img-container > .combo-badge.combo-badge--below { top: 42px; z-index: 13; }
+        @media(max-width: 800px) { .card-img-container > .combo-badge.combo-badge--below { top: 44px; } }
         .combo-cover-dots {
             position: absolute;
             left: 50%;
@@ -25141,5 +25314,286 @@ let queue=[],busy=false;const clean=v=>String(v||'').slice(0,100);function event
 async function flush(){if(busy||!queue.length)return;busy=true;const batch=queue.splice(0,20);try{await fetch(endpoint,{method:'POST',mode:'no-cors',credentials:'omit',body:JSON.stringify({sid,device:matchMedia('(pointer:coarse)').matches?'mobile':'desktop',events:batch})});}catch(_){queue=batch.concat(queue).slice(0,40)}finally{busy=false}}
 window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if(e.target.id==='categorySelect')event('category',e.target.value)});document.addEventListener('click',e=>{if(e.target.closest('#mxGo'))event('explorer','open')});setInterval(()=>{if(!document.hidden){event('heartbeat');flush()}},60000);setTimeout(flush,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){event('heartbeat');flush()}});
 })();</script>
+<!-- MCO GAMES · GIFT CARDS NO SITE (NEXUS 2M.9.30 / MCO PAGAMENTOS acao=giftcards). Bloco independente: só aparece se o MCO PAGAMENTOS tiver gift cards ligados. -->
+<style id="mcoGcStyle">
+.mco-gc-ov{position:fixed;inset:0;background:#000c;z-index:99998;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:22px 12px}
+.mco-gc-md{background:#0d1726;color:#eef5ff;border:1px solid #24405c;border-radius:18px;max-width:920px;width:100%;padding:18px;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;box-shadow:0 18px 50px #000a}
+.mco-gc-md h2{margin:0 0 4px;font-size:22px}.mco-gc-md .gc-x{float:right;background:none;border:0;color:#9fb3c8;font-size:24px;cursor:pointer}
+.mco-gc-md .gc-mut{color:#9fb3c8;font-size:13.5px}
+.mco-gc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin:14px 0}
+.mco-gc-card{background:#0a1320;border:1.5px solid #24405c;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.mco-gc-card.in{border-color:#18B8FF;box-shadow:0 0 0 3px #18b8ff26}
+.mco-gc-img{aspect-ratio:1/1;background:linear-gradient(135deg,#123a63,#0b1625);display:flex;align-items:center;justify-content:center;font:900 28px system-ui,Arial,sans-serif;color:#cfe6ff}
+.mco-gc-img img{width:100%;height:100%;object-fit:cover;display:block}
+.mco-gc-bd{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.mco-gc-bd b.n{font-size:15px}.mco-gc-bd .p{font-size:21px;font-weight:900}
+.mco-gc-tag{font-size:12px;font-weight:800;border-radius:8px;padding:3px 8px;align-self:flex-start}
+.mco-gc-tag.now{background:#0d3b2a;color:#8ff0c4}.mco-gc-tag.enc{background:#3b2f0d;color:#ffd77a}
+.mco-gc-btn{border:0;border-radius:12px;padding:11px;font:800 14.5px system-ui,Arial,sans-serif;cursor:pointer;background:#18B8FF;color:#04121f;margin-top:auto}
+.mco-gc-btn.alt{background:#1e3550;color:#fff}.mco-gc-btn[disabled]{opacity:.45;cursor:not-allowed}
+.mco-gc-rules{background:#0a1828;border:1px solid #24405c;border-radius:12px;padding:10px 12px;font-size:13.5px}
+.mco-gc-rules ul{margin:4px 0;padding-left:18px}
+.mco-gc-foot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:12px}
+.mco-gc-ret{background:#0b2a20;border:1px solid #2f6b52;border-radius:12px;padding:12px;margin:0 0 12px;color:#eafff6;font-size:14.5px}
+.mco-gc-ret a.go{display:block;text-align:center;text-decoration:none;border-radius:12px;padding:12px;font-weight:800;background:#3ddc97;color:#04121f;margin-top:8px}
+.mco-gc-ret .w{background:#2b230a;border:1px solid #6b5313;color:#ffe3a1;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13.5px}
+</style>
+<script id="mcoGcScript">
+(function(){
+ 'use strict';
+ var URL_PAG=(typeof MCO_PAGAMENTO_URL==='string'&&/\/exec$/.test(MCO_PAGAMENTO_URL))?MCO_PAGAMENTO_URL:'';
+ if(!URL_PAG)return;
+ var KEY='mcoGcCart',D=null,CART=[];
+ function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+ function money(v){try{return mcoWholeMoney(v);}catch(_){return 'R$ '+Math.trunc(Number(v)||0);}}
+ function face(v){return 'R$ '+Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:2});}
+ function load(){try{CART=JSON.parse(sessionStorage.getItem(KEY)||'[]')||[];}catch(_){CART=[];}CART=CART.filter(function(c){return c&&c.id&&c.preco>0;});}
+ function save(){try{sessionStorage.setItem(KEY,JSON.stringify(CART));}catch(_){}}
+ function max(){return D&&D.max||2;}
+ function api(q){return fetch(URL_PAG+'?'+new URLSearchParams(q).toString(),{credentials:'omit'}).then(function(r){return r.json();});}
+ /* ---- carrinho: os gift cards entram no mesmo carrinho dos jogos ---- */
+ function sync(){
+  if(typeof selectedCart==='undefined')return;
+  var jogos=selectedCart.filter(function(i){return !i.mcoGift;});
+  if(typeof mcoCatalogState!=='undefined'&&mcoCatalogState==='failed'){CART=[];save();}
+  selectedCart=jogos.concat(CART.map(function(c){return {gameId:'GC:'+c.key,name:c.nome,platform:'PSN',type:'Gift Card',price:c.preco,stock:1,mcoGift:c.id};}));
+ }
+ function wrap(name,fn){var o=window[name];if(typeof o!=='function')return;window[name]=fn(o);}
+ wrap('updateBottomBar',function(o){return function(){sync();return o.apply(this,arguments);};});
+ wrap('openModal',function(o){return function(){sync();return o.apply(this,arguments);};});
+ wrap('openPaymentModal',function(o){return function(){sync();return o.apply(this,arguments);};});
+ wrap('toggleSelectType',function(o){return function(gameId){
+  if(String(gameId||'').indexOf('GC:')===0){var k=String(gameId).slice(3);CART=CART.filter(function(c){return c.key!==k;});save();sync();try{updateBottomBar();}catch(_){}pintar();return;}
+  return o.apply(this,arguments);};});
+ wrap('buildOrderItemsText',function(o){return function(){
+  sync();
+  if(!selectedCart.some(function(i){return i.mcoGift;}))return o.apply(this,arguments);
+  return selectedCart.map(function(item,index){
+   if(item.mcoGift)return (index+1)+'. '+item.name+' (Gift Card PSN) — '+money(item.price);
+   var game=(typeof games!=='undefined'?games:[]).find(function(g){return g.id===item.gameId;});
+   var lab=item.platform;try{lab=getPlatformDisplayLabel(game,item.platform);}catch(_){}
+   return (index+1)+'. '+item.name+' ('+lab+') - ['+item.type+'] — '+money(item.price);
+  }).join('\n');};});
+ wrap('mcoMontarItensLink',function(o){return function(){
+  sync();
+  var tudo=selectedCart;if(!tudo.some(function(i){return i.mcoGift;}))return o.apply(this,arguments);
+  var jogosItens=[];
+  selectedCart=tudo.filter(function(i){return !i.mcoGift;});
+  try{if(selectedCart.length)jogosItens=o.apply(this,arguments);}finally{selectedCart=tudo;}
+  var k=0;return tudo.map(function(i){return i.mcoGift?{tipo:'GIFT',gift:i.mcoGift,precoExibido:mcoPriceInt(i.price)}:jogosItens[k++];});};});
+ function noCarrinho(id){return CART.filter(function(c){return !id||c.id===id;}).length;}
+ function add(id){
+  var g=(D&&D.itens||[]).find(function(x){return x.id===id;});if(!g)return;
+  if(noCarrinho()>=max()){aviso('Dá para comprar no máximo '+max()+' gift cards por pedido. Para mais, fale com a gente no WhatsApp.');return;}
+  CART.push({key:id+'-'+Date.now().toString(36),id:g.id,nome:g.nome,preco:g.preco});save();sync();
+  try{updateBottomBar();}catch(_){}
+  try{window.mcoIntel&&window.mcoIntel.event('giftcard',g.nome);}catch(_){}
+  pintar();
+ }
+ function tirar(id){var i=-1;CART.forEach(function(c,j){if(c.id===id)i=j;});if(i<0)return;CART.splice(i,1);save();sync();try{updateBottomBar();}catch(_){}pintar();}
+ function aviso(t){var m=document.getElementById('mcoGcMsg');if(m){m.textContent=t;m.style.display='';}}
+ /* ---- vitrine ---- */
+ function fechar(){var o=document.getElementById('mcoGcOv');if(o)o.remove();document.body.classList.remove('modal-open');}
+ function abrir(){
+  if(!D||!D.itens||!D.itens.length){carregar(true).then(function(){if(D&&D.itens&&D.itens.length)abrir();});return;}
+  fechar();
+  var o=document.createElement('div');o.id='mcoGcOv';o.className='mco-gc-ov';
+  o.innerHTML='<div class="mco-gc-md" role="dialog" aria-modal="true" aria-label="Gift Cards"><button class="gc-x" type="button" aria-label="Fechar">✕</button><h2>🎁 Gift Cards PlayStation</h2><div class="gc-mut">Crédito para a carteira da sua conta PSN brasileira. Você recebe um link para revelar o código.</div><div class="mco-gc-grid" id="mcoGcGrid"></div>'+
+   '<div class="mco-gc-rules"><b>Como funciona</b><ul><li><b>Pix:</b> com estoque, o código fica pronto logo depois do pagamento.</li><li><b>Cartão:</b> o código é liberado após conferência, em até '+esc(D.prazoHoras||2)+' horas.</li><li><b>Sob encomenda:</b> o código chega em até '+esc(D.prazoHoras||2)+' horas, no mesmo link.</li><li>Até '+esc(max())+' gift cards por pedido. Cupom de desconto não vale para gift card.</li><li>O código é de uso único: depois de revelado não há troca nem reembolso.</li></ul></div>'+
+   '<div id="mcoGcMsg" class="gc-mut" style="display:none;color:#ffd77a;margin-top:8px"></div>'+
+   '<div class="mco-gc-foot"><span class="gc-mut" id="mcoGcCount"></span><span><button class="mco-gc-btn alt" type="button" id="mcoGcMais">Continuar comprando</button> <button class="mco-gc-btn" type="button" id="mcoGcPagar">Ir para o pagamento</button></span></div></div>';
+  o.addEventListener('click',function(e){if(e.target===o||e.target.closest('.gc-x')||e.target.closest('#mcoGcMais'))fechar();});
+  document.body.appendChild(o);document.body.classList.add('modal-open');
+  o.querySelector('#mcoGcPagar').onclick=function(){fechar();sync();try{if(selectedCart.length)openModal();}catch(_){}};
+  pintar();
+ }
+ function pintar(){
+  var grid=document.getElementById('mcoGcGrid');if(!grid||!D)return;
+  var cheio=noCarrinho()>=max();
+  grid.innerHTML=D.itens.map(function(g){var n=noCarrinho(g.id);
+   return '<div class="mco-gc-card'+(n?' in':'')+'"><div class="mco-gc-img">'+(g.imagem?'<img src="'+esc(g.imagem)+'" alt="'+esc(g.nome)+'" loading="lazy">':esc(face(g.face)))+'</div><div class="mco-gc-bd"><b class="n">'+esc(g.nome)+'</b>'+(g.desc?'<span class="gc-mut">'+esc(g.desc)+'</span>':'')+
+    '<span class="p">'+esc(money(g.preco))+'</span>'+(g.imediato===false?'<span class="mco-gc-tag enc">📦 Sob encomenda · até '+esc(D.prazoHoras||2)+' h</span>':g.imediato?'<span class="mco-gc-tag now">⚡ Na hora no Pix</span>':'')+
+    (n?'<button class="mco-gc-btn alt" type="button" data-rm="'+esc(g.id)+'">✓ No carrinho'+(n>1?' ('+n+')':'')+' · tirar 1</button>':'')+
+    '<button class="mco-gc-btn" type="button" data-add="'+esc(g.id)+'"'+(cheio?' disabled':'')+'>'+(n?'Adicionar mais 1':'Adicionar ao carrinho')+'</button></div></div>';}).join('');
+  Array.prototype.forEach.call(grid.querySelectorAll('[data-add]'),function(b){b.onclick=function(){add(b.dataset.add);};});
+  Array.prototype.forEach.call(grid.querySelectorAll('[data-rm]'),function(b){b.onclick=function(){tirar(b.dataset.rm);};});
+  var c=document.getElementById('mcoGcCount');if(c)c.textContent=noCarrinho()?noCarrinho()+' de '+max()+' gift card(s) no carrinho':'';
+  var p=document.getElementById('mcoGcPagar');if(p)p.style.display=(typeof selectedCart!=='undefined'&&selectedCart.length)||noCarrinho()?'':'none';
+ }
+ /* ---- aba própria no menu (lista de categorias do computador e do celular) ---- */
+ var VAL='__GIFTCARDS__',LAST=new WeakMap();
+ function poeOpcao(sel){
+  if(!sel||!D||!D.itens||!D.itens.length)return;
+  if(!sel.querySelector('option[value="'+VAL+'"]')){var op=document.createElement('option');op.value=VAL;op.textContent='🎁 Gift Cards';sel.appendChild(op);}
+  if(sel.value!==VAL)LAST.set(sel,sel.value);
+ }
+ function menu(){
+  ['categorySelect','igMobileCategory'].forEach(function(id){
+   var sel=document.getElementById(id);if(!sel||sel.dataset.mcoGc)return poeOpcao(sel);
+   sel.dataset.mcoGc='1';poeOpcao(sel);
+   new MutationObserver(function(){poeOpcao(sel);}).observe(sel,{childList:true});
+   sel.addEventListener('focus',function(){if(sel.value!==VAL)LAST.set(sel,sel.value);});
+  });
+ }
+ document.addEventListener('change',function(e){
+  var sel=e.target;if(!sel||(sel.id!=='categorySelect'&&sel.id!=='igMobileCategory'))return;
+  if(sel.value!==VAL){LAST.set(sel,sel.value);return;}
+  e.stopImmediatePropagation();e.stopPropagation();
+  sel.value=LAST.has(sel)?LAST.get(sel):'ALL';
+  abrir();
+ },true);
+ /* ---- volta do pagamento: mostra o link de cada gift card ---- */
+ window.mcoGcRetorno=function(ov,r){
+  var g=r&&r.gift;if(!g)return;
+  CART=[];save();sync();try{updateBottomBar();}catch(_){}
+  var body=ov.querySelector('.payment-body');if(!body)return;
+  var h=g.prazoHoras||2,box=document.createElement('div');box.className='mco-gc-ret';
+  if(g.erro||!g.entregas||!g.entregas.length){box.innerHTML='<b>🎁 Seu gift card</b><div class="w">Pagamento confirmado. O link do seu código chega pelo WhatsApp em até '+esc(h)+' horas.</div>';}
+  else box.innerHTML='<b>🎁 Seu gift card</b>'+g.entregas.map(function(e){
+   return '<div style="margin-top:8px"><b>'+esc(e.produto)+(e.qtd>1?' × '+e.qtd:'')+'</b>'+
+    (e.retido?'<div class="w">Pago no cartão: fazemos uma conferência de segurança e o código é liberado em até '+esc(h)+' horas, neste mesmo link.</div>':e.encomenda?'<div class="w">Sob encomenda: o código chega em até '+esc(h)+' horas, neste mesmo link.</div>':'')+
+    '<a class="go" href="'+esc(e.link)+'" target="_blank" rel="noopener">'+(e.retido||e.encomenda?'Abrir o meu link (guarde-o)':'Ver o meu código')+'</a></div>';}).join('')+'<div class="gc-mut" style="margin-top:8px;color:#bfe9d6">Guarde o link. Ele vale 30 dias.</div>';
+  body.insertBefore(box,body.firstChild);
+  var partes=String(r.itens||'').split(' | ').filter(Boolean),soGift=partes.length>0&&partes.every(function(x){return /Gift Card/.test(x);});
+  if(soGift){var ins=body.querySelector('.pix-instruction');if(ins)ins.textContent='Se precisar de ajuda, fale com a gente pelo WhatsApp com o número do pedido.';}
+ };
+ function carregar(force){
+  var k='mcoGcPub',hit=null;
+  if(!force){try{hit=JSON.parse(sessionStorage.getItem(k)||'null');}catch(_){}}
+  if(hit&&Date.now()-hit.t<60000){D=hit.d;return Promise.resolve(D);}
+  return api({acao:'giftcards'}).then(function(r){D=r&&r.ok&&r.ligado?r:null;try{sessionStorage.setItem(k,JSON.stringify({t:Date.now(),d:D}));}catch(_){}
+   // preço mudou ou saiu da loja: o carrinho acompanha
+   if(D){var ok={};D.itens.forEach(function(x){ok[x.id]=x;});CART=CART.filter(function(c){return ok[c.id];}).map(function(c){c.preco=ok[c.id].preco;c.nome=ok[c.id].nome;return c;});}else CART=[];
+   save();sync();try{updateBottomBar();}catch(_){}
+   return D;}).catch(function(){return D;});
+ }
+ function iniciar(){
+  load();sync();
+  carregar(false).then(function(){
+   menu();
+   try{if(new URLSearchParams(location.search).get('giftcards')==='1'&&D)abrir();}catch(_){}
+  });
+ }
+ window.mcoGcAbrir=abrir;
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar,{once:true});else iniciar();
+})();
+</script>
+<!-- MCO GAMES · PS PLUS COMPARTILHADA (NEXUS 2M.9.00 / MCO PAGAMENTOS 2M.5.00). Bloco independente: só aparece se o MCO PAGAMENTOS tiver planos ligados. -->
+<style id="mcoPlusStyle">
+.mco-plus-banner{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(120deg,#1b1406,#3a2a05 55%,#0b1a2b);border:1px solid #6b5313;border-radius:18px;padding:16px 18px;margin:0 0 18px;color:#fff;box-shadow:0 14px 34px #0006}
+.mco-plus-banner .mpb-ico{font-size:30px}
+.mco-plus-banner .mpb-txt{flex:1 1 260px}.mco-plus-banner h3{margin:0 0 4px;font-size:19px}.mco-plus-banner p{margin:0;color:#ffe3a1;font-size:14px}
+.mco-plus-banner button{border:0;border-radius:12px;padding:12px 18px;font:800 15px system-ui,Arial,sans-serif;background:#ffcc33;color:#1a1200;cursor:pointer}
+.mco-plus-ov{position:fixed;inset:0;background:#000b;z-index:99999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
+.mco-plus-md{background:#0d1726;color:#eef5ff;border:1px solid #24405c;border-radius:18px;max-width:520px;width:100%;padding:18px;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;box-shadow:0 18px 50px #000a}
+.mco-plus-md h2{margin:0 0 4px;font-size:21px}.mco-plus-md .mp-x{float:right;background:none;border:0;color:#9fb3c8;font-size:22px;cursor:pointer}
+.mco-plus-md .mp-mut{color:#9fb3c8;font-size:13.5px}
+.mco-plus-md .mp-opts{display:grid;gap:8px;margin:10px 0}
+.mco-plus-md .mp-opt{display:flex;align-items:center;gap:10px;border:1.5px solid #24405c;border-radius:14px;padding:10px 12px;cursor:pointer;background:#0a1320}
+.mco-plus-md .mp-opt.sel{border-color:#ffcc33;box-shadow:0 0 0 3px #ffcc3326}
+.mco-plus-md .mp-opt input{width:18px;height:18px}
+.mco-plus-md .mp-opt b{flex:1}.mco-plus-md .mp-tag{font-size:12px;font-weight:800;background:#0d3b2a;color:#8ff0c4;border-radius:8px;padding:2px 8px}
+.mco-plus-md .mp-rules{background:#0a1828;border:1px solid #24405c;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:10px 0}
+.mco-plus-md .mp-rules ol{margin:4px 0;padding-left:18px}
+.mco-plus-md input[type=tel]{width:100%;font:inherit;background:#06111c;color:#fff;border:1px solid #37536e;border-radius:12px;padding:11px;box-sizing:border-box}
+.mco-plus-md .mp-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.mco-plus-md .mp-btn{border:0;border-radius:12px;padding:13px;font:800 15px system-ui,Arial,sans-serif;cursor:pointer;background:#18B8FF;color:#04121f}
+.mco-plus-md .mp-btn.alt{background:#ffcc33;color:#1a1200}.mco-plus-md .mp-btn[disabled]{opacity:.5;cursor:not-allowed}
+.mco-plus-md .mp-err{background:#3b0d14;border:1px solid #7a1f2c;color:#ffc4cc;border-radius:12px;padding:10px;font-size:14px;margin-top:8px}
+.mco-plus-md .mp-ok{background:#0b2a20;border:1px solid #2f6b52;border-radius:12px;padding:12px;margin:10px 0}
+</style>
+<script id="mcoPlusScript">
+(function(){
+ 'use strict';
+ var URL_PAG=(typeof MCO_PAGAMENTO_URL==='string'&&/\/exec$/.test(MCO_PAGAMENTO_URL))?MCO_PAGAMENTO_URL:'https://script.google.com/macros/s/AKfycbx3pGnkWH4o00lW3gR8poQbHtSTkjqAXt7h8DTfaHUhkuQ3guZNmqenk9wUCdORn__E/exec';
+ var SITE_WA='https://wa.me/'+(typeof PHONE_NUMBER!=='undefined'?String(PHONE_NUMBER).replace(/\D/g,''):'');
+ var D=null;
+ function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+ function brl(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+ function quando(ms){if(!ms)return '';var d=new Date(ms);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
+ function api(q){return fetch(URL_PAG+'?'+new URLSearchParams(q).toString(),{credentials:'omit'}).then(function(r){return r.json();});}
+ function fone(v){var d=String(v||'').replace(/\D/g,'').replace(/^0+/,'');if(d.length===10||d.length===11)d='55'+d;return /^55[1-9]\d{9,10}$/.test(d)?d:'';}
+ function carregar(){return api({acao:'plusgrupos'}).then(function(r){D=r&&r.ok&&r.ligado?r:null;return D;}).catch(function(){D=null;return null;});}
+ function menor(){return D.planos.reduce(function(m,p){return !m||p.preco<m?p.preco:m;},0);}
+ function banner(){
+  if(!D||!D.planos.length||document.getElementById('mcoPlusBanner'))return;
+  var alvo=document.getElementById('mcoCategoryHome');if(!alvo)return;
+  var abertos=D.planos.some(function(p){return p.fecha&&(p.fecha.PS5||p.fecha.PS4);});
+  var el=document.createElement('div');el.id='mcoPlusBanner';el.className='mco-plus-banner';
+  el.innerHTML='<div class="mpb-ico" aria-hidden="true">⭐</div><div class="mpb-txt"><h3>PS Plus compartilhada · 12 meses</h3><p>Vaga Primária no seu PS5 ou PS4 a partir de <b>'+esc(brl(menor()))+'</b>.'+(abertos?' Tem grupo esperando só 1 pessoa!':' Você paga a sua vaga e a gente compra quando o grupo fechar.')+'</p></div><button type="button">Ver planos</button>';
+  el.querySelector('button').onclick=abrir;
+  alvo.insertBefore(el,alvo.firstChild);
+ }
+ function fechar(){var o=document.getElementById('mcoPlusOv');if(o)o.remove();}
+ function caixa(html){fechar();var o=document.createElement('div');o.id='mcoPlusOv';o.className='mco-plus-ov';o.innerHTML='<div class="mco-plus-md" role="dialog" aria-modal="true" aria-label="PS Plus compartilhada"><button class="mp-x" type="button" aria-label="Fechar">✕</button>'+html+'</div>';
+  o.addEventListener('click',function(e){if(e.target===o||e.target.closest('.mp-x'))fechar();});document.body.appendChild(o);return o;}
+ function abrir(){
+  if(!D){carregar().then(function(r){if(r&&r.planos.length)abrir();else caixa('<h2>PS Plus compartilhada</h2><p class="mp-mut">No momento não há vagas à venda. Fale com a gente no WhatsApp.</p>');});return;}
+  var S={plano:D.planos[0].plano,console:''};
+  var wa='';try{wa=localStorage.getItem('mcoWaCliente')||'';}catch(_){}
+  var o=caixa('<h2>PS Plus compartilhada</h2><div class="mp-mut">12 meses · cada conta tem 2 vagas: 1 PS5 Primária e 1 PS4 Primária. Você usa a Plus na sua própria conta.</div>'+
+   '<div class="mp-mut" style="margin-top:10px"><b>1. Escolha o plano</b></div><div class="mp-opts" id="mpPlanos"></div>'+
+   '<div class="mp-mut"><b>2. Escolha a sua vaga</b></div><div class="mp-opts" id="mpVagas"></div>'+
+   '<div class="mp-rules"><b>Como funciona a venda em grupo</b><ol><li>Você paga a sua vaga agora. O pagamento garante o seu lugar.</li><li>Quando a outra vaga for paga, o grupo fecha e a gente compra a Plus numa conta nova.</li><li>Se o grupo não fechar em '+esc(D.prazoDias||7)+' dias, você escolhe: esperar mais, ficar com crédito na loja ou receber o dinheiro de volta.</li><li>Você recebe o acesso por um link seguro. Não pode trocar a senha nem ativar em outro console. Não renova sozinha.</li></ol></div>'+
+   '<label class="mp-mut"><b>3. Seu WhatsApp</b> (avisamos por ele quando o grupo fechar)<input type="tel" id="mpWa" placeholder="(51) 99999-0000" value="'+esc(wa)+'"></label>'+
+   '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:14px"><input type="checkbox" id="mpOk" style="width:20px;height:20px;margin-top:2px"><span>Li e aceito as regras da venda em grupo.</span></label>'+
+   '<div class="mp-btns"><button class="mp-btn alt" type="button" data-m="pix">Pagar no Pix</button><button class="mp-btn" type="button" data-m="cartao">Pagar no cartão</button></div><div id="mpMsg"></div>');
+  function pinta(){
+   o.querySelector('#mpPlanos').innerHTML=D.planos.map(function(p){return '<label class="mp-opt'+(p.plano===S.plano?' sel':'')+'"><input type="radio" name="mpPl" value="'+esc(p.plano)+'"'+(p.plano===S.plano?' checked':'')+'><b>'+esc(p.nome)+'</b><span>'+esc(brl(p.preco))+' por vaga</span></label>';}).join('');
+   var pl=D.planos.filter(function(p){return p.plano===S.plano;})[0]||D.planos[0];
+   o.querySelector('#mpVagas').innerHTML=['PS5','PS4'].map(function(c){var f=pl.fecha&&pl.fecha[c];return '<label class="mp-opt'+(S.console===c?' sel':'')+'"><input type="radio" name="mpCv" value="'+c+'"'+(S.console===c?' checked':'')+'><b>'+c+' Primária</b>'+(f?'<span class="mp-tag">fecha um grupo agora</span>':'<span class="mp-mut">abre um grupo novo</span>')+'</label>';}).join('');
+   Array.prototype.forEach.call(o.querySelectorAll('input[name=mpPl]'),function(i){i.onchange=function(){S.plano=i.value;pinta();};});
+   Array.prototype.forEach.call(o.querySelectorAll('input[name=mpCv]'),function(i){i.onchange=function(){S.console=i.value;pinta();};});
+  }
+  pinta();
+  Array.prototype.forEach.call(o.querySelectorAll('[data-m]'),function(b){b.onclick=function(){
+   var msg=o.querySelector('#mpMsg');msg.innerHTML='';
+   var f=fone(o.querySelector('#mpWa').value);
+   if(!S.console){msg.innerHTML='<div class="mp-err">Escolha a sua vaga: PS5 ou PS4.</div>';return;}
+   if(!f){msg.innerHTML='<div class="mp-err">Informe o seu WhatsApp com DDD, ex.: (51) 99999-0000.</div>';return;}
+   if(!o.querySelector('#mpOk').checked){msg.innerHTML='<div class="mp-err">Marque que leu e aceita as regras da venda em grupo.</div>';return;}
+   try{localStorage.setItem('mcoWaCliente',f);}catch(_){}
+   Array.prototype.forEach.call(o.querySelectorAll('[data-m]'),function(x){x.disabled=true;});b.textContent='Gerando o link…';
+   api({acao:'pluslink',plano:S.plano,console:S.console,whatsapp:f,metodo:b.dataset.m,aceite:'1'}).then(function(r){
+    if(!r||!r.ok||!/^https:\/\//.test(r.url||''))throw Error(r&&r.erro||'Não conseguimos gerar o link agora.');
+    try{sessionStorage.setItem('mcoPlusPedido',JSON.stringify({pedido:r.pedido,plano:S.plano,console:S.console}));}catch(_){}
+    window.location.href=r.url;
+   }).catch(function(e){Array.prototype.forEach.call(o.querySelectorAll('[data-m]'),function(x){x.disabled=false;});b.textContent=b.dataset.m==='pix'?'Pagar no Pix':'Pagar no cartão';
+    msg.innerHTML='<div class="mp-err">'+esc(e.message||e)+' Se preferir, <a href="'+esc(SITE_WA)+'" target="_blank" rel="noopener" style="color:#fff">fale com a gente no WhatsApp</a>.</div>';});
+  };});
+ }
+ /* Volta da InfinitePay com pedido PLS: confere no servidor e mostra a situação do grupo. */
+ function retorno(){
+  var p;try{p=new URLSearchParams(window.location.search);}catch(_){return false;}
+  var pedido=p.get('pedido');if(!pedido||!/^PLS\d{14}$/.test(pedido))return false;
+  var q={acao:'confirmar',pedido:pedido};['slug','invoice_slug','transaction_nsu','transaction_id','order_nsu','receipt_url'].forEach(function(k){if(p.get(k))q[k]=p.get(k);});
+  try{var u=new URL(window.location.href);['pedido','slug','invoice_slug','transaction_nsu','transaction_id','order_nsu','receipt_url','capture_method'].forEach(function(k){u.searchParams.delete(k);});history.replaceState(null,'',u.toString());}catch(_){}
+  caixa('<h2>Conferindo o pagamento…</h2><p class="mp-mut">Pedido '+esc(pedido)+'</p>');
+  api(q).then(function(r){
+   var pago=!!(r&&r.ok&&r.pago),x=r&&r.plus;
+   var link=location.origin+location.pathname+'?plus=1';
+   var share='https://wa.me/?text='+encodeURIComponent('Bora dividir a PS Plus? Falta 1 vaga no meu grupo da MCO GAMES: '+link);
+   if(!pago){caixa('<h2>Ainda não identificamos o pagamento</h2><p class="mp-mut">Pedido '+esc(pedido)+'. Se você pagou, pode levar alguns minutos. Fale com a gente se precisar.</p><a class="mp-btn" style="display:block;text-align:center;text-decoration:none" href="'+esc(SITE_WA+'?text='+encodeURIComponent('Olá! Paguei (ou tentei pagar) a vaga da PS Plus, pedido '+pedido+'. Pode conferir?'))+'" target="_blank" rel="noopener">Falar no WhatsApp</a>');return;}
+   if(!x){caixa('<h2>Pagamento confirmado! 🎉</h2><div class="mp-ok">Sua vaga está garantida. Em instantes você recebe no WhatsApp o número do seu grupo.</div><p class="mp-mut">Pedido '+esc(pedido)+'</p>');return;}
+   caixa('<h2>Vaga garantida! 🎉</h2><div class="mp-ok"><b>Grupo #'+esc(x.numero)+' · PS Plus '+esc(x.nome)+' 12 meses</b><br>Sua vaga: '+esc(x.console)+' Primária<br>'+
+    (x.fechado?'<b>O grupo fechou!</b> Agora a gente compra a Plus e manda o seu acesso no WhatsApp.':'Falta a vaga <b>'+esc((x.falta||[]).join('/'))+'</b> para fechar. Prazo: '+esc(quando(x.prazo))+'.')+'</div>'+
+    (x.fechado?'':'<p class="mp-mut">Conhece alguém com '+esc((x.falta||[]).join('/'))+'? Compartilhe para fechar mais rápido.</p><a class="mp-btn alt" style="display:block;text-align:center;text-decoration:none" href="'+esc(share)+'" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>')+
+    '<p class="mp-mut">Pedido '+esc(pedido)+'</p>');
+  }).catch(function(){caixa('<h2>Não conseguimos conferir agora</h2><p class="mp-mut">Pedido '+esc(pedido)+'. Recarregue a página em instantes ou fale com a gente no WhatsApp.</p>');});
+  return true;
+ }
+ function iniciar(){
+  var voltou=retorno();
+  carregar().then(function(){
+   banner();
+   var t=0,iv=setInterval(function(){banner();if(document.getElementById('mcoPlusBanner')||++t>20)clearInterval(iv);},1500);
+   try{if(!voltou&&new URLSearchParams(location.search).get('plus'))abrir();}catch(_){}
+  });
+ }
+ window.mcoPlusAbrir=abrir;
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();
+})();
+</script>
+
 </body>
 </html>

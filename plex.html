@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PLEX · Assine ou renove</title><meta name="robots" content="noindex">
+<meta name="description" content="Escolha seu plano e pague no Pix ou cartão.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="MCO GAMES">
+<meta property="og:title" content="PLEX · Renove sua assinatura"><meta property="og:description" content="Escolha seu plano e pague no Pix ou cartão.">
+<meta property="og:image" content="https://mcogames.github.io/store/og-plex.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 :root{--bg:#0b0f17;--card:#121826;--line:#232c3f;--txt:#eef2ff;--mut:#97a3bd;--ac:#e5a00d;--ok:#22c55e;--pur:#b1a7fa}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,#2a1f05 0,var(--bg) 60%);color:var(--txt);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
@@ -17,6 +22,11 @@ h1{font-size:22px;margin:0 0 4px;text-align:center}.sub{color:var(--mut);text-al
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 button.pay{border:0;border-radius:14px;padding:15px 10px;font-weight:900;font-size:16px;cursor:pointer;color:#06130a;background:var(--ok)}
 button.pay.card{background:#e8ecf7;color:#0b0f17}button.pay:disabled{opacity:.5;cursor:wait}
+/* 2M.4.00: cupom de desconto do PLEX (conferido no servidor) */
+.cup{margin-top:14px;text-align:center}.cup .abrir{background:none;border:1px dashed var(--line);border-radius:12px;color:var(--mut);cursor:pointer;font-weight:700;padding:10px;width:100%}
+.cup .lin{display:flex;gap:8px;margin-top:8px}.cup input{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:inherit;font-weight:800;letter-spacing:1px;padding:11px;text-align:center;text-transform:uppercase}
+.cup .ap{background:var(--ac);border:0;border-radius:12px;color:#1a1200;cursor:pointer;font-weight:900;padding:0 14px}.cup small{display:block;margin-top:6px;color:var(--mut);font-size:13px}.cup small.ok{color:var(--ok);font-weight:800}.cup small.er{color:#ff8080;font-weight:700}
+.cup .rm{background:none;border:0;color:var(--mut);cursor:pointer;text-decoration:underline;font-size:12px}
 .nota{color:var(--mut);font-size:12.5px;text-align:center;margin-top:12px}
 .msg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px;text-align:center}
 .wa{display:block;margin-top:16px;text-align:center;color:var(--mut);font-size:13px}
@@ -43,6 +53,8 @@ const $ = s => document.querySelector(s);
 const brl = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let dados = null, escolhido = null;
+let cupAberto = false, cupCod = '', cupFone = '', cupRes = null, cupMsg = '', cupTipo = '', cupPedeFone = false;
+try{ cupCod = String(new URLSearchParams(location.search).get('cupom')||sessionStorage.getItem('plexCupom')||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,24); if(cupCod) cupAberto = true; }catch(_){}
 // "vence"/"venceu" pela data de HOJE (dd/mm/aaaa, dia civil, sem fuso).
 function diasAte(dmy){const m=String(dmy||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return null;const h=new Date();
   return Math.round((Date.UTC(+m[3],m[2]-1,+m[1])-Date.UTC(h.getFullYear(),h.getMonth(),h.getDate()))/864e5);}
@@ -72,18 +84,47 @@ function render(){
       (p.economia>0?'<div class="pe">Economize '+brl(p.economia)+'</div>':'<div class="pm">Mensal</div>')+
       (p.extra?'<div class="pm">'+esc(p.extra)+'</div>':'')+
       '</div><div class="pv">'+(p.original>p.valor?'<s>'+brl(p.original)+'</s>':'')+'<b>'+brl(p.valor)+'</b>'+(p.meses>1?'<small>'+brl(p.valor/p.meses)+'/mês</small>':'')+'</div></div>').join('')+
+    cupHtml()+
     '<div class="btns"><button class="pay" id="bPix" '+(escolhido?'':'disabled')+'>⚡ Pix</button><button class="pay card" id="bCard" '+(escolhido?'':'disabled')+'>💳 Cartão</button></div>'+
     '<div class="nota">'+(escolhido?'Pix: confirmação na hora · Cartão: em até 12x':'Toque em um plano para continuar')+'</div>'+
     (d.validade&&(!d.novo||d.oferta)?'<div class="nota">⏳ '+(d.novo?'Promoção válida até ':'Link válido até ')+esc(d.validade)+'</div>':'')+
     (WHATS?'<a class="wa" href="https://wa.me/'+WHATS+'">Prefiro falar no WhatsApp</a>':'');
-  document.querySelectorAll('.plano').forEach(el=>el.onclick=()=>{escolhido=Number(el.dataset.m);render();});
+  document.querySelectorAll('.plano').forEach(el=>el.onclick=()=>{escolhido=Number(el.dataset.m);cupRes=null;cupMsg='';render();if(cupCod)cupAplicar(true);});
+  cupBind();
   if (escolhido){ $('#bPix').onclick=()=>pagar('pix'); $('#bCard').onclick=()=>pagar('cartao'); }
+}
+function cupHtml(){
+  if(!cupAberto) return '<div class="cup"><button class="abrir" id="cupAbrir">🎟️ Tenho um cupom de desconto</button></div>';
+  return '<div class="cup"><div class="lin"><input id="cupIn" maxlength="24" placeholder="Código do cupom" autocomplete="off" value="'+esc(cupCod)+'"><button class="ap" id="cupAp">Aplicar</button></div>'+
+    (cupPedeFone?'<div class="lin"><input id="cupFone" inputmode="tel" placeholder="Seu WhatsApp com DDD" value="'+esc(cupFone)+'" style="letter-spacing:0;text-transform:none;font-weight:600"></div>':'')+
+    (cupMsg?'<small class="'+cupTipo+'">'+esc(cupMsg)+(cupRes?' <button class="rm" id="cupRm">remover</button>':'')+'</small>':'')+'</div>';
+}
+function cupBind(){
+  const a=$('#cupAbrir'); if(a) a.onclick=()=>{cupAberto=true;render();const i=$('#cupIn');if(i)i.focus();};
+  const i=$('#cupIn'); if(i){ i.oninput=()=>{cupCod=i.value.toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,24);}; i.onkeydown=e=>{if(e.key==='Enter')cupAplicar();}; }
+  const f=$('#cupFone'); if(f) f.oninput=()=>{cupFone=f.value.replace(/\D/g,'');};
+  const b=$('#cupAp'); if(b) b.onclick=()=>cupAplicar();
+  const rm=$('#cupRm'); if(rm) rm.onclick=()=>{cupCod='';cupRes=null;cupMsg='';try{sessionStorage.removeItem('plexCupom');}catch(_){}render();};
+}
+async function cupAplicar(silencioso){
+  if(!cupCod){ if(!silencioso){cupMsg='Digite o código do cupom.';cupTipo='er';render();} return; }
+  if(!escolhido){ cupMsg='Escolha um plano e o cupom é aplicado nele.';cupTipo='';render(); return; }
+  cupMsg='Conferindo o cupom…';cupTipo='';cupRes=null;render();
+  try{
+    const q={acao:'cupom',escopo:'plex',t:TOKEN,meses:escolhido,codigo:cupCod}; if(cupFone)q.whatsapp=cupFone;
+    const r=await api(q);
+    if(!r||!r.ok){ cupPedeFone=cupPedeFone||!!(r&&r.precisaFone); cupMsg=(r&&r.erro)||'Não foi possível conferir o cupom.';cupTipo='er'; }
+    else { cupRes=r; try{sessionStorage.setItem('plexCupom',cupCod);}catch(_){} cupMsg='✅ Cupom '+r.codigo+': -'+brl(r.desconto)+' · você paga '+brl(r.total)+(r.fim?' · até '+r.fim:'');cupTipo='ok'; }
+  }catch(_){ cupMsg='Não conseguimos conferir o cupom agora.';cupTipo='er'; }
+  render();
 }
 async function pagar(metodo){
   document.querySelectorAll('button.pay').forEach(b=>b.disabled=true);
   $('.nota').innerText='Gerando seu link seguro…';
   try{
-    const r = await api({acao:'plexlink', t:TOKEN, meses:escolhido, metodo});
+    const q = {acao:'plexlink', t:TOKEN, meses:escolhido, metodo};
+    if (cupCod) { q.cupom = cupCod; if (cupFone) q.whatsapp = cupFone; }
+    const r = await api(q);
     if(!r||!r.ok||!/^https:\/\//.test(r.url||''))throw Error((r&&r.erro)||'Não foi possível gerar o link.');
     try{ if(dados&&dados.novo) sessionStorage.setItem('plexNovo', TOKEN); }catch(_){}
     location.href = r.url;

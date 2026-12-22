@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pagamento · MCO GAMES</title><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<meta property="og:title" content="Pagamento · MCO GAMES"><meta property="og:description" content="Pague com Pix ou cartão, com segurança.">
+<meta property="og:image" content="https://mcogames.github.io/store/og-mco.jpg"><meta property="og:type" content="website">
+<link rel="icon" href="favicon-mco.png">
+<style>
+:root{color-scheme:dark;--card:#0b2234;--line:#1f4b66;--cyan:#27def6;--txt:#eef8ff;--mut:#9fbfd2;--ok:#2fd39a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#0b3554 0%,#04111e 60%) no-repeat #04111e;color:var(--txt);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh}
+.w{max-width:440px;margin:0 auto;padding:32px 16px 40px}
+.marca{text-align:center;font-weight:900;font-size:22px;letter-spacing:.01em;margin-bottom:22px}.marca b{color:var(--cyan)}
+.card{background:linear-gradient(160deg,#0d2a40,#081a2b);border:1px solid var(--line);border-radius:18px;padding:24px 20px;text-align:center}
+h1{font-size:21px;margin:0 0 8px}.mot{color:var(--mut);margin:0;overflow-wrap:anywhere}
+.val{font-size:40px;font-weight:900;letter-spacing:-.02em;margin:8px 0 18px}
+button{width:100%;border:0;border-radius:14px;padding:16px;font:inherit;font-weight:900;font-size:17px;cursor:pointer;color:#02202e;background:linear-gradient(90deg,#20d3f0,#14a8e0)}
+button:disabled{opacity:.55;cursor:wait}button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.nota{color:var(--mut);font-size:13.5px;margin:12px 0 0}.er{color:#ffb3b3}
+.wa{display:block;margin-top:20px;text-align:center;color:var(--mut);font-size:14px}.seg{text-align:center;color:var(--mut);font-size:12.5px;margin-top:22px}
+</style></head><body><main class="w">
+<div class="marca">MCO <b>GAMES</b></div>
+<div class="card" id="app" aria-live="polite"><p class="mot">Carregando o pagamento…</p></div>
+<a class="wa" href="https://wa.me/5599981810222">Falar com a gente no WhatsApp</a>
+<div class="seg">🔒 Pagamento processado pela InfinitePay</div>
+</main>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbx3pGnkWH4o00lW3gR8poQbHtSTkjqAXt7h8DTfaHUhkuQ3guZNmqenk9wUCdORn__E/exec';
+const $ = s => document.querySelector(s);
+const brl = v => 'R$ ' + Number(v).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P = new URLSearchParams(location.search), TOKEN = P.get('c') || '';
+const espera = ms => new Promise(r => setTimeout(r, ms));
+async function api(q){ const r = await fetch(API + '?' + new URLSearchParams(q), {credentials:'omit'}); return r.json(); }
+function aviso(titulo, texto){ $('#app').innerHTML = '<h1>' + esc(titulo) + '</h1><p class="mot">' + esc(texto) + '</p>'; }
+const FIM = {
+  PAGO: ['Pagamento confirmado! 🎉', 'Recebemos o seu pagamento. Obrigado! 💙'],
+  DIVERGENTE: ['Pagamento em conferência', 'Recebemos um pagamento deste link e estamos conferindo. Fale com a gente pelo WhatsApp.'],
+  CANCELADO: ['Link cancelado', 'Este link não está mais valendo. Se precisar, peça um novo pelo WhatsApp.'],
+  VENCIDO: ['Este link venceu', 'Peça um novo pelo WhatsApp que a gente manda na hora.']
+};
+function render(d){
+  if (FIM[d.estado]) { aviso(FIM[d.estado][0], FIM[d.estado][1]); return; }
+  $('#app').innerHTML = '<p class="mot">' + esc(d.motivo) + '</p><div class="val">' + brl(d.valor) + '</div>' +
+    '<button id="pagar" type="button">Pagar com Pix ou cartão</button><p class="nota" id="nota">Você escolhe a forma na próxima tela. No cartão, a InfinitePay mostra o valor final antes de você confirmar.<br>Link válido até ' + esc(d.validade) + '.</p>';
+  $('#pagar').onclick = pagar;
+}
+async function pagar(){
+  const b = $('#pagar'), n = $('#nota'); b.disabled = true; n.className = 'nota'; n.textContent = 'Abrindo o pagamento seguro…';
+  try{
+    const r = await api({acao:'avulsolink', t:TOKEN});
+    if (!r || !r.ok || !/^https:\/\//.test(r.url || '')) throw Error((r && r.erro) || 'Não foi possível abrir o pagamento.');
+    location.href = r.url;
+  }catch(e){ n.className = 'nota er'; n.textContent = (e instanceof TypeError ? 'Sem conexão.' : String(e.message || e)) + ' Tente de novo ou fale com a gente.'; b.disabled = false; }
+}
+window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); // voltou da InfinitePay pelo botão "voltar"
+(async () => {
+  try{
+    if (!/^[a-f0-9]{24}$/.test(TOKEN)) throw Error('Link inválido. Confira se você copiou o link inteiro.');
+    const pedido = P.get('pedido');
+    if (pedido) {
+      const q = {acao:'confirmar', pedido};
+      ['slug','invoice_slug','transaction_nsu','transaction_id','receipt_url'].forEach(k => { if (P.get(k)) q[k] = P.get(k); });
+      aviso('Conferindo o pagamento…', 'Só um instante.');
+      let r = null; try { r = await api(q); } catch (_) {}
+      history.replaceState(null, '', location.pathname + '?c=' + TOKEN);
+      if (r && r.pago) { render({estado:'PAGO'}); return; }
+      // O aviso da InfinitePay pode chegar alguns segundos depois do cliente.
+      for (let i = 0; i < 4; i++) {
+        await espera(3000);
+        let d = null; try { d = await api({acao:'avulso', t:TOKEN}); } catch (_) {}
+        if (d && d.ok && d.estado !== 'ATIVO') { render(d); return; }
+      }
+      aviso('Ainda não identificamos o pagamento', 'Se você já pagou, não pague de novo: a confirmação pode levar alguns minutos. Se tiver dúvida, fale com a gente.');
+      return;
+    }
+    const d = await api({acao:'avulso', t:TOKEN});
+    if (!d || !d.ok) throw Error((d && d.erro) || 'Link inválido.');
+    render(d);
+  }catch(e){ aviso('Ops!', e instanceof TypeError ? 'Não conseguimos carregar. Confira a internet e abra o link de novo.' : String(e.message || e)); }
+})();
+</script></body></html>
