@@ -3878,7 +3878,151 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
         </div>
     </div>
 
-    <script>
+    <style id="mcoBnStyle">
+/* 2M.9.80: banner da página Plus e Gift Cards no fundo da faixa do topo (Estúdio de artes do NEXUS) */
+#mcoCategoryLanding .mco-bn-fundo{position:absolute;inset:0;z-index:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+#mcoCategoryLanding:not(.mco-pg-landing) .mco-bn-fundo{display:none}
+#mcoCategoryLanding .mco-bn-fundo>img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center}
+/* sem as capas, quem escurece o lado do texto é este degradê (com elas, é o da própria faixa) */
+#mcoCategoryLanding:is(.mco-bn-sem-capas,.mco-pg-sem-capas) .mco-bn-fundo::after{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(3,11,25,.92) 0%,rgba(3,11,25,.72) 30%,rgba(3,11,25,.2) 58%,rgba(3,11,25,0) 100%)}
+#mcoCategoryLanding#mcoCategoryLanding.mco-bn-sem-capas .mco-category-landing-art,#mcoCategoryLanding#mcoCategoryLanding.mco-pg-sem-capas .mco-category-landing-art{display:none!important}
+@media(max-width:700px){#mcoCategoryLanding:is(.mco-bn-sem-capas,.mco-pg-sem-capas) .mco-bn-fundo::after{background:linear-gradient(90deg,rgba(3,11,25,.9),rgba(3,11,25,.3))}}
+</style>
+<script id="mcoBnScript">
+/* mcoBnCena: monta um banner em camadas e move cada uma só com transform/opacity (leve no celular).
+ * O MESMO trecho está no site (index.html) e no NEXUS (prévia do Estúdio): mudou um, mude o outro.
+ * cena = {w,h,bg,els:[{u,x,y,w,h (em %; x,y = centro), m movimento, s segundos, d distância %, a defasagem s, g direção em graus}]} */
+window.mcoBnCena=(function(){
+ 'use strict';
+ var CSS='.mco-bn{position:absolute;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .35s}.mco-bn.pronto{opacity:var(--bn-op,1)}.mco-bn-s{position:absolute}'+
+  '.mco-bn-f,.mco-bn-e{position:absolute;background-repeat:no-repeat;background-position:0 0;background-size:100% 100%}.mco-bn-f{inset:0}'+
+  '.mco-bn-e[data-m]{animation-duration:var(--s);animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate;animation-delay:var(--a);animation-play-state:paused;will-change:transform}'+
+  '.mco-bn.anda .mco-bn-e[data-m]{animation-play-state:running}'+
+  '.mco-bn-e[data-m=flutuar]{animation-name:mcoBnFlut}.mco-bn-e[data-m=deslizar]{animation-name:mcoBnDesl}.mco-bn-e[data-m=balancar]{animation-name:mcoBnBal}'+
+  '.mco-bn-e[data-m=girar]{animation-name:mcoBnGira;animation-timing-function:linear;animation-direction:normal}.mco-bn-e[data-m=pulsar]{animation-name:mcoBnPuls}.mco-bn-e[data-m=aparecer]{animation-name:mcoBnApar;will-change:opacity}'+
+  '@keyframes mcoBnFlut{from{transform:translate3d(0,calc(var(--u)*var(--d)*-1),0)}to{transform:translate3d(0,calc(var(--u)*var(--d)),0)}}'+
+  '@keyframes mcoBnDesl{from{transform:translate3d(calc(var(--u)*var(--dx)*-1),calc(var(--u)*var(--dy)*-1),0)}to{transform:translate3d(calc(var(--u)*var(--dx)),calc(var(--u)*var(--dy)),0)}}'+
+  '@keyframes mcoBnBal{from{transform:rotate(calc(var(--d)*-1deg))}to{transform:rotate(calc(var(--d)*1deg))}}'+
+  '@keyframes mcoBnGira{from{transform:rotate(0)}to{transform:rotate(var(--v))}}'+
+  '@keyframes mcoBnPuls{from{transform:scale(calc(1 - var(--d)/200))}to{transform:scale(calc(1 + var(--d)/200))}}'+
+  '@keyframes mcoBnApar{from{opacity:calc(1 - var(--d)/100)}to{opacity:1}}';
+ var MOVS=['flutuar','deslizar','balancar','girar','pulsar','aparecer'];
+ function num(v,a,b){v=Number(v);return isFinite(v)?Math.max(a,Math.min(b,v)):a;}
+ function urlOk(u){u=String(u||'');return /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{10,}=w\d{2,4}$/.test(u)||(window.mcoBnLocal===true&&/^(blob:|data:image\/)/.test(u));}
+ function valida(p){return !!p&&urlOk(p.bg)&&Array.isArray(p.els)&&p.els.length<=14&&p.els.every(function(e){return e&&urlOk(e.u);})&&num(p.w,1,1e4)>1&&num(p.h,1,1e4)>1;}
+ function estilo(){if(document.getElementById('mcoBnCss'))return;var s=document.createElement('style');s.id='mcoBnCss';s.textContent=CSS;document.head.appendChild(s);}
+ function carrega(u){return new Promise(function(ok,ko){var i=new Image();i.onload=function(){ok();};i.onerror=function(){ko(Error('imagem'));};i.src=u;});}
+ function monta(p){
+  estilo();
+  var box=document.createElement('div'),st=document.createElement('div'),f=document.createElement('div');
+  box.className='mco-bn';box.setAttribute('aria-hidden','true');st.className='mco-bn-s';f.className='mco-bn-f';f.style.backgroundImage='url("'+p.bg+'")';st.appendChild(f);
+  p.els.forEach(function(e){
+   var d=document.createElement('div'),w=num(e.w,.1,400),h=num(e.h,.1,800),x=num(e.x,-100,200),y=num(e.y,-200,300);d.className='mco-bn-e';
+   d.style.cssText='left:'+(x-w/2)+'%;top:'+(y-h/2)+'%;width:'+w+'%;height:'+h+'%';d.style.backgroundImage='url("'+e.u+'")';
+   if(MOVS.indexOf(e.m)>=0){var g=num(e.g||0,-180,180),dist=num(e.d,0,100);d.dataset.m=e.m;
+    d.style.setProperty('--s',num(e.s,1,60)+'s');d.style.setProperty('--a',-num(e.a||0,0,60)+'s');d.style.setProperty('--d',dist);
+    d.style.setProperty('--dx',(Math.cos(g*Math.PI/180)*dist).toFixed(3));d.style.setProperty('--dy',(Math.sin(g*Math.PI/180)*dist).toFixed(3));d.style.setProperty('--v',g<0?'-360deg':'360deg');}
+   st.appendChild(d);
+  });
+  box.appendChild(st);
+  return {box:box,
+   carrega:function(){return Promise.all([p.bg].concat(p.els.map(function(e){return e.u;})).map(carrega));},
+   /* ocupa W×H igual a object-fit: cover (px,py = object-position de 0 a 1) */
+   ajusta:function(W,H,px,py){var k=Math.max(W/p.w,H/p.h),sw=p.w*k,sh=p.h*k;st.style.width=sw+'px';st.style.height=sh+'px';st.style.left=((W-sw)*px)+'px';st.style.top=((H-sh)*py)+'px';st.style.setProperty('--u',(sh/100)+'px');},
+   anda:function(v){box.classList.toggle('anda',!!v);}};
+ }
+ return {monta:monta,valida:valida};
+})();
+/* 2M.9.80: banners do Estúdio de artes do NEXUS (acao=banners no MCO PAGAMENTOS 2M.5.50).
+ * A imagem parada sempre existe e é a que carrega primeiro; o movimento entra por cima, no mesmo lugar, só quando o
+ * banner aparece na tela. Fica parado com "reduzir movimento", economia de dados ou se alguma imagem não abrir. */
+window.mcoBn=(function(){
+ 'use strict';
+ var KEY='mcoBanners980',dados={banners:{},jogos:[]},vivos=[],jogos={},mq=window.matchMedia?matchMedia('(max-width: 700px)'):null;
+ var IMG=/^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{10,}=w\d{2,4}$/;
+ function idDe(u){var m=/(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{10,})/.exec(String(u||''));return m?m[1]:'';}
+ function limpa(r){
+  var o={banners:{},jogos:[]};if(!r||typeof r!=='object')return o;
+  Object.keys(r.banners||{}).forEach(function(k){var b=r.banners[k];if(b&&IMG.test(b.pc))o.banners[k]={pc:b.pc,cel:IMG.test(b.cel)?b.cel:'',cena:b.cena||null,capas:b.capas!==false};});
+  o.jogos=(Array.isArray(r.jogos)?r.jogos:[]).map(String);return o;
+ }
+ try{dados=limpa(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(_){}
+ function parado(){
+  try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return true;}catch(_){}
+  return !!(navigator.connection&&navigator.connection.saveData);
+ }
+ /* Banner salvo para um lugar. Em campanha e jogo só vale se a imagem parada ainda for a do banner atual. */
+ function pega(lugar,atual){var b=dados.banners[lugar];if(!b)return null;if(atual!==undefined&&idDe(atual)!==idDe(b.pc))return null;return b;}
+ function solta(v){if(v.morto)return;v.morto=true;if(v.io)v.io.disconnect();if(v.ro)v.ro.disconnect();if(v.c)v.c.box.remove();if(v.img)v.img.style.visibility='';vivos=vivos.filter(function(x){return x!==v;});}
+ function pagina(b){var c=b&&b.cena;if(!c)return null;var p=mq&&mq.matches?(c.cel||c.pc):(c.pc||c.cel);return window.mcoBnCena.valida(p)?p:null;}
+ function encaixa(v){
+  var i=v.img;if(!v.c||!i.offsetWidth||!i.offsetHeight)return;
+  var s=getComputedStyle(i),pos=String(s.objectPosition||'50% 50%').split(' ').map(function(x){return /%$/.test(x)?parseFloat(x)/100:.5;}),b=v.c.box.style;
+  b.left=i.offsetLeft+'px';b.top=i.offsetTop+'px';b.width=i.offsetWidth+'px';b.height=i.offsetHeight+'px';b.zIndex=s.zIndex;b.borderRadius=s.borderRadius;b.filter=s.filter;b.transform=s.transform;
+  v.c.box.style.setProperty('--bn-op',s.opacity);
+  v.c.ajusta(i.offsetWidth,i.offsetHeight,isNaN(pos[0])?.5:pos[0],isNaN(pos[1])?.5:pos[1]);
+ }
+ function comeca(v){
+  var p=pagina(v.b);if(!p||v.c||v.morto)return;
+  var c=window.mcoBnCena.monta(p);v.c=c;
+  c.carrega().then(function(){
+   if(v.morto||v.c!==c)return;
+   if(!v.img.isConnected){solta(v);return;}
+   v.img.insertAdjacentElement('afterend',c.box);encaixa(v);
+   if(window.ResizeObserver){v.ro=new ResizeObserver(function(){encaixa(v);});v.ro.observe(v.img);}
+   requestAnimationFrame(function(){if(v.morto)return;c.box.classList.add('pronto');c.anda(v.visto);setTimeout(function(){if(!v.morto&&v.c===c)v.img.style.visibility='hidden';},380);});
+  }).catch(function(){v.c=null;solta(v);});
+ }
+ /* Liga o movimento numa <img> que já mostra a versão parada. */
+ function liga(img,b){
+  if(!img||!b||!b.cena||parado()||!window.IntersectionObserver)return;
+  var agora=Date.now();vivos.slice().forEach(function(v){if(v.img===img||(!v.img.isConnected&&agora-v.t>2000))solta(v);});
+  var v={img:img,b:b,c:null,visto:false,t:agora};vivos.push(v);
+  v.io=new IntersectionObserver(function(es){var e=es[es.length-1];if(!v.img.isConnected){solta(v);return;}
+   v.visto=e.isIntersecting;if(e.isIntersecting&&!v.c)comeca(v);else if(v.c)v.c.anda(e.isIntersecting);},{rootMargin:'80px'});
+  v.io.observe(img);
+ }
+ function troca(){vivos.slice().forEach(function(v){var i=v.img,b=v.b;solta(v);if(i.isConnected)liga(i,b);});}
+ if(mq){if(mq.addEventListener)mq.addEventListener('change',troca);else if(mq.addListener)mq.addListener(troca);}
+ function api(){try{return typeof MCO_PAGAMENTO_URL==='string'?MCO_PAGAMENTO_URL:'';}catch(_){return '';}}
+ function busca(q){var u=api();return u?fetch(u+'?acao=banners'+q,{credentials:'omit'}).then(function(r){return r.json();}):Promise.reject(Error('sem endereço'));}
+ function carrega(){
+  busca('').then(function(r){
+   if(!r||!r.ok||!r.banners)return; // Pagamentos antigo ou erro: fica com o último que funcionou
+   var n=limpa(r),mudou=JSON.stringify(n)!==JSON.stringify(dados);if(!mudou)return;
+   dados=n;try{localStorage.setItem(KEY,JSON.stringify(n));}catch(_){}
+   try{if(Array.isArray(games)&&games.length&&typeof renderGames==='function')renderGames();}catch(_){}
+   document.dispatchEvent(new CustomEvent('mco:banners'));
+  }).catch(function(){});
+ }
+ /* Banner grande da página de um jogo. */
+ function jogo(img,codigo,atual){
+  codigo=String(codigo||'');if(!img||dados.jogos.indexOf(codigo)<0||parado())return;
+  (jogos[codigo]||(jogos[codigo]=busca('&jogo='+encodeURIComponent(codigo)))).then(function(r){
+   var b=r&&r.ok?r.banner:null;if(!b||!IMG.test(b.pc)||idDe(b.pc)!==idDe(atual)||!img.isConnected)return;liga(img,b);
+  }).catch(function(){delete jogos[codigo];});
+ }
+ /* Página Plus e Gift Cards: o banner é o fundo da faixa do topo. */
+ function plus(land){
+  if(!land)return;var cx=land.querySelector('.mco-category-landing-main')||land,velho=land.querySelector('.mco-bn-fundo'),b=land.classList.contains('mco-pg-landing')?pega('PG'):null;
+  land.classList.toggle('mco-bn-sem-capas',!!b&&!b.capas);land.classList.toggle('mco-bn-com-fundo',!!b);
+  if(!b){if(velho)velho.remove();return;}
+  var small=!!(mq&&mq.matches),src=small&&b.cel?b.cel:b.pc;
+  if(velho&&velho.dataset.k===src+(b.cena?'1':'0'))return;if(velho)velho.remove();
+  var f=document.createElement('div'),i=document.createElement('img');f.className='mco-bn-fundo';f.dataset.k=src+(b.cena?'1':'0');f.setAttribute('aria-hidden','true');
+  i.alt='';i.decoding='async';i.onerror=function(){f.remove();land.classList.remove('mco-bn-com-fundo','mco-bn-sem-capas');};i.src=src;f.appendChild(i);cx.insertBefore(f,cx.firstChild);liga(i,b);
+ }
+ function plusLiga(){
+  var l=document.getElementById('mcoCategoryLanding');if(!l)return;
+  window.mcoPGOnLanding=plus; // a página avisa quando remonta a faixa
+  new MutationObserver(function(){plus(l);}).observe(l,{attributes:true,attributeFilter:['class','hidden']});
+  document.addEventListener('mco:banners',function(){plus(l);});if(mq&&mq.addEventListener)mq.addEventListener('change',function(){plus(l);});plus(l);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){plusLiga();carrega();},{once:true});else{plusLiga();carrega();}
+ return {pega:pega,liga:liga,jogo:jogo};
+})();
+</script>
+<script>
         const PHONE_NUMBER = "5599981810222";
         const SHEET_ID = "1-2aBMm0Bp8TgfmhkbBqmuRwyFI84uapDE_jXKfgIYJ0";
         // Fonte publicada original do catálogo: manter separada da planilha editável usada para a aba IMAGENS.
@@ -4025,6 +4169,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
         document.addEventListener('DOMContentLoaded',mcoHomeLoadBannerConfig,{once:true});
         function mcoHomeConfig(category){
             const extra=mcoCategoryBannerData[category.key]||{};
+            const estudio=window.mcoBn?window.mcoBn.pega('CAT:'+category.key):null; // 2M.9.80: Estúdio de artes
             if(category.key==='promocao'){
                 const campaignTitle=mcoPromoCampaign.published?mcoPromoCampaign.name:category.title;
                 // Exibicao apenas na HOME: "Black Friday MCO GAMES" vira "Black Friday".
@@ -4035,10 +4180,10 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                 return {
                     title:homeTitle||campaignTitle,
                     description:mcoPromoCampaign.description||category.description,
-                    image:mcoPromoCampaign.banner||'',imageMobile:mcoPromoCampaign.bannerMobile||''
+                    image:estudio?estudio.pc:(mcoPromoCampaign.banner||''),imageMobile:estudio?estudio.cel:(mcoPromoCampaign.bannerMobile||''),estudio
                 };
             }
-            return {title:extra.title||category.title,description:extra.description||category.description,image:extra.image||'',imageMobile:extra.imageMobile||''};
+            return {title:extra.title||category.title,description:extra.description||category.description,image:estudio?estudio.pc:(extra.image||''),imageMobile:estudio?estudio.cel:(extra.imageMobile||''),estudio};
         }
         function mcoHomeCategoryUrl(key,campaignId=''){return getStoreBaseUrl()+'?categoria='+encodeURIComponent(key)+(campaignId?'&campanha='+encodeURIComponent(campaignId):'');}
         function mcoHomeTake4(key,list){
@@ -4355,6 +4500,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             return marquee;
         }
         function mcoCreateCategoryBannerMedia(cat,config={},context={}){
+            if(config.estudio)return null; // 2M.9.80: banner salvo no Estúdio de artes
             if(cat?.key==='lancamento-em-oferta')return mcoCreateLaunchParallax(config.image);
             if(cat?.key==='pre-venda')return mcoCreatePreorderParallax(config.image);
             if(cat?.key==='catalogo')return mcoCreateCatalogCarousel(context.games||[]);
@@ -4398,6 +4544,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                             };
                         }
                         picture.append(img);link.append(picture);
+                        if(config.estudio)window.mcoBn.liga(img,config.estudio);
                     }
                 }
             }
@@ -4639,7 +4786,8 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
 
         function mcoCreatePromoCampaignArtwork(campaign){
             const name=String(campaign?.name||'').trim();
-            const isYearEnd=/fim\s+de\s+ano/i.test(name);
+            const estudio=window.mcoBn?window.mcoBn.pega('CAMP:'+String(campaign?.id||''),campaign?.banner):null; // 2M.9.80
+            const isYearEnd=!estudio&&/fim\s+de\s+ano/i.test(name);
             const image=document.createElement('img');
             image.className='mco-promo-campaign-bg';
             image.alt=isYearEnd?'Fundo da campanha '+name:'Banner '+name;
@@ -4703,6 +4851,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                 // 2M.8.20: no celular usa a faixa própria do celular, se houver; se não abrir, volta para a do computador.
                 const small=!!(campaign?.bannerMobile&&window.matchMedia&&window.matchMedia('(max-width: 700px)').matches);
                 mcoPsnCampaignSetImage(image,small?campaign.bannerMobile:campaign?.banner,small?campaign.banner:'');
+                if(estudio)window.mcoBn.liga(image,estudio);
             }
             return {image,overlay,isYearEnd};
         }
@@ -4852,7 +5001,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             const campaignName=String(meta.campaign?.name||'').trim();
             const name=String(campaignName||config?.title||cat?.title||'Jogos').trim();
             const promoAnimationKey=isPromoRoute?(String(mcoCampaignRouteId||'all-promotions')+'|'+campaignName):'';
-            const isYearEndCampaign=isPromoRoute&&/fim\s+de\s+ano/i.test(campaignName);
+            const isYearEndCampaign=isPromoRoute&&/fim\s+de\s+ano/i.test(campaignName)&&!(window.mcoBn&&meta.campaign&&window.mcoBn.pega('CAMP:'+meta.campaign.id,meta.campaign.banner));
             if(landing){
                 landing.dataset.category=String(cat?.key||'');
                 const isPreorderRoute=cat?.key==='pre-venda';
@@ -4917,7 +5066,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
             if(art){
                 art.replaceChildren();
                 art.classList.remove('is-multi','is-fallback','mco-preorder-landing-art','mco-launch-landing-art','mco-catalog-landing-art');
-                if(['lancamento-em-oferta','pre-venda','catalogo'].includes(cat.key)){
+                if(!config?.estudio&&['lancamento-em-oferta','pre-venda','catalogo'].includes(cat.key)){
                     if(cat.key==='lancamento-em-oferta')art.classList.add('mco-launch-landing-art');
                     if(cat.key==='pre-venda')art.classList.add('mco-preorder-landing-art');
                     if(cat.key==='catalogo')art.classList.add('mco-catalog-landing-art');
@@ -4963,6 +5112,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                                 fallback.append(mark,heading,sub);art.append(fallback);
                             };
                             picture.append(img);art.append(picture);
+                            if(config.estudio)window.mcoBn.liga(img,config.estudio);
                         }else{
                             art.classList.add('is-fallback');
                             const fallback=document.createElement('div');
@@ -5009,6 +5159,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                         };
                         picture.append(img);
                         art.append(picture);
+                        if(config?.estudio)window.mcoBn.liga(img,config.estudio);
                     }else{
                         art.classList.add('is-fallback');
                         const fallback=document.createElement('div');
@@ -6240,6 +6391,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                 const title=document.createElement('strong');title.textContent=c.name;
                 const end=document.createElement('small');end.textContent='Até '+new Date(c.end).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
                 a.append(img,title,end);box.append(a);
+                if(window.mcoBn)window.mcoBn.liga(img,window.mcoBn.pega('CAMP:'+c.id,c.banner));
             });
             box.hidden=false;
             const legacy=document.getElementById('mcoPromoCampaignBanner');if(legacy)legacy.hidden=true;
@@ -14923,6 +15075,7 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
                         </section>
                     </div>
                 </div>`;
+            if (dedicatedBannerUrl && window.mcoBn) window.mcoBn.jogo(page.querySelector('.mco-plex-hero-background img'), game.sheetId, dedicatedBannerUrl); // 2M.9.80
 
             // Idiomas: mostra primeiro Português (Brasil), depois Inglês e, por fim, o primeiro disponível.
             // Os demais permanecem acessíveis pelo controle expansível de cada linha.
@@ -25391,7 +25544,7 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
   pintar();
  }
  function tirar(id){var i=-1;CART.forEach(function(c,j){if(c.id===id)i=j;});if(i<0)return;CART.splice(i,1);save();sync();try{updateBottomBar();}catch(_){}pintar();}
- function aviso(t){var m=document.getElementById('mcoGcMsg');if(m){m.textContent=t;m.style.display='';}}
+ function aviso(t){var m=document.getElementById('mcoGcMsg');if(m){m.textContent=t;m.style.display='';}else if(typeof showCategoryShareStatus==='function')showCategoryShareStatus(t);} // 2M.9.72: fora da janela antiga, aviso flutuante
  /* ---- vitrine ---- */
  function fechar(){var o=document.getElementById('mcoGcOv');if(o)o.remove();document.body.classList.remove('modal-open');}
  /* 2M.9.60: os gift cards ficam na aba única "Plus e Gift Cards" (bloco mcoPGScript). render() monta a vitrine dentro dela. */
@@ -25653,11 +25806,25 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
 @media(max-width:800px){#mcoPGAd{flex:none!important;align-self:stretch!important;min-width:0;width:100%!important;max-width:100%;margin:4px 0 0!important;height:62px!important;padding:7px 9px;gap:10px;border-radius:12px}
  #mcoPGAd .pga-txt b{font-size:14px}#mcoPGAd .pga-txt span{font-size:11.5px}#mcoPGAd .pga-txt small{display:none}
  #mcoPGAd .pga-c{width:46px;height:46px;border-radius:8px;font-size:10px}}
+/* 2M.9.72: topo da página = a mesma faixa das categorias (#mcoCategoryLanding), preenchida com as capas da Plus e dos gift cards. */
+#mcoCategoryLanding.mco-pg-landing{position:relative;isolation:isolate}
+#mcoCategoryLanding.mco-pg-landing>:not(.mco-pg-fundo){position:relative;z-index:1}
+#mcoCategoryLanding.mco-pg-sem-capas .mco-category-landing-art{display:none!important}
+#mcoCategoryLanding.mco-pg-sem-capas .mco-category-landing-copy{width:auto!important;max-width:none!important}
+#mcoCategoryLanding.mco-pg-landing .mco-category-meta-pill.pg-preco{background:#2b230a;border-color:#6b5313;color:#ffe3a1}
+#mcoCategoryLanding.mco-pg-landing .mco-category-meta-pill.pg-preco b{color:#ffcc33;margin-left:3px}
+.mco-pg-page .card-actions-row .btn-share-circle{flex:0 0 auto}
+/* no celular o site esconde a faixa das categorias (abrem no feed); nesta página ela é o topo */
+@media(max-width:800px){#mainContent #mcoCategoryLanding.mco-pg-landing:not([hidden]){display:grid!important}
+ #mainContent #mcoCategoryLanding.mco-category-hero.mco-pg-landing .mco-category-landing-copy{flex:0 0 auto!important;width:64%!important;max-width:none!important}
+ #mainContent #mcoCategoryLanding.mco-category-hero.mco-pg-landing .mco-catalog-marquee{left:62%!important}
+ #mainContent #mcoCategoryLanding.mco-category-hero.mco-pg-landing .mco-category-landing-meta{flex-wrap:wrap!important}}
+.mco-gc-card-note{display:block;margin-top:4px;color:#ffd77a;font-weight:700}
 .mco-pg-page .card.pga-hl{outline:3px solid #ffcc33;outline-offset:3px;animation:mcoPGHl 1.2s ease-in-out 2}
 @keyframes mcoPGHl{50%{box-shadow:0 0 0 8px #ffcc3333}}
 </style>
 <script id="mcoPGScript">
-/* MCO GAMES · PÁGINA "PLUS E GIFT CARDS" (NEXUS 2M.9.61) + anúncio na página inicial (2M.9.71, configurado no NEXUS). Uma opção no menu de categorias abre uma página com o mesmo
+/* MCO GAMES · PÁGINA "PLUS E GIFT CARDS" (NEXUS 2M.9.61; 2M.9.72: topo igual ao das categorias, compartilhar, capas sem selos) + anúncio na página inicial (2M.9.71, configurado no NEXUS). Uma opção no menu de categorias abre uma página com o mesmo
  * visual das páginas de jogos: PS Plus em cima (um card por plano e duração, com a sua capa; vagas que sobraram em
  * card próprio com selo) e gift cards embaixo (um card por valor). A Plus compra pela tela curta (window.mcoPlus.comprar);
  * o gift card vai para o carrinho (window.mcoGc.add). O site não mostra quantidade de vagas.
@@ -25701,27 +25868,31 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
  function plusCardEl(it){
   var sel=SEL[it.k]||(it.opts.length===1?it.opts[0].c:'');
   var el=document.createElement('div');el.className='card mco-pg-card'+(sel?' selected':'');el.dataset.pg=it.k;
-  el.innerHTML='<div class="card-img-container"><span class="mco-card-category-badge '+it.badgeCls+'">'+esc(it.badge)+'</span><span class="platform-tag">'+esc(it.opts.map(function(o){return o.c;}).join(' · '))+'</span>'+capa(it.img,it.titulo.split(' · ')[0],it.tipo==='plano'?dur(it.meses):'vale até '+data(it.vence))+'</div>'+
+  el.innerHTML='<div class="card-img-container">'+capa(it.img,it.titulo.split(' · ')[0],it.tipo==='plano'?dur(it.meses):'vale até '+data(it.vence))+'</div>'+
    '<div class="card-info"><div class="card-title">'+esc(it.titulo)+'</div><div class="pg-sub">'+esc(it.sub)+'</div>'+
    '<div class="price-vip-row"><div class="price-container">'+(it.cheio>it.min?'<span class="old-price">'+esc(brl(it.cheio))+'</span>':'')+'<div class="current-price-row"><span class="current-price">'+(it.opts.length>1?'A partir de ':'')+esc(brl(it.min))+'</span></div></div></div>'+
    '<div class="platform-heading">Console</div><div class="type-selector">'+it.opts.map(function(o){return '<button type="button" class="type-btn'+(sel===o.c?' active':'')+'" data-c="'+o.c+'" aria-pressed="'+(sel===o.c)+'"><span class="media-label">'+o.c+' Primária</span><br><span class="media-price">'+esc(brl(o.preco))+'</span></button>';}).join('')+'</div>'+
    (it.tipo==='sobra'?'<span class="pg-note">⚡ Acesso logo após o pagamento no Pix</span>':'')+
-   '<div class="card-actions-row"><button class="btn-buy-direct" type="button"'+(sel?'':' disabled aria-disabled="true"')+' title="'+(sel?'Comprar':'Escolha PS5 ou PS4')+'">🛒 Comprar</button></div></div>';
+   '<div class="card-actions-row"><button class="btn-buy-direct" type="button"'+(sel?'':' disabled aria-disabled="true"')+' title="'+(sel?'Comprar':'Escolha PS5 ou PS4')+'">🛒 Comprar</button>'+BTN_SHARE+'</div></div>';
   Array.prototype.forEach.call(el.querySelectorAll('[data-c]'),function(b){b.onclick=function(e){e.stopPropagation();SEL[it.k]=b.dataset.c;el.replaceWith(plusCardEl(it));};});
   el.querySelector('.btn-buy-direct').onclick=function(e){e.stopPropagation();var c=SEL[it.k]||(it.opts.length===1?it.opts[0].c:'');if(!c)return;
    window.mcoPlus.comprar(it.tipo==='sobra'?{sobra:it.sobra,console:c}:{plano:it.plano,meses:it.meses,console:c});};
+  el.querySelector('[data-share]').onclick=function(e){e.stopPropagation();compartilhar(shareItem(it));};
   return el;
  }
  function giftCardEl(g,d){
   var n=window.mcoGc.noCarrinho(g.id),cheio=window.mcoGc.noCarrinho()>=window.mcoGc.max();
   var el=document.createElement('div');el.className='card mco-pg-card'+(n?' selected':'');el.dataset.pg='G|'+g.id;
-  el.innerHTML='<div class="card-img-container"><span class="mco-card-category-badge launch">GIFT CARD</span><span class="platform-tag">PSN Brasil</span>'+(g.imagem?'<img src="'+esc(g.imagem)+'" alt="'+esc(g.nome)+'" class="card-img" loading="lazy">':'<div class="card-img pg-noart">🎁 '+esc(brl(g.face||g.preco))+'<small>Gift Card PSN</small></div>')+'</div>'+
-   '<div class="card-info"><div class="card-title">'+esc(g.nome)+'</div>'+(g.desc?'<div class="pg-sub">'+esc(g.desc)+'</div>':'')+
+  el.innerHTML='<div class="card-img-container">'+(g.imagem?'<img src="'+esc(g.imagem)+'" alt="'+esc(g.nome)+'" class="card-img" loading="lazy">':'<div class="card-img pg-noart">🎁 '+esc(brl(g.face||g.preco))+'<small>Gift Card PSN</small></div>')+'</div>'+
+   '<div class="card-info"><div class="card-title">'+esc(g.nome)+'</div><div class="pg-sub">Só para contas do Brasil</div>'+
    '<div class="price-vip-row"><div class="price-container"><div class="current-price-row"><span class="current-price">'+esc(brl(g.preco))+'</span></div></div></div>'+
    (g.imediato===false?'<span class="pg-note enc">📦 Sob encomenda · até '+esc(d.prazoHoras||2)+' h</span>':g.imediato?'<span class="pg-note">⚡ Na hora no Pix</span>':'')+
    '<div class="card-actions-row">'+(n?'<button class="btn-buy-direct pg-in" type="button" data-rm="1">✓ No carrinho'+(n>1?' ('+n+')':'')+' · tirar 1</button>':'')+
-   '<button class="btn-buy-direct" type="button" data-add="1"'+(cheio?' disabled aria-disabled="true" title="Máximo de '+window.mcoGc.max()+' gift cards por pedido"':'')+'>🛒 '+(n?'Mais 1':'Adicionar ao carrinho')+'</button></div></div>';
-  var add=el.querySelector('[data-add]');add.onclick=function(e){e.stopPropagation();window.mcoGc.add(g.id);pagina(true);};
+   '<button class="btn-buy-direct" type="button" data-add="1"'+(cheio?' title="Máximo de '+window.mcoGc.max()+' por pedido"':'')+'>🛒 '+(n?'Mais 1':'Adicionar ao carrinho')+'</button>'+BTN_SHARE+'</div></div>';
+  var add=el.querySelector('[data-add]');add.onclick=function(e){e.stopPropagation();
+   if(window.mcoGc.noCarrinho()>=window.mcoGc.max()){toast('Máximo de '+window.mcoGc.max()+' por pedido.');return;}
+   window.mcoGc.add(g.id);pagina(true);};
+  el.querySelector('[data-share]').onclick=function(e){e.stopPropagation();compartilhar(shareGift(g));};
   var rm=el.querySelector('[data-rm]');if(rm)rm.onclick=function(e){e.stopPropagation();window.mcoGc.tirar(g.id);pagina(true);};
   return el;
  }
@@ -25729,18 +25900,13 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
  function pagina(manterRolagem){
   var box=document.getElementById('catalogContainer');if(!box)return false;
   var y=window.scrollY;
-  try{mcoHomeSetVisibility(false,false);}catch(_){}
   var lay=document.getElementById('instagramLayout');if(lay)lay.style.display='none';
   try{setFeatureSectionsVisible(false);}catch(_){}
   var p=plusD(),g=giftD(),mp=p&&window.mcoPlus.menor(),mg=menorGift();
   var cardsP=p?plusCards(p):[],total=cardsP.length+(g?g.itens.length:0);
   box.replaceChildren();
   var wrap=document.createElement('div');wrap.className='mco-pg-page';
-  var hero=document.createElement('section');hero.className='mco-explorer-page';
-  hero.innerHTML='<button type="button" data-home="1">← Voltar à HOME</button><small>MCO GAMES</small><h1>⭐ Plus e Gift Cards</h1><p>'+(total?total+' produto(s) • PS Plus compartilhada e gift cards PlayStation.':'No momento não há Plus nem gift cards à venda.')+'</p>'+
-   '<div class="pg-chips">'+(mp?'<span class="pg-chip">PS Plus a partir de <b>'+esc(brl(mp))+'</b></span>':'')+(mg?'<span class="pg-chip">Gift Card a partir de <b>'+esc(brl(mg))+'</b></span>':'')+'</div>';
-  hero.querySelector('[data-home]').onclick=function(){sair();try{goToStoreHome();}catch(_){location.href=location.pathname;}};
-  wrap.appendChild(hero);
+  topo(total,mp,mg,capasTopo(cardsP,g));
   if(cardsP.length){
    var t=document.createElement('div');t.className='pg-sec-title';t.innerHTML='<h2>⭐ PS Plus compartilhada</h2><span>Vaga Primária no seu PS5 ou PS4</span>';wrap.appendChild(t);
    var gr=document.createElement('div');gr.className='category-grid';cardsP.forEach(function(it){gr.appendChild(plusCardEl(it));});wrap.appendChild(gr);
@@ -25749,7 +25915,6 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
   if(g){
    var t2=document.createElement('div');t2.className='pg-sec-title';t2.id='mcoPGGift';t2.innerHTML='<h2>🎁 Gift Cards PlayStation</h2><span>Crédito para a carteira da sua conta PSN brasileira</span>';wrap.appendChild(t2);
    var gg=document.createElement('div');gg.className='category-grid';g.itens.forEach(function(x){gg.appendChild(giftCardEl(x,g));});wrap.appendChild(gg);
-   var r2=document.createElement('div');r2.className='pg-rules';r2.innerHTML='<b>Como funciona o gift card</b><ul><li><b>Pix:</b> com estoque, o código fica pronto logo depois do pagamento.</li><li><b>Cartão:</b> o código é liberado após conferência, em até '+esc(g.prazoHoras||2)+' horas.</li><li>Até '+esc(window.mcoGc.max())+' gift cards por pedido. Pode juntar com jogos no mesmo carrinho.</li></ul>';wrap.appendChild(r2);
   }
   box.appendChild(wrap);
   document.title='Plus e Gift Cards | MCO GAMES';
@@ -25763,8 +25928,8 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
   pagina(false);
   try{window.mcoIntel&&window.mcoIntel.event('category','plus-gift');}catch(_){}
   var card=null;if(foco&&foco.indexOf('card:')===0){var k=foco.slice(5);Array.prototype.some.call(document.querySelectorAll('.mco-pg-card'),function(c){if(c.dataset.pg===k){card=c;return true;}return false;});}
-  var alvo=card||foco==='gift'&&document.getElementById('mcoPGGift')||document.getElementById('catalogContainer');
-  setTimeout(function(){try{alvo.scrollIntoView({block:card?'center':'start'});}catch(_){}if(card){card.classList.add('pga-hl');setTimeout(function(){card.classList.remove('pga-hl');},4000);}},30);
+  var alvo=card||foco==='gift'&&document.getElementById('mcoPGGift')||null;
+  setTimeout(function(){try{if(alvo)alvo.scrollIntoView({block:card?'center':'start'});else window.scrollTo(0,0);}catch(_){}if(card){card.classList.add('pga-hl');setTimeout(function(){card.classList.remove('pga-hl');},4000);}},30);
  }
  function sair(){['categorySelect','igMobileCategory'].forEach(function(id){var s=document.getElementById(id);if(s&&s.value===VAL)s.value='ALL';});}
  /* ---- 2M.9.71: anúncio na página inicial (configurado no NEXUS: Loja → Gift Cards e Plus → Anúncio na página inicial) ---- */
@@ -25801,6 +25966,91 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
   el.hidden=false;
  }
  window.mcoPGAbrir=abrir;
+
+ /* ---- 2M.9.72: topo da página = a mesma faixa das categorias de jogos (#mcoCategoryLanding) ---- */
+ var BTN_SHARE='<button type="button" class="btn-share-circle" data-share="1" title="Compartilhar" aria-label="Compartilhar"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.012 2c-5.506 0-9.989 4.478-9.99 9.984 0 1.762.459 3.48 1.332 5.001l-1.416 5.17 5.291-1.387c1.467.8 3.123 1.22 4.78 1.22h.005c5.507 0 9.991-4.479 9.992-9.985 0-2.667-1.038-5.175-2.925-7.063C17.195 3.039 14.68 2 12.012 2z"/></svg></button>';
+ var TOPO={dentro:false,rot:null,render:null,mp:0,mg:0};
+ function capasTopo(cardsP,g){
+  var out=cardsP.map(function(it){return {k:it.k,img:it.img,nome:it.titulo};});
+  if(g)g.itens.forEach(function(x){out.push({k:'G|'+x.id,img:x.imagem,nome:x.nome});});
+  return out;
+ }
+ function limparTopo(){
+  var l=document.getElementById('mcoCategoryLanding');if(!l||!l.classList.contains('mco-pg-landing'))return;
+  l.classList.remove('mco-pg-landing','mco-pg-sem-capas');delete l.dataset.mcoPg;TOPO.sig='';
+  var b=l.querySelector('.mco-category-view-games');if(b&&TOPO.rot!=null)b.textContent=TOPO.rot;
+ }
+ function topo(total,mp,mg,capas){
+  var l=document.getElementById('mcoCategoryLanding'),render=TOPO.render||window.mcoHomeRenderCategoryLanding;
+  TOPO.mp=mp;TOPO.mg=mg;
+  if(!l||typeof render!=='function'||typeof mcoHomeSetVisibility!=='function')return;
+  var sig=JSON.stringify([total,mp,mg,capas.map(function(x){return x.k+'='+x.img;})]);
+  if(TOPO.sig===sig&&!l.hidden&&l.classList.contains('mco-pg-landing'))return; // mesma faixa: não reinicia as capas
+  TOPO.sig=sig;
+  var fotos=capas.filter(function(x){return x.img;}).map(function(x){return {id:'mcopg-'+x.k,recordKey:'mcopg-'+x.k,category:'Catálogo',img:x.img,name:x.nome};});
+  TOPO.dentro=true;
+  try{
+   mcoHomeSetVisibility(false,true);
+   render({key:'catalogo',title:'Plus e Gift Cards',category:'Catálogo'},{title:'Plus e Gift Cards',description:total?'PS Plus compartilhada e gift cards PlayStation.':'No momento não há Plus nem gift cards à venda.'},{count:total,games:fotos});
+  }catch(e){console.warn('Plus e Gift Cards: faixa do topo',e);}
+  finally{TOPO.dentro=false;}
+  l.classList.add('mco-pg-landing');l.dataset.mcoPg='1';
+  l.classList.toggle('mco-pg-sem-capas',!fotos.length);
+  var ic=document.getElementById('mcoCategoryLandingIcon');if(ic)ic.textContent='⭐';
+  var bc=document.getElementById('mcoCategoryBreadcrumbLabel');if(bc)bc.textContent='PLUS E GIFT CARDS';
+  var meta=document.getElementById('mcoCategoryLandingMeta');
+  if(meta){
+   meta.replaceChildren();
+   var pill=function(html,cls){var p=document.createElement('span');p.className='mco-category-meta-pill'+(cls?' '+cls:'');p.innerHTML=html;meta.appendChild(p);};
+   pill('<span aria-hidden="true">⭐</span><span>'+total+(total===1?' produto':' produtos')+'</span>');
+   if(mp)pill('<span>PS Plus a partir de<b>'+esc(brl(mp))+'</b></span>','pg-preco');
+   if(mg)pill('<span>Gift Card a partir de<b>'+esc(brl(mg))+'</b></span>','pg-preco');
+   var sh=document.createElement('button');sh.type='button';sh.className='mco-category-share-compact';sh.innerHTML='<span aria-hidden="true">↗</span> Compartilhar';
+   sh.addEventListener('click',function(){compartilhar(sharePagina());});meta.appendChild(sh);
+  }
+  var b=l.querySelector('.mco-category-view-games');
+  if(b){if(TOPO.rot==null)TOPO.rot=b.textContent;b.textContent='Ver todos os produtos →';}
+  if(typeof window.mcoPGOnLanding==='function'){try{window.mcoPGOnLanding(l);}catch(e){console.warn(e);}} // gancho do banner animado (NEXUS)
+ }
+ function ligarTopo(){
+  if(typeof window.mcoHomeRenderCategoryLanding==='function'&&!window.mcoHomeRenderCategoryLanding.mcoPg){
+   var o=TOPO.render=window.mcoHomeRenderCategoryLanding;
+   var f=function(){if(!TOPO.dentro)limparTopo();return o.apply(this,arguments);};f.mcoPg=1;window.mcoHomeRenderCategoryLanding=f;
+  }
+  wrap('mcoHomeSetVisibility',function(o){var f=function(home,landing){if(!TOPO.dentro&&(home||!landing))limparTopo();return o.apply(this,arguments);};f.mcoPg=1;return f;});
+  wrap('goToStoreHome',function(o){return function(){sair();limparTopo();return o.apply(this,arguments);};});
+ }
+ /* ---- 2M.9.72: compartilhar a página inteira ou um card (o link abre direto no produto) ---- */
+ function linkPg(k){var base=(typeof SHARE_URL==='string'&&/^https:\/\//.test(SHARE_URL))?SHARE_URL:location.origin+location.pathname;return base+'?pg=1'+(k?'&item='+encodeURIComponent(k):'');}
+ function sharePagina(){
+  return {titulo:'PS Plus e Gift Cards | MCO GAMES',url:linkPg(''),texto:'⭐ *PS Plus e 🎁 Gift Cards na MCO GAMES*'+(TOPO.mp?'\nPS Plus a partir de '+brl(TOPO.mp):'')+(TOPO.mg?'\nGift Card PSN a partir de '+brl(TOPO.mg):'')};
+ }
+ function shareItem(it){
+  var linhas=it.opts.map(function(o){return '• '+o.c+' Primária: '+brl(o.preco);}).join('\n');
+  return {titulo:it.titulo+' | MCO GAMES',url:linkPg(it.k),texto:'⭐ *'+it.titulo+'*\n'+(it.tipo==='sobra'?'Grupo já ativo: você paga só o tempo que falta.\n':'Vaga Primária na sua conta.\n')+linhas};
+ }
+ function shareGift(g){return {titulo:g.nome+' | MCO GAMES',url:linkPg('G|'+g.id),texto:'🎁 *'+g.nome+'* por '+brl(g.preco)+'\nSó para contas do Brasil.'};}
+ function toast(t){if(typeof showCategoryShareStatus==='function')showCategoryShareStatus(t);}
+ function copiar(msg){
+  var ok;try{ok=typeof copyShareText==='function'?copyShareText(msg):navigator.clipboard.writeText(msg).then(function(){return true;});}catch(_){ok=false;}
+  Promise.resolve(ok).then(function(v){toast(v===false?'Não deu para copiar. Tente de novo.':'Link copiado. É só colar no WhatsApp.');},function(){toast('Não deu para copiar. Tente de novo.');});
+ }
+ function compartilhar(d){
+  var msg=d.texto+'\n\n👉 '+d.url;
+  try{window.mcoIntel&&window.mcoIntel.event('share','plus-gift');}catch(_){}
+  var movel=typeof isMobileDevice==='function'?isMobileDevice():/android|iphone|ipad|mobile/i.test(navigator.userAgent||'');
+  if(movel&&navigator.share){navigator.share({title:d.titulo,text:msg}).catch(function(e){if(e&&e.name==='AbortError')return;copiar(msg);});return;}
+  copiar(msg);
+ }
+ /* ---- 2M.9.72: gift card no carrinho → aviso no botão Cartão antes de pagar ---- */
+ function avisoCartao(){
+  var note=document.getElementById('cardMethodNote');if(!note)return;
+  var el=document.getElementById('mcoGcCardNote'),n=window.mcoGc&&window.mcoGc.noCarrinho()>0;
+  if(!n){if(el)el.remove();return;}
+  if(!el){el=document.createElement('small');el.id='mcoGcCardNote';el.className='mco-gc-card-note';note.parentNode.insertBefore(el,note.nextSibling);}
+  var d=window.mcoGc.dados();el.textContent='🎁 Gift card: código liberado em até '+((d&&d.prazoHoras)||2)+' horas.';
+ }
+ function ligarAvisoCartao(){wrap('openPaymentModal',function(o){return function(){var r=o.apply(this,arguments);try{avisoCartao();}catch(_){}return r;};});}
  /* ---- opção no menu de categorias (computador e celular) ---- */
  function poeOpcao(sel){
   if(!sel)return;
@@ -25835,6 +26085,7 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
     if(!busca()&&!(typeof selectedSearchGameId!=='undefined'&&selectedSearchGameId)){if(pagina(true))return;}
     else sair();
    }
+   limparTopo();
    return o.apply(this,arguments);
   };f.mcoPg=1;window.mcoRenderGamesInternal=f;
  }
@@ -25904,14 +26155,15 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
   return Promise.all(ps.map(function(p){return Promise.resolve(p).catch(function(){return null;});}));
  }
  function iniciar(){
-  ligarPesquisa();ligarRender();
+  ligarPesquisa();ligarRender();ligarTopo();ligarAvisoCartao();
   pronto().then(function(){
    menu();
    carregarAd().then(function(){try{anuncio();}catch(e){console.warn(e);}});
    try{var i=document.getElementById('searchInput');if(i&&i.value.trim()){sugestoes();}}catch(_){}
    var s;try{s=new URLSearchParams(location.search);}catch(_){return;}
    var voltou=window.mcoPlus&&window.mcoPlus.voltou;
-   if(!voltou&&(s.get('pg')==='1'||s.get('plus')))abrir('plus');
+   var item=String(s.get('item')||'').slice(0,90);
+   if(!voltou&&(s.get('pg')==='1'||s.get('plus')))abrir(/^(P\|(ESSENTIAL|EXTRA|DELUXE)\|(1|3|12)|S\|[\w.-]{1,60}|G\|[\w.-]{1,60})$/.test(item)?'card:'+item:'plus');
    else if(!voltou&&s.get('giftcards')==='1')abrir('gift');
   });
  }
