@@ -25635,9 +25635,29 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
 .mco-pg-hit{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:linear-gradient(120deg,#1b1406,#3a2a05 55%,#0b1a2b);border:1px solid #6b5313;border-radius:14px;padding:12px 14px;margin:0 0 14px;color:#fff}
 .mco-pg-hit button{border:0;border-radius:12px;padding:10px 16px;font:800 14.5px system-ui,Arial,sans-serif;background:#ffcc33;color:#1a1200;cursor:pointer}
 .mco-search-suggestion.mco-pg-sug .mco-search-suggestion-combo{background:#ffcc33;color:#1a1200}
+/* 2M.9.71: anúncio "Plus e Gift Cards" na página inicial, ao lado de "Escolha sua próxima aventura" (celular: faixa fina embaixo do título). */
+#mcoPGAd{flex:0 1 620px;min-width:340px;margin-left:auto;display:flex;align-items:center;gap:14px;height:88px;padding:10px 12px;box-sizing:border-box;border:1px solid #2c4560;border-radius:14px;background:linear-gradient(120deg,#142438,#0c1622 60%);overflow:hidden;color:#fff;cursor:pointer;box-shadow:0 8px 22px #0006}
+#mcoPGAd[hidden]{display:none!important}
+#mcoPGAd .pga-txt{all:unset;flex:0 0 auto;max-width:44%;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+#mcoPGAd .pga-txt b{font-size:17px;font-weight:900;line-height:1.15;letter-spacing:-.2px}
+#mcoPGAd .pga-txt span{font-size:13px;font-weight:800;color:#ffcc33}
+#mcoPGAd .pga-txt small{font-size:11.5px;color:#8fd8ff;font-weight:800}
+#mcoPGAd .pga-rail{flex:1 1 auto;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+#mcoPGAd .pga-track{display:flex;gap:8px;width:max-content;animation:mcoPGAdRun var(--pga-dur,20s) linear infinite}
+#mcoPGAd:hover .pga-track,#mcoPGAd:focus-within .pga-track{animation-play-state:paused}
+#mcoPGAd .pga-c{all:unset;cursor:pointer;flex:0 0 auto;width:66px;height:66px;border-radius:10px;overflow:hidden;border:1px solid #ffffff1f;background:linear-gradient(140deg,#1b1406,#3a2a05 50%,#0b1a2b);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#ffcc33;text-align:center;line-height:1.1}
+#mcoPGAd .pga-c img{width:100%;height:100%;object-fit:cover;display:block}
+#mcoPGAd .pga-c:focus-visible{outline:2px solid #ffcc33}
+@keyframes mcoPGAdRun{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){#mcoPGAd .pga-track{animation:none}}
+@media(max-width:800px){#mcoPGAd{flex:none!important;align-self:stretch!important;min-width:0;width:100%!important;max-width:100%;margin:4px 0 0!important;height:62px!important;padding:7px 9px;gap:10px;border-radius:12px}
+ #mcoPGAd .pga-txt b{font-size:14px}#mcoPGAd .pga-txt span{font-size:11.5px}#mcoPGAd .pga-txt small{display:none}
+ #mcoPGAd .pga-c{width:46px;height:46px;border-radius:8px;font-size:10px}}
+.mco-pg-page .card.pga-hl{outline:3px solid #ffcc33;outline-offset:3px;animation:mcoPGHl 1.2s ease-in-out 2}
+@keyframes mcoPGHl{50%{box-shadow:0 0 0 8px #ffcc3333}}
 </style>
 <script id="mcoPGScript">
-/* MCO GAMES · PÁGINA "PLUS E GIFT CARDS" (NEXUS 2M.9.61). Uma opção no menu de categorias abre uma página com o mesmo
+/* MCO GAMES · PÁGINA "PLUS E GIFT CARDS" (NEXUS 2M.9.61) + anúncio na página inicial (2M.9.71, configurado no NEXUS). Uma opção no menu de categorias abre uma página com o mesmo
  * visual das páginas de jogos: PS Plus em cima (um card por plano e duração, com a sua capa; vagas que sobraram em
  * card próprio com selo) e gift cards embaixo (um card por valor). A Plus compra pela tela curta (window.mcoPlus.comprar);
  * o gift card vai para o carrinho (window.mcoGc.add). O site não mostra quantidade de vagas.
@@ -25742,10 +25762,44 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
   var i=document.getElementById('searchInput');if(i&&i.value){i.value='';try{hideSearchSuggestions();}catch(_){}}
   pagina(false);
   try{window.mcoIntel&&window.mcoIntel.event('category','plus-gift');}catch(_){}
-  var alvo=foco==='gift'&&document.getElementById('mcoPGGift')||document.getElementById('catalogContainer');
-  setTimeout(function(){try{alvo.scrollIntoView({block:'start'});}catch(_){}},30);
+  var card=null;if(foco&&foco.indexOf('card:')===0){var k=foco.slice(5);Array.prototype.some.call(document.querySelectorAll('.mco-pg-card'),function(c){if(c.dataset.pg===k){card=c;return true;}return false;});}
+  var alvo=card||foco==='gift'&&document.getElementById('mcoPGGift')||document.getElementById('catalogContainer');
+  setTimeout(function(){try{alvo.scrollIntoView({block:card?'center':'start'});}catch(_){}if(card){card.classList.add('pga-hl');setTimeout(function(){card.classList.remove('pga-hl');},4000);}},30);
  }
  function sair(){['categorySelect','igMobileCategory'].forEach(function(id){var s=document.getElementById(id);if(s&&s.value===VAL)s.value='ALL';});}
+ /* ---- 2M.9.71: anúncio na página inicial (configurado no NEXUS: Loja → Gift Cards e Plus → Anúncio na página inicial) ---- */
+ var AD={cfg:null,prom:null};
+ function urlPag(){return (typeof MCO_PAGAMENTO_URL==='string'&&/\/exec$/.test(MCO_PAGAMENTO_URL))?MCO_PAGAMENTO_URL:'';}
+ function carregarAd(){
+  if(AD.prom)return AD.prom;
+  var padrao={ativo:true,titulo:'PS Plus e Gift Cards',subtitulo:'',itens:[]},u=urlPag();
+  AD.prom=!u?Promise.resolve(AD.cfg=padrao):fetch(u+'?acao=pganuncio',{credentials:'omit'}).then(function(r){return r.json();}).then(function(r){AD.cfg=r&&r.ok?r:padrao;return AD.cfg;}).catch(function(){AD.cfg=padrao;return padrao;});
+  return AD.prom;
+ }
+ function adItens(){
+  var p=plusD(),g=giftD(),todos=[];
+  if(p)plusCards(p).forEach(function(it){todos.push({k:it.k,cfg:it.tipo==='sobra'?'SOBRAS':'P:'+it.plano+':'+it.meses,img:it.img,nome:it.titulo,preco:it.min,rot:it.tipo==='sobra'?'Vale até '+data(it.vence):dur(it.meses)});});
+  if(g)g.itens.forEach(function(x){todos.push({k:'G|'+x.id,cfg:'G:'+x.id,img:x.imagem,nome:x.nome,preco:x.preco,rot:brl(x.face||x.preco)});});
+  var lista=(AD.cfg&&AD.cfg.itens)||[];
+  if(!lista.length)return todos;
+  var out=[];lista.forEach(function(c){todos.forEach(function(t){if(t.cfg===c&&out.indexOf(t)<0)out.push(t);});});
+  return out;
+ }
+ function anuncio(){
+  var head=document.querySelector('#mcoCategoryHome .mco-chome-head');if(!head)return;
+  var el=document.getElementById('mcoPGAd'),cfg=AD.cfg,its=cfg&&cfg.ativo!==false?adItens():[];
+  if(!its.length){if(el)el.hidden=true;return;}
+  if(!el){el=document.createElement('div');el.id='mcoPGAd';el.setAttribute('role','region');el.setAttribute('aria-label','PS Plus e Gift Cards');
+   var first=head.firstElementChild;if(first&&first.nextSibling)head.insertBefore(el,first.nextSibling);else head.appendChild(el);
+   el.addEventListener('click',function(e){var c=e.target.closest('[data-pga]');abrir(c?'card:'+c.dataset.pga:'plus');});}
+  var min=its.reduce(function(m,x){return x.preco>=1&&(!m||x.preco<m)?x.preco:m;},0);
+  var capa=function(x){return '<button type="button" class="pga-c" data-pga="'+esc(x.k)+'" title="'+esc(x.nome)+'" aria-label="'+esc(x.nome)+'">'+(x.img?'<img src="'+esc(x.img)+'" alt="" loading="lazy">':esc(x.rot))+'</button>';};
+  var reps=its.length<6?Math.ceil(6/its.length):1,base=[];for(var r=0;r<reps;r++)base=base.concat(its);
+  el.innerHTML='<button type="button" class="pga-txt"><b>'+esc(cfg.titulo||'PS Plus e Gift Cards')+'</b><span>'+esc(cfg.subtitulo||(min?'a partir de '+brl(min):''))+'</span><small>Ver tudo →</small></button>'+
+   '<div class="pga-rail" aria-hidden="false"><div class="pga-track">'+base.concat(base).map(capa).join('')+'</div></div>';
+  el.style.setProperty('--pga-dur',Math.max(12,base.length*2.6)+'s');
+  el.hidden=false;
+ }
  window.mcoPGAbrir=abrir;
  /* ---- opção no menu de categorias (computador e celular) ---- */
  function poeOpcao(sel){
@@ -25853,6 +25907,7 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
   ligarPesquisa();ligarRender();
   pronto().then(function(){
    menu();
+   carregarAd().then(function(){try{anuncio();}catch(e){console.warn(e);}});
    try{var i=document.getElementById('searchInput');if(i&&i.value.trim()){sugestoes();}}catch(_){}
    var s;try{s=new URLSearchParams(location.search);}catch(_){return;}
    var voltou=window.mcoPlus&&window.mcoPlus.voltou;
