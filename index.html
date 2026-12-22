@@ -3891,7 +3891,8 @@ function mcoSmoothRail(el,direction=1,desktopLoop=false){
 <script id="mcoBnScript">
 /* mcoBnCena: monta um banner em camadas e move cada uma só com transform/opacity (leve no celular).
  * O MESMO trecho está no site (index.html) e no NEXUS (prévia do Estúdio): mudou um, mude o outro.
- * cena = {w,h,bg,els:[{u,x,y,w,h (em %; x,y = centro), m movimento, s segundos, d distância %, a defasagem s, g direção em graus}]} */
+ * cena = {w,h,bg,els:[{u,x,y,w,h (em %; x,y = centro), m movimento, s segundos, d distância %, a defasagem s, g direção em graus}]}
+ * m='caminho' (2M.9.90): c = [x,y,x,y…] pontos em % do banner contados do centro da camada, f = v (vai e volta) | r (recomeça) | l (volta fechada), t = 1 vira junto. */
 window.mcoBnCena=(function(){
  'use strict';
  var CSS='.mco-bn{position:absolute;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .35s}.mco-bn.pronto{opacity:var(--bn-op,1)}.mco-bn-s{position:absolute}'+
@@ -3906,12 +3907,40 @@ window.mcoBnCena=(function(){
   '@keyframes mcoBnGira{from{transform:rotate(0)}to{transform:rotate(var(--v))}}'+
   '@keyframes mcoBnPuls{from{transform:scale(calc(1 - var(--d)/200))}to{transform:scale(calc(1 + var(--d)/200))}}'+
   '@keyframes mcoBnApar{from{opacity:calc(1 - var(--d)/100)}to{opacity:1}}';
- var MOVS=['flutuar','deslizar','balancar','girar','pulsar','aparecer'];
+ var MOVS=['flutuar','deslizar','balancar','girar','pulsar','aparecer'],SEQ=0;
  function num(v,a,b){v=Number(v);return isFinite(v)?Math.max(a,Math.min(b,v)):a;}
  function urlOk(u){u=String(u||'');return /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{10,}=w\d{2,4}$/.test(u)||(window.mcoBnLocal===true&&/^(blob:|data:image\/)/.test(u));}
  function valida(p){return !!p&&urlOk(p.bg)&&Array.isArray(p.els)&&p.els.length<=14&&p.els.every(function(e){return e&&urlOk(e.u);})&&num(p.w,1,1e4)>1&&num(p.h,1,1e4)>1;}
  function estilo(){if(document.getElementById('mcoBnCss'))return;var s=document.createElement('style');s.id='mcoBnCss';s.textContent=CSS;document.head.appendChild(s);}
  function carrega(u){return new Promise(function(ok,ko){var i=new Image();i.onload=function(){ok();};i.onerror=function(){ko(Error('imagem'));};i.src=u;});}
+ /* Curva suave (Catmull-Rom centrípeta) por pontos [x,y] em px, em n+1 posições à mesma distância: [x,y,ângulo contínuo em graus]. */
+ function curva(pts,fechada,n){
+  var P=[],i,j,q;pts.forEach(function(a){q=P[P.length-1];if(!q||Math.hypot(a[0]-q[0],a[1]-q[1])>.05)P.push([+a[0],+a[1]]);});
+  if(fechada&&P.length>2&&Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1])<=.05)P.pop();
+  if(P.length<2)return null;if(P.length<3)fechada=false;
+  var L=P.length,at=function(k){if(fechada)return P[(k+L)%L];if(k<0)return [2*P[0][0]-P[1][0],2*P[0][1]-P[1][1]];if(k>=L)return [2*P[L-1][0]-P[L-2][0],2*P[L-1][1]-P[L-2][1]];return P[k];};
+  var D=[[P[0][0],P[0][1],0]],seg=fechada?L:L-1,mix=function(a,b,ta,tb,t){var k=(t-ta)/(tb-ta);return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];};
+  for(i=0;i<seg;i++){
+   var a=at(i-1),b=at(i),c=at(i+1),d=at(i+2),pas=function(u,v){return Math.max(1e-3,Math.sqrt(Math.hypot(v[0]-u[0],v[1]-u[1])));},t0=0,t1=pas(a,b),t2=t1+pas(b,c),t3=t2+pas(c,d);
+   for(j=1;j<=20;j++){var t=t1+(t2-t1)*j/20,A1=mix(a,b,t0,t1,t),A2=mix(b,c,t1,t2,t),A3=mix(c,d,t2,t3,t),o=mix(mix(A1,A2,t0,t2,t),mix(A2,A3,t1,t3,t),t1,t2,t);q=D[D.length-1];D.push([o[0],o[1],q[2]+Math.hypot(o[0]-q[0],o[1]-q[1])]);}
+  }
+  var tot=D[D.length-1][2],em=function(s){s=fechada?((s%tot)+tot)%tot:Math.max(0,Math.min(tot,s));var lo=0,hi=D.length-1;while(hi-lo>1){var m=(lo+hi)>>1;if(D[m][2]<=s)lo=m;else hi=m;}var z=D[hi][2]-D[lo][2],k=z?(s-D[lo][2])/z:0;return [D[lo][0]+(D[hi][0]-D[lo][0])*k,D[lo][1]+(D[hi][1]-D[lo][1])*k];};
+  if(!(tot>0))return null;
+  return {total:tot,fechada:fechada,em:function(k){var s=k*tot,z=tot*.012,u=em(s-z),v=em(s+z),p=fechada&&k===1?em(0):em(s);return [p[0],p[1],Math.atan2(v[1]-u[1],v[0]-u[0])*180/Math.PI];}};
+ }
+ function caminhoOk(e){return e.m==='caminho'&&Array.isArray(e.c)&&e.c.length>=4&&e.c.length<=48&&e.c.length%2===0&&e.c.every(function(v){return typeof v==='number'&&isFinite(v)&&Math.abs(v)<=500;});}
+ /* Vira um @keyframes só com transform (e opacity ao recomeçar), em % da própria camada: acompanha qualquer tamanho de tela sem recalcular. */
+ function quadros(nome,e,p,w,h){
+  var pts=[],i;for(i=0;i<e.c.length;i+=2)pts.push([e.c[i]*p.w/100,e.c[i+1]*p.h/100]);
+  var f=e.f==='l'||e.f==='r'?e.f:'v',cv=curva(pts,f==='l');if(!cv)return null;if(!cv.fechada&&f==='l')f='v';
+  var n=Math.min(72,Math.max(24,pts.length*6)),W=w*p.w/100,H=h*p.h/100,out='@keyframes '+nome+'{',a0=null,ant=0;
+  for(i=0;i<=n;i++){
+   var t=i/n,k=f==='v'?(1-Math.cos(Math.PI*t))/2:t,q=cv.em(k),ang=0;
+   if(e.t){if(a0===null){a0=q[2];}else{ang=q[2]-a0;while(ang-ant>180)ang-=360;while(ang-ant<-180)ang+=360;}ant=ang;}
+   out+=(t*100).toFixed(2)+'%{transform:translate('+(q[0]/W*100).toFixed(2)+'%,'+(q[1]/H*100).toFixed(2)+'%)'+(e.t?' rotate('+ang.toFixed(1)+'deg)':'')+(f==='r'?';opacity:'+Math.min(1,t/.06,(1-t)/.06).toFixed(2):'')+'}';
+  }
+  return {css:out+'}',f:f};
+ }
  function monta(p){
   estilo();
   var box=document.createElement('div'),st=document.createElement('div'),f=document.createElement('div');
@@ -3919,7 +3948,10 @@ window.mcoBnCena=(function(){
   p.els.forEach(function(e){
    var d=document.createElement('div'),w=num(e.w,.1,400),h=num(e.h,.1,800),x=num(e.x,-100,200),y=num(e.y,-200,300);d.className='mco-bn-e';
    d.style.cssText='left:'+(x-w/2)+'%;top:'+(y-h/2)+'%;width:'+w+'%;height:'+h+'%';d.style.backgroundImage='url("'+e.u+'")';
-   if(MOVS.indexOf(e.m)>=0){var g=num(e.g||0,-180,180),dist=num(e.d,0,100);d.dataset.m=e.m;
+   if(caminhoOk(e)){var nome='mcoBnC'+(++SEQ),kf=quadros(nome,e,p,w,h);
+    if(kf){var ks=document.createElement('style');ks.textContent=kf.css;box.appendChild(ks);d.dataset.m='caminho';d.style.setProperty('--s',num(e.s,1,60)+'s');d.style.setProperty('--a',-num(e.a||0,0,60)+'s');
+     d.style.animationName=nome;d.style.animationTimingFunction='linear';d.style.animationDirection=kf.f==='v'?'alternate':'normal';if(kf.f==='r')d.style.willChange='transform,opacity';}}
+   else if(MOVS.indexOf(e.m)>=0){var g=num(e.g||0,-180,180),dist=num(e.d,0,100);d.dataset.m=e.m;
     d.style.setProperty('--s',num(e.s,1,60)+'s');d.style.setProperty('--a',-num(e.a||0,0,60)+'s');d.style.setProperty('--d',dist);
     d.style.setProperty('--dx',(Math.cos(g*Math.PI/180)*dist).toFixed(3));d.style.setProperty('--dy',(Math.sin(g*Math.PI/180)*dist).toFixed(3));d.style.setProperty('--v',g<0?'-360deg':'360deg');}
    st.appendChild(d);
@@ -3931,7 +3963,7 @@ window.mcoBnCena=(function(){
    ajusta:function(W,H,px,py){var k=Math.max(W/p.w,H/p.h),sw=p.w*k,sh=p.h*k;st.style.width=sw+'px';st.style.height=sh+'px';st.style.left=((W-sw)*px)+'px';st.style.top=((H-sh)*py)+'px';st.style.setProperty('--u',(sh/100)+'px');},
    anda:function(v){box.classList.toggle('anda',!!v);}};
  }
- return {monta:monta,valida:valida};
+ return {monta:monta,valida:valida,curva:curva};
 })();
 /* 2M.9.80: banners do Estúdio de artes do NEXUS (acao=banners no MCO PAGAMENTOS 2M.5.50).
  * A imagem parada sempre existe e é a que carrega primeiro; o movimento entra por cima, no mesmo lugar, só quando o
@@ -7719,6 +7751,8 @@ window.mcoBn=(function(){
             if (!select) return;
 
             const previousValue = select.value || 'ALL';
+            // 2M.9.90: quem está na página Plus e Gift Cards continua nela quando a lista é refeita
+            const plusGiftOption = previousValue === '__PLUSGIFT__' ? select.selectedOptions[0] : null;
             select.innerHTML = '<option value="ALL">Todas as Categorias</option>';
 
             if (isPersonalizationReady()) {
@@ -7741,6 +7775,12 @@ window.mcoBn=(function(){
                 opt.innerText = isCategory({category:cat},'Promoção') ? mcoPromoCampaignLabel() : cat;
                 select.appendChild(opt);
             });
+
+            if (plusGiftOption) {
+                select.appendChild(plusGiftOption);
+                select.value = previousValue;
+                return;
+            }
 
             const canKeepPrevious =
                 previousValue === 'ALL' ||
@@ -25824,7 +25864,7 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
 @keyframes mcoPGHl{50%{box-shadow:0 0 0 8px #ffcc3333}}
 </style>
 <script id="mcoPGScript">
-/* MCO GAMES · PÁGINA "PLUS E GIFT CARDS" (NEXUS 2M.9.61; 2M.9.72: topo igual ao das categorias, compartilhar, capas sem selos) + anúncio na página inicial (2M.9.71, configurado no NEXUS). Uma opção no menu de categorias abre uma página com o mesmo
+/* MCO GAMES · PÁGINA "PLUS E GIFT CARDS" (NEXUS 2M.9.61; 2M.9.90: imagem ao compartilhar, logo e endereço ?pg=1; 2M.9.72: topo igual ao das categorias, compartilhar, capas sem selos) + anúncio na página inicial (2M.9.71, configurado no NEXUS). Uma opção no menu de categorias abre uma página com o mesmo
  * visual das páginas de jogos: PS Plus em cima (um card por plano e duração, com a sua capa; vagas que sobraram em
  * card próprio com selo) e gift cards embaixo (um card por valor). A Plus compra pela tela curta (window.mcoPlus.comprar);
  * o gift card vai para o carrinho (window.mcoGc.add). O site não mostra quantidade de vagas.
@@ -25842,7 +25882,17 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
  function menorGift(){var d=giftD();return d?d.itens.reduce(function(m,x){return x.preco>=1&&(!m||x.preco<m)?x.preco:m;},0):0;}
  function ordemPlano(p){var i=['ESSENTIAL','EXTRA','DELUXE'].indexOf(p);return i<0?9:i;}
  function capa(url,titulo,sub){return url?'<img src="'+esc(url)+'" alt="'+esc(titulo)+'" class="card-img" loading="lazy">':'<div class="card-img pg-noart">⭐ '+esc(titulo)+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>';}
- function noPage(){var a=document.getElementById('categorySelect'),b=document.getElementById('igMobileCategory');return (a&&a.value===VAL)||(b&&b.value===VAL);}
+ function noPage(){ // 2M.9.90: o logo muda só a lista do computador; se qualquer lista saiu da página, a outra acompanha
+  var ls=[document.getElementById('categorySelect'),document.getElementById('igMobileCategory')].filter(Boolean);
+  if(!ls.length)return false;
+  var on=ls.every(function(x){return x.value===VAL;});
+  if(!on){ls.forEach(function(x){if(x.value===VAL)x.value='ALL';});if(ABERTA){ABERTA=false;limparEndereco();}}
+  return on;
+ }
+ /* 2M.9.90: endereço próprio da página (?pg=1, ou ?pg=1&item=CHAVE no link de um card); só limpa se a página esteve aberta */
+ var ABERTA=false;
+ function poeEndereco(){try{var u=new URL(location.href);if(u.searchParams.get('pg')==='1')return;['plus','giftcards','item'].forEach(function(k){u.searchParams.delete(k);});u.searchParams.set('pg','1');history.replaceState(history.state,'',u.toString());}catch(_){}}
+ function limparEndereco(){try{var u=new URL(location.href),m=false;['pg','plus','giftcards','item'].forEach(function(k){if(u.searchParams.has(k)){u.searchParams.delete(k);m=true;}});if(m)history.replaceState(history.state,'',u.toString());}catch(_){}}
  function busca(){var i=document.getElementById('searchInput');return i?String(i.value||'').trim():'';}
  /* ---- cards ---- */
  function plusCards(d){
@@ -25877,7 +25927,7 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
   Array.prototype.forEach.call(el.querySelectorAll('[data-c]'),function(b){b.onclick=function(e){e.stopPropagation();SEL[it.k]=b.dataset.c;el.replaceWith(plusCardEl(it));};});
   el.querySelector('.btn-buy-direct').onclick=function(e){e.stopPropagation();var c=SEL[it.k]||(it.opts.length===1?it.opts[0].c:'');if(!c)return;
    window.mcoPlus.comprar(it.tipo==='sobra'?{sobra:it.sobra,console:c}:{plano:it.plano,meses:it.meses,console:c});};
-  el.querySelector('[data-share]').onclick=function(e){e.stopPropagation();compartilhar(shareItem(it));};
+  el.querySelector('[data-share]').onclick=function(e){e.stopPropagation();compartilharImg(shareItem(it),function(){return arteCard(cardPlus(it));});};
   return el;
  }
  function giftCardEl(g,d){
@@ -25892,7 +25942,7 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
   var add=el.querySelector('[data-add]');add.onclick=function(e){e.stopPropagation();
    if(window.mcoGc.noCarrinho()>=window.mcoGc.max()){toast('Máximo de '+window.mcoGc.max()+' por pedido.');return;}
    window.mcoGc.add(g.id);pagina(true);};
-  el.querySelector('[data-share]').onclick=function(e){e.stopPropagation();compartilhar(shareGift(g));};
+  el.querySelector('[data-share]').onclick=function(e){e.stopPropagation();compartilharImg(shareGift(g),function(){return arteCard(cardGift(g));});};
   var rm=el.querySelector('[data-rm]');if(rm)rm.onclick=function(e){e.stopPropagation();window.mcoGc.tirar(g.id);pagina(true);};
   return el;
  }
@@ -25926,12 +25976,13 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
   ['categorySelect','igMobileCategory'].forEach(function(id){var s=document.getElementById(id);if(!s)return;poeOpcao(s);if(s.value!==VAL)LAST.set(s,s.value);s.value=VAL;});
   var i=document.getElementById('searchInput');if(i&&i.value){i.value='';try{hideSearchSuggestions();}catch(_){}}
   pagina(false);
+  ABERTA=true;poeEndereco();
   try{window.mcoIntel&&window.mcoIntel.event('category','plus-gift');}catch(_){}
   var card=null;if(foco&&foco.indexOf('card:')===0){var k=foco.slice(5);Array.prototype.some.call(document.querySelectorAll('.mco-pg-card'),function(c){if(c.dataset.pg===k){card=c;return true;}return false;});}
   var alvo=card||foco==='gift'&&document.getElementById('mcoPGGift')||null;
   setTimeout(function(){try{if(alvo)alvo.scrollIntoView({block:card?'center':'start'});else window.scrollTo(0,0);}catch(_){}if(card){card.classList.add('pga-hl');setTimeout(function(){card.classList.remove('pga-hl');},4000);}},30);
  }
- function sair(){['categorySelect','igMobileCategory'].forEach(function(id){var s=document.getElementById(id);if(s&&s.value===VAL)s.value='ALL';});}
+ function sair(){['categorySelect','igMobileCategory'].forEach(function(id){var s=document.getElementById(id);if(s&&s.value===VAL)s.value='ALL';});if(ABERTA){ABERTA=false;limparEndereco();}}
  /* ---- 2M.9.71: anúncio na página inicial (configurado no NEXUS: Loja → Gift Cards e Plus → Anúncio na página inicial) ---- */
  var AD={cfg:null,prom:null};
  function urlPag(){return (typeof MCO_PAGAMENTO_URL==='string'&&/\/exec$/.test(MCO_PAGAMENTO_URL))?MCO_PAGAMENTO_URL:'';}
@@ -26006,7 +26057,7 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
    if(mp)pill('<span>PS Plus a partir de<b>'+esc(brl(mp))+'</b></span>','pg-preco');
    if(mg)pill('<span>Gift Card a partir de<b>'+esc(brl(mg))+'</b></span>','pg-preco');
    var sh=document.createElement('button');sh.type='button';sh.className='mco-category-share-compact';sh.innerHTML='<span aria-hidden="true">↗</span> Compartilhar';
-   sh.addEventListener('click',function(){compartilhar(sharePagina());});meta.appendChild(sh);
+   sh.addEventListener('click',function(){compartilharImg(sharePagina(),artePagina);});meta.appendChild(sh);
   }
   var b=l.querySelector('.mco-category-view-games');
   if(b){if(TOPO.rot==null)TOPO.rot=b.textContent;b.textContent='Ver todos os produtos →';}
@@ -26034,6 +26085,145 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
  function copiar(msg){
   var ok;try{ok=typeof copyShareText==='function'?copyShareText(msg):navigator.clipboard.writeText(msg).then(function(){return true;});}catch(_){ok=false;}
   Promise.resolve(ok).then(function(v){toast(v===false?'Não deu para copiar. Tente de novo.':'Link copiado. É só colar no WhatsApp.');},function(){toast('Não deu para copiar. Tente de novo.');});
+ }
+  /* ---- 2M.9.90: imagem ao compartilhar, no mesmo motor das outras abas (MCOShareEngine, 1200×950) ---- */
+ function movel(){return typeof isMobileDevice==='function'?isMobileDevice():/android|iphone|ipad|mobile/i.test(navigator.userAgent||'');}
+ function mistura(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+ function produtosArte(){
+  var p=plusD(),g=giftD(),ps=[],gs=[];
+  if(p)plusCards(p).forEach(function(it){ps.push({img:it.img,nome:it.titulo,sub:it.tipo==='sobra'?'Grupo já ativo · você paga o que falta':it.opts.map(function(o){return o.c;}).join(' · ')+' · vaga Primária',preco:it.min,rot:'A PARTIR DE',vazio:'PS PLUS'});});
+  if(g)g.itens.forEach(function(x){gs.push({img:x.imagem,nome:x.nome,sub:'Só para contas do Brasil',preco:x.preco,rot:'POR',vazio:'GIFT CARD'});});
+  var ord=function(a){var c=mistura(a.filter(function(x){return x.img;})),s=mistura(a.filter(function(x){return !x.img;}));return c.concat(s);};
+  ps=ord(ps);gs=ord(gs);
+  var out=ps.slice(0,2).concat(gs.slice(0,2)),resto=ps.slice(2).concat(gs.slice(2));
+  while(out.length<4&&resto.length)out.push(resto.shift());
+  return {lista:out,total:ps.length+gs.length};
+ }
+ function cardPlus(it){return {img:it.img,kicker:it.tipo==='sobra'?'PS PLUS · GRUPO JÁ ATIVO':'PS PLUS COMPARTILHADA',titulo:it.titulo,
+  sub:it.tipo==='sobra'?'Você paga só o tempo que falta. Acesso logo após o pagamento no Pix.':'Vaga Primária na sua conta, no seu PS5 ou PS4.',
+  linhas:it.opts.map(function(o){return [o.c+' Primária',o.preco];}),cheio:it.cheio>it.min?it.cheio:0,vazio:'PS PLUS'};}
+ function cardGift(g){var d=giftD()||{};return {img:g.imagem,kicker:'GIFT CARD PLAYSTATION',titulo:g.nome,sub:'Só para contas do Brasil.',linhas:[['Valor',g.preco]],
+  nota:g.imediato===false?'Sob encomenda · até '+(d.prazoHoras||2)+' horas':g.imediato?'Na hora no Pix':'',vazio:'GIFT CARD'};}
+ function tema(){
+  return window.MCOShareTheme?window.MCOShareTheme.get():{theme:'default',palette:{background:'#070e19',surface:'#132235',header:'#102b47',heading:'#ffffff',text:'#d8efff',muted:'#9fb7cd',accent:'#62d2ff',gold:'#62d2ff',border:'#335b7b',price:'#66d0ff'},effects:{},components:{}};
+ }
+ function rgba(c,a){return window.MCOShareTheme?window.MCOShareTheme.rgba(c,a):c;}
+ function carrega(url){return url&&typeof mcoShareCategoryLoadImage==='function'?mcoShareCategoryLoadImage(url).catch(function(){return null;}):Promise.resolve(null);}
+ function capaEm(ctx,img,x,y,w,h,r,p,vazio){
+  ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.clip();ctx.fillStyle=p.header;ctx.fillRect(x,y,w,h);
+  if(img){var sc=Math.max(w/img.naturalWidth,h/img.naturalHeight),sw=img.naturalWidth*sc,sh=img.naturalHeight*sc;ctx.drawImage(img,x+(w-sw)/2,y+(h-sh)/2,sw,sh);}
+  else{var gr=ctx.createLinearGradient(x,y,x+w,y+h);gr.addColorStop(0,'#1b1406');gr.addColorStop(.5,'#3a2a05');gr.addColorStop(1,'#0b1a2b');ctx.fillStyle=gr;ctx.fillRect(x,y,w,h);
+   ctx.fillStyle='#ffcc33';ctx.textAlign='center';ctx.font='900 '+Math.round(Math.min(w,h)/9)+'px Inter, Arial, sans-serif';ctx.fillText(vazio||'MCO GAMES',x+w/2,y+h/2+10);ctx.textAlign='left';}
+  ctx.restore();
+ }
+ function rodape(ctx,p,frase){
+  ctx.fillStyle=p.accent;ctx.font='900 28px Inter, Arial, sans-serif';ctx.fillText('MCO GAMES',32,887);
+  ctx.fillStyle=p.text;ctx.font='600 17px Inter, Arial, sans-serif';ctx.fillText(frase,32,918);
+  ctx.textAlign='right';ctx.fillStyle=p.muted;ctx.font='700 18px Inter, Arial, sans-serif';ctx.fillText('mcogames.github.io/store/',1168,909);ctx.textAlign='left';
+ }
+ function fundo(ctx,p,W,H){var bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,p.background);bg.addColorStop(1,p.surface);ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);ctx.fillStyle=p.gold;ctx.fillRect(0,0,W,7);}
+ async function prepara(){
+  if(!window.MCOShareEngine)throw new Error('motor de imagem indisponível');
+  if(window.MCOShareTheme&&window.MCOShareTheme.ready)await window.MCOShareTheme.ready();
+  await window.MCOShareEngine.waitForFonts();
+ }
+ async function artePagina(){
+  await prepara();
+  var pr=produtosArte(),lista=pr.lista;if(!lista.length)throw new Error('sem produtos');
+  var bnEl=document.querySelector('#mcoCategoryLanding .mco-bn-fundo img'),bnUrl=bnEl&&(bnEl.currentSrc||bnEl.src);
+  var imgs=await Promise.all([carrega(bnUrl)].concat(lista.map(function(x){return carrega(x.img);})));
+  var banner=imgs[0],capas=imgs.slice(1);
+  var W=1200,H=950,surface=window.MCOShareEngine.createSurface(W,H),ctx=surface.ctx,t=tema(),p=t.palette;
+  await window.MCOShareEngine.embedImages(imgs,getImageDataUrlForCanvas);
+  ctx.textBaseline='alphabetic';ctx.textAlign='left';fundo(ctx,p,W,H);
+  var bx=32,by=28,bw=1136,bh=185;
+  ctx.fillStyle=p.header;ctx.beginPath();ctx.roundRect(bx,by,bw,bh,19);ctx.fill();
+  ctx.save();ctx.beginPath();ctx.roundRect(bx,by,bw,bh,19);ctx.clip();
+  if(banner){var sc=Math.max(bw/banner.naturalWidth,bh/banner.naturalHeight),dw=banner.naturalWidth*sc,dh=banner.naturalHeight*sc;ctx.drawImage(banner,bx+(bw-dw)/2,by+(bh-dh)/2,dw,dh);}
+  else{ // sem banner do estúdio: capas pequenas à direita, como a faixa do site
+   var gr=ctx.createLinearGradient(bx,by,bx+bw,by+bh);gr.addColorStop(0,p.header);gr.addColorStop(1,p.surface);ctx.fillStyle=gr;ctx.fillRect(bx,by,bw,bh);
+   capas.forEach(function(c,i){if(c)capaEm(ctx,c,bx+bw-160-i*150,by+28,130,130,12,p,'');});
+  }
+  var ov=ctx.createLinearGradient(bx,0,bx+520,0);ov.addColorStop(0,rgba(p.background,.94));ov.addColorStop(.72,rgba(p.background,.78));ov.addColorStop(1,'rgba(2,9,21,0)');ctx.fillStyle=ov;ctx.fillRect(bx,by,bw,bh);
+  ctx.restore();
+  ctx.lineWidth=2;ctx.strokeStyle=p.border;ctx.beginPath();ctx.roundRect(bx,by,bw,bh,19);ctx.stroke();
+  var tx=bx+30,tw=420;
+  ctx.fillStyle=p.gold;ctx.font='900 15px Inter, Arial, sans-serif';ctx.fillText('EXPLORAR CATEGORIA',tx,by+42);
+  ctx.fillStyle=p.heading;ctx.font='900 40px Inter, Arial, sans-serif';ctx.fillText('Plus e Gift Cards',tx,by+96);
+  ctx.fillStyle=p.text;ctx.font='600 17px Inter, Arial, sans-serif';ctx.fillText(mcoShareCategoryFitText(ctx,'PS Plus compartilhada e gift cards PlayStation.',tw),tx,by+134);
+  ctx.fillStyle=rgba(p.accent,.24);ctx.beginPath();ctx.roundRect(tx,by+148,262,26,8);ctx.fill();
+  ctx.fillStyle=p.text;ctx.font='800 14px Inter, Arial, sans-serif';ctx.fillText('VER TODOS OS PRODUTOS  →',tx+14,by+166);
+  ctx.fillStyle=p.heading;ctx.font='900 28px Inter, Arial, sans-serif';ctx.fillText('EM DESTAQUE',33,263);
+  ctx.textAlign='right';ctx.fillStyle=p.muted;ctx.font='700 18px Inter, Arial, sans-serif';ctx.fillText(pr.total+(pr.total===1?' PRODUTO NESTA PÁGINA':' PRODUTOS NESTA PÁGINA'),1166,262);ctx.textAlign='left';
+  var gap=18,cardW=270.5,cardY=291,cardH=539,n=lista.length,x0=32+(4-n)*(cardW+gap)/2;
+  for(var i=0;i<n;i++){
+   var it=lista[i],x=x0+i*(cardW+gap),coverY=302,coverH=275;
+   ctx.fillStyle=p.surface;ctx.beginPath();ctx.roundRect(x,cardY,cardW,cardH,16);ctx.fill();
+   ctx.strokeStyle=p.border;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x,cardY,cardW,cardH,16);ctx.stroke();
+   capaEm(ctx,capas[i],x+8,coverY,cardW-16,coverH,11,p,it.vazio);
+   ctx.fillStyle=p.heading;ctx.font='800 20px Inter, Arial, sans-serif';
+   mcoShareCategoryLines(ctx,it.nome,cardW-28,2).forEach(function(l,j){ctx.fillText(l,x+14,615+j*26);});
+   ctx.fillStyle=p.muted;ctx.font='600 15px Inter, Arial, sans-serif';ctx.fillText(mcoShareCategoryFitText(ctx,it.sub,cardW-28),x+14,696);
+   ctx.fillStyle=p.gold;ctx.font='700 14px Inter, Arial, sans-serif';ctx.fillText(it.rot,x+14,739);
+   ctx.fillStyle=p.price;ctx.font='900 31px Inter, Arial, sans-serif';ctx.fillText(brl(it.preco),x+14,783);
+   ctx.fillStyle=p.border;ctx.fillRect(x+14,806,cardW-28,1);
+  }
+  rodape(ctx,p,'PS Plus compartilhada e gift cards PlayStation. Confira a página completa.');
+  var svg=surface.serialize(),out=await window.MCOShareEngine.renderToCanvas(svg,2160,1710);out.__mcoSvgSource=svg;out.__mcoShareTemplate='plus-gift';return out;
+ }
+ async function arteCard(c){
+  await prepara();
+  var capa=await carrega(c.img),W=1200,H=950,surface=window.MCOShareEngine.createSurface(W,H),ctx=surface.ctx,t=tema(),p=t.palette;
+  await window.MCOShareEngine.embedImages([capa],getImageDataUrlForCanvas);
+  ctx.textBaseline='alphabetic';ctx.textAlign='left';fundo(ctx,p,W,H);
+  ctx.fillStyle=p.surface;ctx.beginPath();ctx.roundRect(32,40,1136,790,22);ctx.fill();
+  ctx.strokeStyle=p.border;ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(32,40,1136,790,22);ctx.stroke();
+  capaEm(ctx,capa,64,72,520,520,18,p,c.vazio);
+  var x=622,w=510;
+  ctx.fillStyle=p.gold;ctx.font='900 16px Inter, Arial, sans-serif';ctx.fillText(c.kicker,x,112);
+  ctx.fillStyle=p.heading;ctx.font='900 42px Inter, Arial, sans-serif';
+  var ls=mcoShareCategoryLines(ctx,c.titulo,w,3);ls.forEach(function(l,j){ctx.fillText(l,x,166+j*50);});
+  var y=166+ls.length*50+10;
+  ctx.fillStyle=p.text;ctx.font='600 19px Inter, Arial, sans-serif';
+  mcoShareCategoryLines(ctx,c.sub,w,2).forEach(function(l,j){ctx.fillText(l,x,y+j*28);});y+=80;
+  if(c.cheio){ctx.fillStyle=p.muted;ctx.font='700 22px Inter, Arial, sans-serif';var tc='De '+brl(c.cheio);ctx.fillText(tc,x,y);var mw=ctx.measureText(tc).width;ctx.fillRect(x,y-8,mw,2);y+=40;}
+  c.linhas.forEach(function(l){
+   ctx.fillStyle=rgba(p.accent,.14);ctx.beginPath();ctx.roundRect(x,y-36,w,56,12);ctx.fill();
+   ctx.fillStyle=p.text;ctx.font='800 21px Inter, Arial, sans-serif';ctx.fillText(l[0],x+18,y);
+   ctx.textAlign='right';ctx.fillStyle=p.price;ctx.font='900 32px Inter, Arial, sans-serif';ctx.fillText(brl(l[1]),x+w-18,y+2);ctx.textAlign='left';y+=70;
+  });
+  if(c.nota){ctx.fillStyle=p.gold;ctx.font='800 19px Inter, Arial, sans-serif';ctx.fillText(c.nota,x,y);}
+  ctx.fillStyle=p.muted;ctx.font='700 17px Inter, Arial, sans-serif';ctx.fillText('Página Plus e Gift Cards',64,640);
+  ctx.fillStyle=p.heading;ctx.font='800 22px Inter, Arial, sans-serif';ctx.fillText('Compre pelo link da mensagem.',64,674);
+  rodape(ctx,p,'PS Plus compartilhada e gift cards PlayStation.');
+  var svg=surface.serialize(),out=await window.MCOShareEngine.renderToCanvas(svg,2160,1710);out.__mcoSvgSource=svg;out.__mcoShareTemplate='plus-gift-card';return out;
+ }
+ async function compartilharImg(d,gerar){
+  var msg=d.texto+'\n\n👉 '+d.url,cel=movel();
+  try{window.mcoIntel&&window.mcoIntel.event('share','plus-gift');}catch(_){}
+  var copia=!cel&&typeof copyShareText==='function'?copyShareText(msg):null; // ainda dentro do clique
+  try{
+   toast('Montando a imagem…');
+   var canvas=await gerar(),blob=await new Promise(function(r){canvas.toBlob(r,'image/png');});
+   if(!blob)throw new Error('imagem vazia');
+   var nome=typeof mcoShareFileName==='function'?mcoShareFileName(d.titulo.replace(/\s*\|.*$/,'')):'MCO_GAMES_Plus_e_Gift_Cards.png',file=new File([blob],nome,{type:'image/png'});
+   if(cel){
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+     try{await navigator.share({files:[file],text:msg,title:d.titulo});toast('Pronto.');return;}
+     catch(e){if(e&&e.name==='AbortError')return;}
+    }
+    var u1=URL.createObjectURL(blob),a1=document.createElement('a');a1.href=u1;a1.download=nome;a1.click();
+    toast('Imagem salva. Abrindo o WhatsApp com o texto…');
+    setTimeout(function(){URL.revokeObjectURL(u1);location.href='https://wa.me/?text='+encodeURIComponent(msg);},1000);
+    return;
+   }
+   var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},5000);
+   var ok=false;try{ok=copia?await copia:false;}catch(_){}
+   toast(ok?'Imagem salva e texto copiado. Abra o WhatsApp e cole o texto.':'Imagem salva, mas não deu para copiar o texto. Tente de novo.');
+  }catch(e){
+   console.warn('Plus e Gift Cards: imagem do compartilhar',e);
+   if(cel)compartilhar(d);else{var ok2=false;try{ok2=copia?await copia:false;}catch(_){}toast(ok2?'Não deu para montar a imagem. O texto foi copiado.':'Não deu para compartilhar. Tente de novo.');}
+  }
  }
  function compartilhar(d){
   var msg=d.texto+'\n\n👉 '+d.url;
