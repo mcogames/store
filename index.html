@@ -5006,6 +5006,7 @@ window.mcoBn=(function(){
             if(back)back.hidden=!mcoHomeFeedMode||home||landing;
             const root=document.getElementById('mainContent');
             if(root)root.classList.toggle('mco-special-route',!!(home||landing));
+            document.documentElement.classList.toggle('mco-rola',!!home); // celular, etapa 1: a página inicial rola inteira
         }
         function mcoScrollToCategoryGames(){
             const target=document.getElementById('catalogContainer')
@@ -8914,6 +8915,7 @@ window.mcoBn=(function(){
                     category: instagramCategory,
                     index: instagramIndex,
                     home: !!(home && !home.hidden),
+                    rolagem: window.scrollY,
                     homeFeedMode: !!mcoHomeFeedMode,
                     categoryRoute: mcoCategoryRoute,
                     campaignRouteId: mcoCampaignRouteId,
@@ -8992,7 +8994,8 @@ window.mcoBn=(function(){
             renderGames();
             updateSearchSuggestions();
             if (input && input.value && window.matchMedia('(min-width: 801px)').matches) input.focus();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (context?.rolagem && window.matchMedia('(max-width: 800px)').matches) window.scrollTo(0, context.rolagem);
+            else window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         async function copyDirectGameLink(gameId, resolvedUrl) {
@@ -15385,7 +15388,7 @@ window.mcoBn=(function(){
             syncPlatformFilterUi();
             const collection = !searchVal && catVal === 'ALL' && !mcoCategoryRoute && mcoExplorerCollection();
             if (collection) {
-                mcoHomeSetVisibility(false,false);
+                mcoHomeSetVisibility(false,false);document.documentElement.classList.add('mco-rola');
                 if(layout) layout.style.display='none';
                 if(mobileCategory) mobileCategory.style.display='none';
                 setFeatureSectionsVisible(false);
@@ -15966,7 +15969,7 @@ window.mcoBn=(function(){
                 : `Olá! Fiz (ou tentei fazer) o pagamento do pedido *${pedido}*.\n\n${itens}\n\nPode conferir, por favor?`;
             const ov = document.createElement('div');
             ov.className = 'payment-overlay active';
-            ov.innerHTML = `<div class="payment-modal" onclick="event.stopPropagation()"><div class="payment-header"><div><span>PEDIDO ${pedido}</span><h2>${pago ? 'Pagamento confirmado! 🎉' : 'Ainda não identificamos o pagamento'}</h2></div><button class="close-btn" type="button">✕</button></div><div class="payment-body"><div class="pix-instruction">${pago ? 'Agora é só nos mandar o pedido no WhatsApp para liberarmos o seu jogo.' : 'Se você concluiu o pagamento, fale com a gente pelo WhatsApp com o número do pedido que conferimos na hora.'}</div><a class="btn-pix-whatsapp" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(texto)}">💬 Enviar no WhatsApp</a></div></div>`;
+            ov.innerHTML = `<div class="payment-modal" onclick="event.stopPropagation()"><div class="payment-header"><div><span>PEDIDO ${pedido}</span><h2>${pago ? 'Pagamento confirmado! 🎉' : 'Ainda não identificamos o pagamento'}</h2></div><button class="close-btn" type="button" aria-label="Fechar" onclick="this.closest('.payment-overlay').remove()">✕</button></div><div class="payment-body"><div class="pix-instruction">${pago ? 'Agora é só nos mandar o pedido no WhatsApp para liberarmos o seu jogo.' : 'Se você concluiu o pagamento, fale com a gente pelo WhatsApp com o número do pedido que conferimos na hora.'}</div><a class="btn-pix-whatsapp" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(texto)}">💬 Enviar no WhatsApp</a></div></div>`;
             try { if (pago && r && r.gift && typeof window.mcoGcRetorno === 'function') window.mcoGcRetorno(ov, r); } catch (_) {} // 2M.9.30 gift cards
             ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.close-btn')) ov.remove(); });
             document.body.appendChild(ov);
@@ -25247,6 +25250,7 @@ body.mco-plex-lightbox-open { overflow:hidden !important; }
         }
     }
     function position(el) {
+        if (el === launcher && mobile.matches) { launcher.classList.remove('mx-feed','mx-top'); return true; } // no cabeçalho não cobre nada
         const feed = !!feedId();
         el.classList.toggle('mx-feed', feed);
         el.classList.remove('mx-top');
@@ -25442,7 +25446,7 @@ body.mco-plex-lightbox-open { overflow:hidden !important; }
         }
         launcher.hidden = false;
         position(launcher);
-        if (seen || !automatic || byId('searchInput')?.value.trim()) { stopTimer(); return; }
+        if (mobile.matches || seen || !automatic || byId('searchInput')?.value.trim()) { stopTimer(); return; }
         if (timer === null) {
             timer = setTimeout(() => {
                 timer = null;
@@ -25878,7 +25882,7 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
 /* 2M.9.91: celular sem o botão Dicas por cima dos cards desta página */
 @media(max-width:800px){body.mco-pg-aberta #mcoExplorerLauncher{display:none!important}}
 /* 2M.9.92: no celular #mainContent[style*="display: block"] (mco-mobile-premium-v1) põe overflow:hidden e vencia o .mco-special-route; a página ficava sem rolagem por toque */
-@media(max-width:800px){body.mco-pg-aberta #mainContent.mco-special-route{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y pinch-zoom}}
+/* A rolagem desta página no celular passou para o bloco mcoCelular1Style */
 /* 2M.9.91: topo da home em duas metades; o trilho de capas do anúncio não alarga mais a home além da tela */
 @media(min-width:801px){#mcoCategoryHome .mco-chome-head{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
  #mcoCategoryHome .mco-chome-head>*{min-width:0}
@@ -26407,6 +26411,116 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
   });
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar,{once:true});else iniciar();
+})();
+</script>
+<style id="mcoCelular1Style">
+/* Site no celular, etapa 1. Vale só até 800 px. */
+@media (max-width:800px){
+  /* Página inicial e Plus e Gift Cards: rola a página inteira, não um pedaço dela. O modo de um jogo por tela continua fixo. */
+  html.mco-rola,html:has(body.mco-pg-aberta){height:auto!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:auto!important;scroll-padding-top:70px}
+  html.mco-rola body:not(.mco-plex-detail-active),html body.mco-pg-aberta{display:block!important;height:auto!important;min-height:100vh!important;min-height:100dvh!important;max-height:none!important;overflow:visible!important;overscroll-behavior:auto!important}
+  html.mco-rola body:not(.mco-plex-detail-active)>.container,html body.mco-pg-aberta>.container{display:block!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
+  html.mco-rola body:not(.mco-plex-detail-active) #mainContent[style*="display: block"],html body.mco-pg-aberta #mainContent.mco-special-route[style*="display: block"]{display:block!important;height:auto!important;max-height:none!important;overflow:visible!important}
+  html.mco-rola body:not(.mco-plex-detail-active) #mainContent #mcoCategoryHome:not([hidden]){height:auto!important;max-height:none!important;overflow:visible!important;overscroll-behavior:auto!important}
+  html.mco-rola body:not(.mco-plex-detail-active) header.mco-unified-toolbar,html body.mco-pg-aberta header.mco-unified-toolbar{position:sticky!important;top:0!important}
+  /* Janela aberta: o fundo não rola junto */
+  html.mco-janela{overflow:hidden!important}
+  /* Dicas dentro do cabeçalho */
+  header.mco-unified-toolbar .mco-global-home-link{order:2}
+  header.mco-unified-toolbar>#mcoExplorerLauncher{order:1;position:static;flex:0 0 auto;min-width:0;height:42px;min-height:42px;margin:0;padding:0 11px 0 8px;gap:5px;font-size:.8rem;border-radius:14px;background:rgba(13,31,44,.92);box-shadow:none;white-space:nowrap}
+  header.mco-unified-toolbar>#mcoExplorerLauncher[hidden]{display:inline-flex!important;visibility:hidden}
+  header.mco-unified-toolbar:has(.mco-search-expanded)>#mcoExplorerLauncher,header.mco-unified-toolbar:has(.mco-search-expanded)>#mcoExplorerLauncher[hidden]{display:none!important}
+  #mcoExplorer .mx-auto{display:none!important}
+}
+</style>
+<script id="mcoCelular1Script">
+/* Site no celular, etapa 1: o botão voltar do aparelho fecha a janela aberta em vez de sair da página, e o Dicas vai para o cabeçalho.
+ * Cada janela aberta ganha uma entrada no histórico com o MESMO endereço (state.mcoJan = quantas estão abertas).
+ * Fechou no X: a entrada é retirada. Apertou voltar: a janela de cima fecha. Acima de 800 px nada disso acontece. */
+(function(){
+ 'use strict';
+ var mq=window.matchMedia('(max-width: 800px)'),H=window.history,D=document;
+ function q(s){return D.querySelector(s);}
+ function clica(s){return function(){var b=q(s);if(b)b.click();};}
+ /* da que fica por cima para a de baixo: [quando está aberta, como fechar, trava o fundo] */
+ var JANELAS=[
+  [function(){return q('.mco-media-choice-overlay');},clica('.mco-media-choice-overlay .mco-media-choice-cancel'),1],
+  [function(){return q('.mco-share-platform-backdrop');},clica('.mco-share-platform-backdrop .mco-share-platform-cancel'),1],
+  [function(){return D.body.classList.contains('mco-plex-lightbox-open');},clica('#mcoPlexLightbox [data-mco-plex-lightbox-close]'),1],
+  [function(){return q('#mcoPlusOv');},clica('#mcoPlusOv .mp-x'),1],
+  [function(){return q('#mcoGcOv');},clica('#mcoGcOv .gc-x'),1],
+  [function(){return q('body>.payment-overlay.active:not(#paymentOverlay)');},clica('body>.payment-overlay.active:not(#paymentOverlay) .close-btn'),1],
+  [function(){return q('#paymentOverlay.active');},function(){closePaymentModal();},1],
+  [function(){return q('#purchaseConfirmOverlay.active');},function(){closePurchaseConfirm();},1],
+  [function(){return q('#modalDrawer.active');},function(){closeModal();},1],
+  [function(){return q('#mcoConsoleOnboarding.visible')&&readInitialConsolePreference()!==null;},function(){q('#mcoConsoleOnboarding').classList.remove('visible');},1],
+  [function(){return q('#igMobilePopupBackdrop.open');},function(){toggleInstagramPopup(false);},1],
+  [function(){return q('#mcoExplorer:not([hidden])');},clica('#mxClose'),0]
+ ];
+ function abertas(){return JANELAS.filter(function(j){try{return !!j[0]();}catch(_){return false;}});}
+ var prof=0,base='',salvo=null,espera=0,fila=[],saindo=false,agendado=0;
+ var push=H.pushState,rep=H.replaceState;
+ function janDe(st){return st&&typeof st==='object'&&Number(st.mcoJan)||0;}
+ function sem(st){if(!janDe(st))return st;var o=Object.assign({},st);delete o.mcoJan;return o;}
+ function abs(u){return u==null?location.href:new URL(u,location.href).href;}
+ /* O site troca de endereço enquanto a janela fecha (ex.: escolher categoria). A troca vale também para a página de baixo. */
+ H.replaceState=function(st,t,u){
+  var n=janDe(H.state);if(!n)return rep.call(H,st,t,u);
+  salvo={s:sem(st),u:abs(u)};
+  return rep.call(H,Object.assign({},st,{mcoJan:n}),t,u);
+ };
+ /* Página nova aberta de dentro de uma janela: ocupa o lugar da entrada da janela. */
+ H.pushState=function(st,t,u){
+  st=sem(st);
+  if(espera){fila.push([st,t,abs(u)]);return;}
+  var n=janDe(H.state);if(!n)return push.call(H,st,t,u);
+  prof=n-1;salvo=null;return rep.call(H,st,t,u);
+ };
+ function aplica(){if(salvo){var x=salvo;salvo=null;rep.call(H,x.s,'',x.u);}}
+ function agenda(){if(!agendado)agendado=setTimeout(function(){agendado=0;sincroniza();},20);}
+ function sincroniza(){
+  var a=abertas();
+  D.documentElement.classList.toggle('mco-janela',mq.matches&&a.some(function(j){return j[2];}));
+  if(espera||saindo)return;
+  if(a.length>prof&&mq.matches){
+   while(prof<a.length){prof++;if(prof===1)base=location.href;push.call(H,Object.assign({},H.state,{mcoJan:prof}),'',location.href);}
+  }else if(a.length<prof){
+   if(!janDe(H.state)){prof=a.length;return;}
+   retira(prof-a.length);
+  }
+ }
+ function retira(n){espera=1;H.go(-n);setTimeout(function(){if(espera){espera=0;solta();}},1200);}
+ function solta(){while(fila.length){var f=fila.shift();push.call(H,f[0],f[1],f[2]);}}
+ window.addEventListener('popstate',function(e){
+  var n=janDe(e.state);
+  if(espera){ // a própria entrada da janela saindo: a página não mudou
+   espera=0;prof=n;if(!n)aplica();e.stopImmediatePropagation();solta();agenda();return;
+  }
+  if(prof>n){
+   var quantas=prof-n,mesma=n>0||location.href===base;prof=n;
+   abertas().slice(0,quantas).forEach(function(j){try{j[1]();}catch(_){}});
+   if(mesma){if(!n)aplica();e.stopImmediatePropagation();}else salvo=null;
+   agenda();return;
+  }
+  prof=n;agenda(); // voltou para uma entrada de janela que já fechou: sincroniza() pula
+ },true);
+ window.addEventListener('beforeunload',function(){saindo=true;setTimeout(function(){saindo=false;agenda();},3000);});
+ window.addEventListener('pageshow',function(){saindo=false;agenda();});
+ function dicas(){
+  var b=D.getElementById('mcoExplorerLauncher'),h=D.querySelector('header'),x=D.getElementById('mcoExplorer');if(!b||!h||!x)return;
+  if(mq.matches){if(b.parentElement!==h)h.appendChild(b);}
+  else if(b.parentElement===h)x.after(b);
+ }
+ function inicia(){
+  dicas();mq.addEventListener?mq.addEventListener('change',function(){dicas();agenda();}):mq.addListener(dicas);
+  var o=new MutationObserver(agenda);
+  o.observe(D.body,{childList:true,attributes:true,attributeFilter:['class']});
+  ['paymentOverlay','purchaseConfirmOverlay','modalDrawer','igMobilePopupBackdrop','mcoConsoleOnboarding','mcoExplorer'].forEach(function(id){
+   var el=D.getElementById(id);if(el)o.observe(el,{attributes:true,attributeFilter:['class','hidden']});});
+  var n=janDe(H.state);if(n){prof=n;salvo={s:sem(H.state),u:location.href};} // página recarregada com a janela aberta
+  agenda();
+ }
+ if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',inicia,{once:true});else inicia();
 })();
 </script>
 </body>
