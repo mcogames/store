@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Você ganhou um presente</title>
+<meta name="description" content="Toque para abrir."><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#08304c">
+<meta property="og:title" content="Você ganhou um presente 🎁"><meta property="og:description" content="Toque para abrir."><meta property="og:image" content="https://mcogames.github.io/store/og-presente.jpg">
+<link rel="stylesheet" href="meus.css?v=1100"></head><body><main id="app"><noscript>Ligue o JavaScript para abrir o presente.</noscript></main>
+<script src="meus.js?v=1100"></script>
+<script>
+/* Presente: caixa fechada → parabéns → a pessoa cria (ou abre) o próprio Meus Jogos. Só então o jogo muda de dono. */
+(function () {
+  'use strict';
+  const { $, esc, guarda, api, termos, lembraAceite, etiqueta, capa, topo, pin, fone, mostra, espera, faz, falar } = MJ;
+  const g = (/^#([0-9a-f]{44})$/.exec(location.hash) || [])[1] || ''; let para = '', P = null, tenho = false;
+  const CAIXA = '<svg viewBox="0 0 230 230" aria-hidden="true"><ellipse cx="115" cy="214" rx="92" ry="11" fill="#02101c"/><path d="M30 100h170v110H30z" fill="#1597d4"/><path d="M130 100h70v110h-70z" fill="#0f7bb3"/><path d="M98 100h34v110H98z" fill="#ffd34d"/><g class="tampa"><path d="M20 72h190v36H20z" fill="#27b8ee"/><path d="M130 72h80v36h-80z" fill="#169cd3"/><path d="M96 72h38v36H96z" fill="#ffe38a"/><path d="M114 72C70 74 46 50 62 32s46 6 52 40zM116 72c44 2 68-22 52-40s-46 6-52 40z" fill="#ffd34d"/><path d="M114 70C86 66 68 52 74 42s28 6 40 28zM116 70c28-4 46-18 40-28s-28 6-40 28z" fill="#d49a12"/></g></svg>';
+  const pare = (t, m) => mostra(topo() + '<h1>' + t + '</h1><p class="sub">' + esc(m) + '</p><a class="btn" href="meus.html">Abrir o Meus Jogos</a><a class="btn w" href="' + falar('Oi! Preciso de ajuda com um presente.') + '">Falar com a MCO GAMES</a>');
+  const erroTela = e => { if (e.cod === 'ACEITO') pare('Presente já aberto', 'Ele já foi guardado em uma página Meus Jogos. Se foi você, entre com o seu WhatsApp e a sua senha.'); else if (e.cod === 'CANCELADO' || e.cod === 'LINK') pare('Presente indisponível', e.message); else { mostra(topo() + '<h1>Não abriu agora</h1><p class="sub">' + esc(e.message) + '</p><button class="btn" id="de">Tentar de novo</button>'); $('de').onclick = () => location.reload(); } };
+  async function inicio() {
+    if (!g) return pare('Link incompleto', 'Abra o link exatamente como recebeu.');
+    espera('Trazendo o seu presente…');
+    let r; try { r = await api('mj.g', { g }); } catch (e) { return erroTela(e); }
+    if (r.estado !== 'AGUARDANDO') return erroTela({ cod: r.estado, message: 'Este presente não está mais disponível. Fale com quem te enviou.' });
+    para = r.para;
+    mostra('<img src="' + MJ.LOGO + '" alt="MCO GAMES"><h1>' + esc(para) + ', este presente é seu</h1><button class="caixa" id="cx" type="button" aria-label="Abrir o presente">' + CAIXA + '</button><p id="tq" role="status">Toque para abrir</p>');
+    $('app').className = 'surp';
+    $('cx').onclick = async () => {
+      if ($('cx').disabled) return; $('cx').disabled = true; $('tq').textContent = 'Abrindo…';
+      try { P = await api('mj.gabrir', { g }); } catch (e) { return erroTela(e); }
+      $('cx').classList.add('abrindo'); setTimeout(parabens, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 650);
+    };
+  }
+  function parabens() {
+    const cor = ['#27def6', '#ffd34d', '#ffffff', '#3fdca6', '#ff8a4c'];
+    mostra('<div class="festa" aria-hidden="true">' + Array.from({ length: 34 }, (_, i) => '<i style="left:' + (i * 37 % 100) + '%;background:' + cor[i % 5] + ';animation-delay:' + (i * 7 % 23) * .09 + 's"></i>').join('') + '</div>' + topo() +
+      '<h1>Parabéns, ' + esc(P.para) + '! Você ganhou ' + esc(P.jogo) + '</h1>' + capa(P, 'grandecapa') + etiqueta(P) + '<div class="recado">' + (P.recado ? '“' + esc(P.recado) + '”' : 'Um presente para você.') + '<b>' + esc(P.de) + '</b></div><p class="sub">Para jogar, você precisa ter um <b>' + P.console + '</b>.</p><button class="btn" id="rec" type="button">Receber meu presente</button>');
+    $('rec').onclick = () => criar();
+  }
+  function criar(msg) {
+    const antes = { nome: $('nome') ? $('nome').value : '', fone: $('fone') ? $('fone').value : '', li: $('li') ? $('li').checked : false };
+    mostra(topo() + '<h1>' + (tenho ? 'Entre no seu Meus Jogos' : 'Crie o seu Meus Jogos') + '</h1><p class="sub">' + (tenho ? 'O presente vai para a sua lista.' : 'Seu presente fica guardado nele. Depois você entra pelo site da loja quando quiser.') + '</p><form id="f">' +
+      (tenho ? '' : '<label class="c">Seu nome<input id="nome" maxlength="80" required minlength="2" autocomplete="name" value="' + esc(antes.nome || para) + '"></label>') + fone(antes.fone) + pin(tenho ? 'Sua senha de 6 números' : 'Crie uma senha de 6 números', !tenho) + termos(P.console, P.vaga) +
+      '<p class="erro" id="erro" role="alert">' + esc(msg || '') + '</p><button class="btn" id="ok">' + (tenho ? 'Entrar e receber o jogo' : 'Criar e receber o jogo') + '</button></form><button class="liso" id="tr" type="button">' + (tenho ? 'Ainda não tenho o Meus Jogos' : 'Já tenho o Meus Jogos') + '</button>');
+    $('li').checked = antes.li; if (msg) { $('erro').scrollIntoView({ block: 'center' }); }
+    $('tr').onclick = () => { tenho = !tenho; criar(); };
+    $('f').onsubmit = ev => {
+      ev.preventDefault(); if (!$('li').checked) { $('erro').textContent = 'Leia os termos e marque a caixa para continuar.'; $('li').focus(); return; }
+      const d = { g, fone: $('fone').value, pin: $('pin').value, aceite: true, versao: MJ.VERSAO, ua: navigator.userAgent.slice(0, 180) }; if (tenho) d.tenho = true; else d.nome = $('nome').value;
+      faz($('ok'), async () => {
+        let r; try { r = await api('mj.gaceitar', d); } catch (e) { if (e.cod === 'TEM_PAGINA') { tenho = true; return criar(e.message); } if (e.cod === 'ACEITO' || e.cod === 'CANCELADO') return erroTela(e); throw e; }
+        guarda.por('mco_mj', { s: r.s, t: '' }); guarda.por('mco_mj_fone', d.fone); lembraAceite(P);
+        try { sessionStorage.setItem('mj_abrir', r.id); } catch (_) {}
+        location.replace('meus.html');
+      });
+    };
+  }
+  inicio();
+})();
+</script></body></html>
