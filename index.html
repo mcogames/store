@@ -7760,7 +7760,7 @@ window.mcoBn=(function(){
             document.getElementById('mcoErrorReference').textContent='Código: '+reference;
             // Sem URL completa, identificadores do cliente, pedidos, tokens ou exceções internas.
             const report='Olá, MCO GAMES! Encontrei um bug na loja. Podem verificar?\nSeção: '+section+'\nCódigo: '+reference+'\nHorário (UTC): '+timestamp+'\nVersão: 2M.3.87';
-            document.getElementById('mcoErrorContact').href='https://wa.me/'+PHONE_NUMBER+'?text='+encodeURIComponent(report);
+            document.getElementById('mcoErrorContact').href='https://api.whatsapp.com/send?phone='+PHONE_NUMBER+'&text='+encodeURIComponent(report);
             try{document.getElementById('mcoErrorTitle').focus({preventScroll:true});errorBox.scrollTop=0;}catch(_){}
         }
 
@@ -8086,7 +8086,7 @@ window.mcoBn=(function(){
                 buildOrderItemsText() + '\n\n' +
                 (mcoCupomGuardado() ? '🎟️ Cupom: ' + mcoCupomGuardado() + '\n\n' : '') +
                 'Pode confirmar disponibilidade, prazo de entrega e o valor antes de eu realizar o pagamento?';
-            window.open(`https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+            window.open(`https://api.whatsapp.com/send?phone=${PHONE_NUMBER}&text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
         }
 
         // --- PREPARAR IMAGENS EXTERNAS PARA O HTML2CANVAS ---
@@ -10257,13 +10257,13 @@ window.mcoBn=(function(){
 
                     showShareStatus('Imagem salva. Abrindo o WhatsApp com o texto.');
                     await new Promise(resolve => setTimeout(resolve, 900));
-                    window.location.href = `https://wa.me/?text=${encodeURIComponent(message)}`;
+                    window.location.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
                     return;
                 }
 
                 showShareStatus('Não foi possível preparar a imagem. Abrindo o WhatsApp com o texto.');
                 await new Promise(resolve => setTimeout(resolve, 500));
-                window.location.href = `https://wa.me/?text=${encodeURIComponent(message)}`;
+                window.location.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
                 return;
             }
 
@@ -11469,7 +11469,7 @@ window.mcoBn=(function(){
 
                     setTimeout(() => {
                         URL.revokeObjectURL(url);
-                        window.location.href = `https://wa.me/?text=${encodeURIComponent(message)}`;
+                        window.location.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
                     }, 1000);
 
                     return;
@@ -15880,7 +15880,7 @@ window.mcoBn=(function(){
         function mcoCardViaWhatsApp() {
             if(!mcoCatalogCanBuy())return;
             const message = buildWhatsAppOrderMessage('CARD');
-            window.open(`https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(message)}`, '_blank');
+            window.open(`https://api.whatsapp.com/send?phone=${PHONE_NUMBER}&text=${encodeURIComponent(message)}`, '_blank');
             closePaymentModal();
             closeModal();
         }
@@ -15970,7 +15970,7 @@ window.mcoBn=(function(){
                 : `Olá! Fiz (ou tentei fazer) o pagamento do pedido *${pedido}*.\n\n${itens}\n\nPode conferir, por favor?`;
             const ov = document.createElement('div');
             ov.className = 'payment-overlay active';
-            ov.innerHTML = `<div class="payment-modal" onclick="event.stopPropagation()"><div class="payment-header"><div><span>PEDIDO ${pedido}</span><h2>${pago ? 'Pagamento confirmado! 🎉' : 'Ainda não identificamos o pagamento'}</h2></div><button class="close-btn" type="button" aria-label="Fechar" onclick="this.closest('.payment-overlay').remove()">✕</button></div><div class="payment-body"><div class="pix-instruction">${pago ? 'Agora é só nos mandar o pedido no WhatsApp para liberarmos o seu jogo.' : 'Se você concluiu o pagamento, fale com a gente pelo WhatsApp com o número do pedido que conferimos na hora.'}</div><a class="btn-pix-whatsapp" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(texto)}">💬 Enviar no WhatsApp</a></div></div>`;
+            ov.innerHTML = `<div class="payment-modal" onclick="event.stopPropagation()"><div class="payment-header"><div><span>PEDIDO ${pedido}</span><h2>${pago ? 'Pagamento confirmado! 🎉' : 'Ainda não identificamos o pagamento'}</h2></div><button class="close-btn" type="button" aria-label="Fechar" onclick="this.closest('.payment-overlay').remove()">✕</button></div><div class="payment-body"><div class="pix-instruction">${pago ? 'Agora é só nos mandar o pedido no WhatsApp para liberarmos o seu jogo.' : 'Se você concluiu o pagamento, fale com a gente pelo WhatsApp com o número do pedido que conferimos na hora.'}</div><a class="btn-pix-whatsapp" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?phone=${PHONE_NUMBER}&text=${encodeURIComponent(texto)}">💬 Enviar no WhatsApp</a></div></div>`;
             try { if (pago && r && r.gift && typeof window.mcoGcRetorno === 'function') window.mcoGcRetorno(ov, r); } catch (_) {} // 2M.9.30 gift cards
             ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.close-btn')) ov.remove(); });
             document.body.appendChild(ov);
@@ -15999,7 +15999,7 @@ window.mcoBn=(function(){
             }
             if (method === 'CARD') {
                 const message = buildWhatsAppOrderMessage('CARD');
-                const whatsappUrl = `https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(message)}`;
+                const whatsappUrl = `https://api.whatsapp.com/send?phone=${PHONE_NUMBER}&text=${encodeURIComponent(message)}`;
                 window.open(whatsappUrl, '_blank');
                 closePaymentModal();
                 closeModal();
@@ -16039,7 +16039,7 @@ window.mcoBn=(function(){
         function sendPixOrderToWhatsApp() {
             if(!mcoCatalogCanBuy())return;
             const message = buildWhatsAppOrderMessage('PIX');
-            const whatsappUrl = `https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(message)}`;
+            const whatsappUrl = `https://api.whatsapp.com/send?phone=${PHONE_NUMBER}&text=${encodeURIComponent(message)}`;
             window.open(whatsappUrl, '_blank');
             closePaymentModal();
             closeModal();
@@ -25802,8 +25802,8 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
   api(q).then(function(r){
    var pago=!!(r&&r.ok&&r.pago),x=r&&r.plus;
    var link=location.origin+location.pathname+'?plus=1';
-   var share='https://wa.me/?text='+encodeURIComponent('Bora dividir a PS Plus? Falta 1 vaga no meu grupo da MCO GAMES: '+link);
-   if(!pago){caixa('<h2>Ainda não identificamos o pagamento</h2><p class="mp-mut">Pedido '+esc(pedido)+'. Se você pagou, pode levar alguns minutos. Fale com a gente se precisar.</p><a class="mp-btn" style="display:block;text-align:center;text-decoration:none" href="'+esc(SITE_WA+'?text='+encodeURIComponent('Olá! Paguei (ou tentei pagar) a vaga da PS Plus, pedido '+pedido+'. Pode conferir?'))+'" target="_blank" rel="noopener">Falar no WhatsApp</a>');return;}
+   var share='https://api.whatsapp.com/send?text='+encodeURIComponent('Bora dividir a PS Plus? Falta 1 vaga no meu grupo da MCO GAMES: '+link);
+   if(!pago){caixa('<h2>Ainda não identificamos o pagamento</h2><p class="mp-mut">Pedido '+esc(pedido)+'. Se você pagou, pode levar alguns minutos. Fale com a gente se precisar.</p><a class="mp-btn" style="display:block;text-align:center;text-decoration:none" href="'+esc(SITE_WA.replace('wa.me/','api.whatsapp.com/send?phone=')+'&text='+encodeURIComponent('Olá! Paguei (ou tentei pagar) a vaga da PS Plus, pedido '+pedido+'. Pode conferir?'))+'" target="_blank" rel="noopener">Falar no WhatsApp</a>');return;}
    if(!x){caixa('<h2>Pagamento confirmado! 🎉</h2><div class="mp-ok">Sua vaga está garantida. Em instantes você recebe no WhatsApp o número do seu grupo.</div><p class="mp-mut">Pedido '+esc(pedido)+'</p>');return;}
    if(x.sobra){
     var e=x.entrega;
@@ -26262,7 +26262,7 @@ window.mcoIntel={event};event('visit');document.addEventListener('change',e=>{if
     }
     var u1=URL.createObjectURL(blob),a1=document.createElement('a');a1.href=u1;a1.download=nome;a1.click();
     toast('Imagem salva. Abrindo o WhatsApp com o texto…');
-    setTimeout(function(){URL.revokeObjectURL(u1);location.href='https://wa.me/?text='+encodeURIComponent(msg);},1000);
+    setTimeout(function(){URL.revokeObjectURL(u1);location.href='https://api.whatsapp.com/send?text='+encodeURIComponent(msg);},1000);
     return;
    }
    var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},5000);
