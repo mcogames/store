@@ -1,4 +1,4 @@
-/* MCO GAMES · base do Meus Jogos e do presente (NEXUS 2M.11.00).
+/* MCO GAMES · base do Meus Jogos e do presente (NEXUS 2M.11.10).
  * Nada de conta, cliente ou senha fica neste site: tudo vem do MCO Entregas depois da senha de 6 números.
  * O endereço do MCO Entregas vem do MCO PAGAMENTOS (acao=meusjogos), para não precisar ser colado aqui. */
 window.MJ = (function () {
@@ -92,6 +92,6 @@ window.MJ = (function () {
     finally { if (b.isConnected) { b.disabled = false; b.textContent = t; } }
   }
   const tutorial = j => TUTORIAL + '?jogo=' + encodeURIComponent(j.jogo) + '&licenca=' + j.vaga + '&console=' + j.console.toLowerCase();
-  const falar = t => 'https://wa.me/' + FONE + '?text=' + encodeURIComponent(t);
+  const falar = t => 'https://api.whatsapp.com/send?phone=' + FONE + '&text=' + encodeURIComponent(t);
   return { $, esc, guarda, api, termos, lembraAceite, etiqueta, capa, topo, pin, fone, mostra, espera, aviso, copiar, faz, tutorial, falar, nomeVaga, VERSAO, LOGO, aoErro: null };
 })();
