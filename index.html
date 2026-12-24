@@ -3401,6 +3401,7 @@ body.mco-plex-detail-active header.mco-unified-toolbar .controls > :not(.search-
 </style>
 
 <style id="mco-explorer-page-style">
+.mco-camp-lista{display:grid;gap:12px;margin:0 0 18px}.mco-camp-banner{display:block;border-radius:16px;overflow:hidden}.mco-camp-banner:focus-visible{outline:3px solid var(--accent-green);outline-offset:3px}.mco-camp-banner img{display:block;width:100%;height:auto;aspect-ratio:2400/350;object-fit:cover}@media(max-width:700px){.mco-camp-banner img{aspect-ratio:1200/480}}#mcoCategoryLanding#mcoCategoryLanding#mcoCategoryLanding[hidden]{display:none!important}.mco-explorer-page.mco-camp-pagina p+p{margin-top:6px}
 .mco-explorer-page{padding:24px;margin:0 0 22px;border:1px solid var(--border-color);border-radius:18px;background:linear-gradient(120deg,#102d43,var(--card-bg));color:var(--text-main)}
 .mco-explorer-page button{display:block;margin-bottom:20px;background:transparent;color:var(--accent-green);border:0;cursor:pointer;font-weight:800;min-height:40px}
 .mco-explorer-page small{color:var(--accent-green);font-weight:900;letter-spacing:.12em}.mco-explorer-page h1{font-size:clamp(1.6rem,4vw,2.8rem);margin:8px 0}.mco-explorer-page p{color:var(--text-muted);line-height:1.5}
@@ -3975,13 +3976,18 @@ window.mcoBnCena=(function(){
  * banner aparece na tela. Fica parado com "reduzir movimento", economia de dados ou se alguma imagem não abrir. */
 window.mcoBn=(function(){
  'use strict';
- var KEY='mcoBanners980',dados={banners:{},jogos:[]},vivos=[],jogos={},mq=window.matchMedia?matchMedia('(max-width: 700px)'):null;
+ var KEY='mcoBanners980',dados={banners:{},jogos:[],campanhas:[]},vivos=[],jogos={},mq=window.matchMedia?matchMedia('(max-width: 700px)'):null;
  var IMG=/^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{10,}=w\d{2,4}$/;
  function idDe(u){var m=/(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{10,})/.exec(String(u||''));return m?m[1]:'';}
  function limpa(r){
-  var o={banners:{},jogos:[]};if(!r||typeof r!=='object')return o;
+  var o={banners:{},jogos:[],campanhas:[]};if(!r||typeof r!=='object')return o;
   Object.keys(r.banners||{}).forEach(function(k){var b=r.banners[k];if(b&&IMG.test(b.pc))o.banners[k]={pc:b.pc,cel:IMG.test(b.cel)?b.cel:'',cena:b.cena||null,capas:b.capas!==false};});
-  o.jogos=(Array.isArray(r.jogos)?r.jogos:[]).map(String);return o;
+  o.jogos=(Array.isArray(r.jogos)?r.jogos:[]).map(String);
+  // 2M.12.00: campanhas com cupom que estão valendo (Pagamentos 2M.5.90)
+  o.campanhas=(Array.isArray(r.campanhas)?r.campanhas:[]).filter(function(c){return c&&/^[A-Z0-9-]{3,24}$/.test(String(c.codigo||''))&&Number(c.fim)>0;}).slice(0,5).map(function(c){
+   var txt=function(v){return String(v||'').replace(/[<>]/g,'').slice(0,160);},lis=function(v){return (Array.isArray(v)?v:[]).map(function(x){return String(x).toUpperCase();});};
+   return {codigo:String(c.codigo),nome:txt(c.nome),desconto:txt(c.desconto),pc:IMG.test(c.pc)?c.pc:'',cel:IMG.test(c.cel)?c.cel:'',home:c.home===true,fim:Number(c.fim),jogos:lis(c.jogos),abas:lis(c.abas),precoMin:Number(c.precoMin)||0,minimo:Number(c.minimo)||0,relampago:c.relampago===true};});
+  return o;
  }
  try{dados=limpa(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(_){}
  function parado(){
@@ -4056,7 +4062,9 @@ window.mcoBn=(function(){
   document.addEventListener('mco:banners',function(){plus(l);});if(mq&&mq.addEventListener)mq.addEventListener('change',function(){plus(l);});plus(l);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){plusLiga();carrega();},{once:true});else{plusLiga();carrega();}
- return {pega:pega,liga:liga,jogo:jogo};
+ /* Campanhas que valem agora: o fim é conferido aqui também, para o banner sair mesmo com a página aberta. */
+ function campanhas(){var a=Date.now();return (dados.campanhas||[]).filter(function(c){return c.fim>a;});}
+ return {pega:pega,liga:liga,jogo:jogo,campanhas:campanhas};
 })();
 </script>
 <script>
@@ -13845,7 +13853,7 @@ window.mcoBn=(function(){
 
         function renderInstagramView(){return mcoRunCatalogRender(mcoRenderInstagramViewInternal);}
         function mcoRenderInstagramViewInternal() {
-            if (new URLSearchParams(location.search).has('explorar') && !selectedSearchGameId) return mcoRenderGamesInternal();
+            if ((new URLSearchParams(location.search).has('explorar') || mcoCampanhaDoLink()) && !selectedSearchGameId) return mcoRenderGamesInternal();
             const viewer =
                 document.getElementById(
                     'igViewer'
@@ -15337,8 +15345,39 @@ window.mcoBn=(function(){
         }
 
         function renderGames(){return mcoRunCatalogRender(mcoRenderGamesInternal);}
+        /* 2M.12.00: página da campanha. O cupom do link abre só os jogos em que ele vale. */
+        let mcoCampanhaSaiu = '';
+        function mcoCampanhaDoLink() {
+            const q = new URLSearchParams(location.search), cod = String(q.get('cupom') || '').trim().toUpperCase();
+            if (!cod || q.get('jogo') || cod === mcoCampanhaSaiu || !window.mcoBn || !mcoBn.campanhas) return null;
+            return mcoBn.campanhas().find(c => c.codigo === cod) || null;
+        }
+        function mcoCampanhaJogos(c) {
+            const cods = new Set(c.jogos), todas = !c.abas.length || c.abas.includes('TODAS');
+            return mcoDiscoveryList().filter(g => (c.relampago || !g.flashOffer) && (todas || c.abas.includes(String(g.sheetName || '').toUpperCase())) && (!cods.size || cods.has(String(g.sheetId || '').toUpperCase()))
+                && [g.ps5Primary, g.ps5Secondary, g.ps4Primary, g.ps4Secondary].some(p => Number(p) > 0 && Number(p) >= c.precoMin));
+        }
+        function mcoCampanhaBanner() {
+            const home = document.getElementById('mcoCategoryHome'); if (!home) return;
+            const lista = window.mcoBn && mcoBn.campanhas ? mcoBn.campanhas().filter(c => c.home && c.pc) : [], chave = JSON.stringify(lista.map(c => [c.codigo, c.pc, c.cel]));
+            let cx = document.getElementById('mcoCampanhas');
+            if (cx && cx.dataset.k === chave) return;
+            if (cx) cx.remove(); if (!lista.length) return;
+            cx = document.createElement('div'); cx.id = 'mcoCampanhas'; cx.className = 'mco-camp-lista'; cx.dataset.k = chave;
+            lista.forEach(c => {
+                const a = document.createElement('a'), p = document.createElement('picture'), i = document.createElement('img');
+                a.href = getStoreBaseUrl() + '?cupom=' + encodeURIComponent(c.codigo); a.className = 'mco-camp-banner'; a.setAttribute('aria-label', c.nome + ': ' + c.desconto + ', cupom ' + c.codigo + '. Ver os jogos');
+                if (c.cel) { const s = document.createElement('source'); s.media = '(max-width: 700px)'; s.srcset = c.cel; p.appendChild(s); }
+                i.alt = ''; i.width = 2400; i.height = 350; i.decoding = 'async'; i.src = c.pc; i.onerror = () => a.remove(); p.appendChild(i); a.appendChild(p); cx.appendChild(a);
+            });
+            home.insertBefore(cx, home.firstChild);
+        }
+        document.addEventListener('mco:banners', mcoCampanhaBanner); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mcoCampanhaBanner); else mcoCampanhaBanner();
+        setInterval(mcoCampanhaBanner, 60000);
         function mcoExplorerCollection() {
             const params = new URLSearchParams(location.search);
+            const campanha = !params.get('explorar') && mcoCampanhaDoLink();
+            if (campanha) return {title:campanha.nome, items:mcoCampanhaJogos(campanha), campanha};
             const key = params.get('explorar') || '';
             if (!key || key.length > 180) return null;
             const list = mcoDiscoveryList();
@@ -15363,6 +15402,7 @@ window.mcoBn=(function(){
             return {title,items};
         }
         function mcoExitExplorerRoute() {
+            const camp = mcoCampanhaDoLink(); if (camp) { mcoCampanhaSaiu = camp.codigo; history.replaceState({},'',getStoreBaseUrl()); return; }
             if (new URLSearchParams(location.search).has('explorar')) history.replaceState({},'',getStoreBaseUrl());
         }
         function mcoRenderGamesInternal() {
@@ -15399,7 +15439,16 @@ window.mcoBn=(function(){
                 const kicker=document.createElement('small'); kicker.textContent='MCO EXPLORER';
                 const heading=document.createElement('h1'); heading.textContent=collection.title;
                 const meta=document.createElement('p'); meta.textContent=collection.items.length+' jogos • Explore a coleção ou faça uma nova busca na loja.';
-                hero.append(back,kicker,heading,meta); catalogContainer.append(hero);
+                hero.append(back,kicker,heading,meta);
+                if (collection.campanha) {
+                    const c = collection.campanha, d = new Date(c.fim), regra = document.createElement('p');
+                    kicker.textContent = 'CUPOM ' + c.codigo; hero.classList.add('mco-camp-pagina');
+                    meta.textContent = c.desconto + ' com o cupom ' + c.codigo + ', até ' + d.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}) + ' às ' + d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) + '. Ele já está guardado e entra na hora do pagamento.';
+                    const rs = v => 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+                    regra.textContent = [c.precoMin ? 'Vale nas opções a partir de ' + rs(c.precoMin) + '.' : '', c.minimo ? 'Vale em compras a partir de ' + rs(c.minimo) + '.' : '', c.relampago ? '' : 'Não vale em oferta relâmpago.', collection.items.length + (collection.items.length === 1 ? ' jogo participa.' : ' jogos participam.')].filter(Boolean).join(' ');
+                    hero.append(regra);
+                }
+                catalogContainer.append(hero);
                 const grid=document.createElement('div'); grid.className='category-grid mco-explorer-grid';
                 sortGamesForCurrentView(collection.items).forEach(g=>grid.append(createCardElement(g)));
                 if(!collection.items.length){const empty=document.createElement('p');empty.className='search-empty';empty.textContent='Nenhum jogo disponível nesta coleção no momento.';grid.append(empty);}
