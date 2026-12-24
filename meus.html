@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meus Jogos · MCO GAMES</title>
+<meta name="description" content="Seus jogos da MCO GAMES em um lugar só."><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0a3350">
+<meta property="og:title" content="Meus Jogos · MCO GAMES"><meta property="og:description" content="Seus dados de acesso e o passo a passo, protegidos por senha."><meta property="og:image" content="https://mcogames.github.io/store/og-meus.jpg">
+<link rel="stylesheet" href="meus.css?v=1100"></head><body><main id="app"><noscript>Ligue o JavaScript para abrir o Meus Jogos.</noscript></main>
+<script src="meus.js?v=1100"></script>
+<script>
+/* Meus Jogos. Entrada: link pessoal (#t=…) ou WhatsApp, sempre com a senha de 6 números. */
+(function () {
+  'use strict';
+  const { $, esc, guarda, api, termos, lembraAceite, etiqueta, capa, topo, pin, fone, mostra, espera, aviso, copiar, faz, tutorial, falar } = MJ;
+  const E = { s: '', t: '', nome: '', jogos: [], dados: {} };
+  const hash = (/^#t=([0-9a-f]{44})$/.exec(location.hash) || [])[1] || '';
+  const salva = () => guarda.por('mco_mj', E.s ? { s: E.s, t: E.t } : null);
+  const acha = id => E.jogos.find(j => j.id === id);
+  const primeiro = () => E.nome.split(' ')[0];
+  function recebe(r) { if (r.s) E.s = r.s; E.nome = r.nome; E.jogos = r.jogos; salva(); }
+  function troca(j) { const i = E.jogos.findIndex(x => x.id === j.id); if (i >= 0) E.jogos[i] = j; return j; }
+  function sai() { E.s = ''; E.jogos = []; E.dados = {}; salva(); }
+  MJ.aoErro = e => {
+    if (e.cod === 'SESSAO') { sai(); aviso(e.message); entrada(); }
+    else if (e.cod === 'JOGO') { aviso(e.message); recarrega(); }
+  };
+  /* ---------- navegação: o voltar do celular volta de tela ---------- */
+  function vai(v, id) { history.pushState({ v, id }, ''); pinta(v, id); }
+  addEventListener('popstate', e => { if (!E.s) return; const x = e.state || {}; pinta(x.v || 'lista', x.id); });
+  addEventListener('hashchange', () => { if (/^#t=/.test(location.hash)) location.reload(); });
+  function pinta(v, id) { const j = id && acha(id); if (v === 'jogo' && j) jogo(j); else if (v === 'enviar' && j && !j.presente) enviar(j); else lista(); }
+  const volta = '<button class="liso" id="volta" type="button">Voltar</button>';
+  const ligaVolta = () => { $('volta').onclick = () => history.back(); };
+
+  /* ---------- entrada ---------- */
+  async function inicio() {
+    const g = guarda.ler('mco_mj') || {}; E.t = hash || g.t || '';
+    if (g.s && (!hash || hash === g.t)) {
+      E.s = g.s; espera('Abrindo seus jogos…');
+      try { recebe(await api('mj.lista', { s: E.s })); return chega(); } catch (e) { if (e.cod !== 'SESSAO') return falhou(e); sai(); }
+    }
+    entrada();
+  }
+  function falhou(e) { mostra(topo() + '<h1>Não abriu agora</h1><p class="sub">' + esc(e.message) + '</p><button class="btn" id="de">Tentar de novo</button><a class="btn w" href="' + falar('Oi! Não consegui abrir o Meus Jogos.') + '">Falar com a MCO GAMES</a>'); $('de').onclick = () => location.reload(); }
+  async function entrada() {
+    if (!E.t) return pelo();
+    espera('Abrindo…');
+    let r; try { r = await api('mj.link', { t: E.t }); } catch (e) { if (e.cod === 'LINK') { E.t = ''; return pelo(e.message); } return falhou(e); }
+    if (r.precisa === 'CRIAR') criar(r.nome); else senha(r.nome);
+  }
+  function criar(nome) {
+    mostra(topo() + '<h1>Oi, ' + esc(nome) + '! Proteja seus jogos</h1><p class="sub">Crie uma senha de 6 números. Você vai usar sempre que abrir o Meus Jogos, também pelo site da loja.</p><form id="f">' + pin('Sua senha nova', true) + '<p class="sub">Já recebeu um presente por aqui? Use a mesma senha para juntar tudo.</p><p class="erro" id="erro" role="alert"></p><button class="btn" id="ok">Criar e entrar</button></form>');
+    $('f').onsubmit = ev => { ev.preventDefault(); faz($('ok'), async () => { try { recebe(await api('mj.criar', { t: E.t, pin: $('pin').value })); } catch (e) { if (e.cod === 'TEM_SENHA') return senha(nome); throw e; } chega(); }); };
+  }
+  function senha(nome) {
+    mostra(topo() + '<h1>Oi, ' + esc(nome) + '!</h1><p class="sub">Digite a sua senha de 6 números para ver seus jogos.</p><form id="f">' + pin('Senha') + '<p class="erro" id="erro" role="alert"></p><button class="btn" id="ok">Entrar</button></form>' + esqueci());
+    $('f').onsubmit = ev => { ev.preventDefault(); faz($('ok'), async () => { recebe(await api('mj.entrar', { t: E.t, pin: $('pin').value })); chega(); }); }; $('pin').focus();
+  }
+  const esqueci = () => '<p class="sub">Esqueceu a senha? <a class="liso" href="' + falar('Oi! Esqueci a senha do Meus Jogos. Podem liberar uma nova?') + '">Peça uma nova para a MCO GAMES</a></p>';
+  function pelo(msg) {
+    mostra(topo('<a class="liso" href="index.html">Ir para a loja</a>') + '<h1>Entrar no Meus Jogos</h1><form id="f">' + fone(guarda.ler('mco_mj_fone')) + pin('Senha de 6 números') + '<p class="erro" id="erro" role="alert">' + esc(msg || '') + '</p><button class="btn" id="ok">Entrar</button></form><p class="sub"><b>Primeira vez?</b> Abra o link que mandamos no seu WhatsApp quando o jogo chegou. É por ele que você cria a senha.</p>' + esqueci());
+    $('f').onsubmit = ev => { ev.preventDefault(); const f = $('fone').value; faz($('ok'), async () => { recebe(await api('mj.entrar', { fone: f, pin: $('pin').value })); guarda.por('mco_mj_fone', f); chega(); }); };
+  }
+  function chega() {
+    let id = ''; try { id = sessionStorage.getItem('mj_abrir') || ''; sessionStorage.removeItem('mj_abrir'); } catch (_) {}
+    history.replaceState({ v: 'lista' }, '');
+    if (id && acha(id)) return vai('jogo', id);
+    lista();
+  }
+  async function recarrega() { try { recebe(await api('mj.lista', { s: E.s })); } catch (e) { return MJ.aoErro(e); } history.replaceState({ v: 'lista' }, ''); lista(); }
+
+  /* ---------- lista ---------- */
+  function lista() {
+    const n = E.jogos.length;
+    mostra(topo('<button class="liso" id="sair" type="button">Sair</button>') + '<div><h1>Meus Jogos</h1><p class="sub">' + esc(primeiro()) + ' · ' + n + (n === 1 ? ' jogo' : ' jogos') + '</p></div>' +
+      (n ? '<div class="grade">' + E.jogos.map(j => '<button class="jogo" type="button" data-j="' + esc(j.id) + '">' + capa(j) + '<strong>' + esc(j.jogo) + '</strong>' + etiqueta(j) + estado(j) + '</button>').join('') + '</div>' : '<p class="quadro">Nenhum jogo por aqui agora. Quando a sua próxima compra chegar, ela aparece nesta tela.</p>') +
+      '<div class="acoes"><a class="btn w" href="' + falar('Oi! Estou no Meus Jogos e preciso de ajuda.') + '" target="_blank" rel="noopener">Falar com a MCO GAMES</a><a class="btn s" href="index.html">Ver mais jogos na loja</a></div>', true);
+    $('sair').onclick = () => { sai(); E.t = hash; entrada(); };
+    document.querySelectorAll('[data-j]').forEach(b => b.onclick = () => vai('jogo', b.dataset.j));
+  }
+  const estado = j => j.presente ? '<span class="est pres">Presente: aguardando ' + esc(j.presente.para) + ' aceitar</span>' : j.aceite ? '<span class="est">Toque para ver os dados</span>' : '<span class="est novo">Novo, toque para abrir</span>';
+
+  /* ---------- um jogo ---------- */
+  function cabeca(j) { return topo(volta) + '<div class="cab">' + capa(j) + '<div><h1>' + esc(j.jogo) + '</h1>' + etiqueta(j) + '<span class="est">' + (j.ganhou ? 'Ganhou de presente' : 'Chegou em ' + new Date(j.data).toLocaleDateString('pt-BR')) + '</span></div></div>'; }
+  const so = j => '<p class="sub">Este jogo é para o <b>' + j.console + '</b>.' + (j.console === 'PS4' ? ' Com esta conta, siga sempre o passo a passo do PS4.' : ' Ele não funciona no PS4 com esta conta.') + '</p>';
+  function blocoPresente(j) { return '<div class="atento"><b>Presente esperando ' + esc(j.presente.para) + (j.presente.aberto ? ' guardar o jogo' : ' abrir') + '.</b><p>O jogo sai da sua lista assim que a pessoa aceitar. Até lá, você pode cancelar.</p></div><div class="acoes"><button class="btn w" id="mandar" type="button">Mandar o link de novo</button><button class="btn s" id="cancela" type="button">Cancelar o presente</button></div>'; }
+  function jogo(j) {
+    if (!j.aceite) {
+      mostra(cabeca(j) + (j.presente ? blocoPresente(j) : so(j) + termos(j.console, j.vaga) + '<p class="erro" id="erro" role="alert"></p><div class="acoes"><button class="btn" id="ver" type="button">É para mim: ver meus dados</button><button class="btn s" id="dar" type="button">Enviar de presente</button></div>'));
+      if (!j.presente) $('ver').onclick = () => { if (!$('li').checked) { $('erro').textContent = 'Leia os termos e marque a caixa para continuar.'; $('li').focus(); return; } faz($('ver'), () => abre(j, true)); };
+      return liga(j);
+    }
+    if (E.dados[j.id]) return dados(j, E.dados[j.id]);
+    mostra(cabeca(j) + '<div class="meio"><div class="roda" style="margin-top:20px"></div><p class="sub" role="status">Buscando seus dados…</p></div>'); ligaVolta();
+    abre(j, false).catch(e => { if (e.cod === 'SESSAO' || e.cod === 'JOGO') return MJ.aoErro(e); falhou(e); });
+  }
+  async function abre(j, aceite) {
+    const r = await api('mj.abrir', { s: E.s, id: j.id, aceite, versao: MJ.VERSAO, ua: navigator.userAgent.slice(0, 180) });
+    if (aceite) lembraAceite(r.jogo);
+    E.dados[j.id] = r.conta; troca(r.jogo);
+    const h = history.state || {}; if (h.v === 'jogo' && h.id === j.id) dados(r.jogo, r.conta);
+  }
+  function dados(j, c) {
+    const cod = String(c.codigo || ''), linha = (r, v, k) => '<div class="linha"><span><small>' + r + '</small><b>' + esc(v) + '</b></span><button class="mini" type="button" data-c="' + k + '" aria-label="Copiar ' + r + '">Copiar</button></div>';
+    const pediu = j.pediuCodigo > Date.now() - 10 * 60000;
+    mostra(cabeca(j) + (j.presente ? blocoPresente(j) : '') + linha('E-mail da conta', c.email, 'email') + linha('Senha', c.senha, 'senha') +
+      (cod ? '<div class="cod"><p>Código de verificação</p><strong class="' + (cod.length > 9 ? 'longo' : '') + '">' + esc(cod) + '</strong><p>Vale uma vez só. Use quando o ' + j.console + ' pedir.</p><button class="mini" type="button" data-c="codigo">Copiar código</button></div>' : '<p class="quadro">Se o ' + j.console + ' pedir um código de verificação, toque em "Preciso de um código novo".</p>') +
+      '<p class="erro" id="erro" role="alert"></p><div class="acoes"><a class="btn" href="' + esc(tutorial(j)) + '" target="_blank" rel="noopener">Ver o passo a passo</a><button class="btn s" id="cn" type="button"' + (pediu ? ' disabled' : '') + '>' + (pediu ? 'Código pedido, já avisamos a loja' : 'Preciso de um código novo') + '</button>' +
+      (j.presente ? '' : '<button class="btn s" id="dar" type="button">Enviar de presente</button>') + '<a class="btn s" target="_blank" rel="noopener" href="' + falar('Oi! Preciso de ajuda com ' + j.jogo + ' (' + j.console + ' ' + MJ.nomeVaga(j.vaga) + ').') + '">Falar com a MCO GAMES</a></div><p class="sub">Não altere nenhum dado da conta. É isso que mantém a garantia.</p>');
+    document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => copiar(c[b.dataset.c], { email: 'E-mail', senha: 'Senha', codigo: 'Código' }[b.dataset.c]));
+    $('cn').onclick = () => faz($('cn'), async () => { const r = await api('mj.codigo', { s: E.s, id: j.id }); delete E.dados[j.id]; E.dados[j.id] = c; dados(troca(r.jogo), c); aviso('Pedido enviado. O código novo aparece nesta tela.'); vigia(j.id, cod); });
+    liga(j);
+  }
+  /* Depois de pedir o código, a tela procura sozinha: de 20 em 20 s, no máximo por 10 minutos. */
+  let tv = 0; function vigia(id, antes) {
+    clearInterval(tv); let n = 0;
+    tv = setInterval(async () => {
+      const h = history.state || {}; if (++n > 30 || h.v !== 'jogo' || h.id !== id || !E.s) return clearInterval(tv); if (document.hidden) return;
+      try { const r = await api('mj.abrir', { s: E.s, id }); if ((r.conta.codigo || '') !== antes) { clearInterval(tv); E.dados[id] = r.conta; dados(troca(r.jogo), r.conta); aviso('Código novo chegou!'); } } catch (_) {}
+    }, 20000);
+  }
+  function liga(j) {
+    ligaVolta(); const d = $('dar'); if (d) d.onclick = () => vai('enviar', j.id);
+    if (!j.presente) return;
+    $('mandar').onclick = () => faz($('mandar'), async () => { const r = await api('mj.presenteLink', { s: E.s, id: j.id }); pronto(j, r.para, r.link, primeiro()); });
+    $('cancela').onclick = () => { const b = $('cancela'); if (!b.dataset.c) { b.dataset.c = '1'; b.textContent = 'Toque de novo para cancelar'; return; } faz(b, async () => { const r = await api('mj.presenteCancelar', { s: E.s, id: j.id }); aviso('Presente cancelado. O jogo continua com você.'); jogo(troca(r.jogo)); }); };
+  }
+
+  /* ---------- presente ---------- */
+  const R = {};
+  function enviar(j) {
+    const r = R[j.id] || (R[j.id] = { para: '', de: primeiro(), recado: '' });
+    mostra(topo(volta) + '<h1>Enviar de presente</h1><div class="cab">' + capa(j) + '<div><b>' + esc(j.jogo) + '</b>' + etiqueta(j) + '<span class="sub">Quem vai ganhar precisa ter um <b>' + j.console + '</b>.</span></div></div><form id="f"><label class="c">Nome de quem vai ganhar<input id="para" maxlength="60" required minlength="2" value="' + esc(r.para) + '"></label><label class="c">Seu nome<input id="de" maxlength="60" required minlength="2" value="' + esc(r.de) + '"></label><label class="c">Recado (se quiser)<textarea id="recado" rows="3" maxlength="300">' + esc(r.recado) + '</textarea></label><button class="btn w">Continuar</button></form>');
+    ligaVolta(); $('f').onsubmit = ev => { ev.preventDefault(); Object.assign(r, { para: $('para').value.trim(), de: $('de').value.trim(), recado: $('recado').value.trim() }); certeza(j, r); };
+  }
+  function certeza(j, r) {
+    mostra(topo() + '<div style="width:150px">' + capa(j) + '</div><h1>Dar ' + esc(j.jogo) + ' para ' + esc(r.para) + '?</h1><div class="atento"><b>Esta conta vai sair da lista dos seus jogos e vai para ' + esc(r.para) + '.</b><p>Assim que ' + esc(r.para) + ' aceitar, você perde o acesso. Não use mais essa conta.</p></div><p class="sub">Enquanto o presente não for aceito, o jogo continua na sua lista e você pode cancelar.</p><p class="erro" id="erro" role="alert"></p><div class="acoes"><button class="btn w" id="sim" type="button">Tenho certeza, criar o presente</button><button class="btn s" id="nao" type="button">Não, quero ficar com ele</button></div>');
+    $('nao').onclick = () => history.back();
+    $('sim').onclick = () => faz($('sim'), async () => { const x = await api('mj.presente', { s: E.s, id: j.id, para: r.para, de: r.de, recado: r.recado, certeza: true }); delete R[j.id]; troca(x.jogo); history.replaceState({ v: 'jogo', id: j.id }, ''); pronto(x.jogo, r.para, x.link, r.de); });
+  }
+  function pronto(j, para, link, de) {
+    const t = '🎁 *' + para + ', você ganhou um presente!*\nQuem mandou: ' + de + '\n\nAbra aqui:\n' + link;
+    mostra(topo() + '<h1>Presente pronto! Agora é só mandar</h1><p class="sub">A mensagem não conta qual é o jogo. Mande só para ' + esc(para) + ': quem abrir o link primeiro fica com o presente.</p><div class="quadro" style="white-space:pre-line;overflow-wrap:anywhere">' + esc(t.replace(/\*/g, '')) + '</div><div class="acoes"><a class="btn w" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(t) + '">Mandar pelo WhatsApp</a><button class="btn s" id="cp" type="button">Copiar a mensagem</button><button class="btn s" id="fim" type="button">Voltar aos meus jogos</button></div>');
+    $('cp').onclick = () => copiar(t, 'Mensagem'); $('fim').onclick = () => { history.pushState({ v: 'lista' }, ''); lista(); };
+  }
+  inicio();
+})();
+</script></body></html>
