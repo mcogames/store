@@ -34,6 +34,7 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.025em;overflow-wrap:anywhere}
 .cod{background:var(--y);color:#221900;border-radius:18px;padding:18px 14px;text-align:center}
 .cod strong{display:block;font-size:clamp(28px,11vw,46px);letter-spacing:.1em;line-height:1.2;font-weight:900;overflow-wrap:anywhere}
 .cod strong.longo{font-size:24px;letter-spacing:.04em}
+.cod .mm{margin:10px 0;padding:10px 12px;border:2px solid #221900;border-radius:12px;font-weight:700;line-height:1.35}
 .cod .mini{background:#221900;color:#fff;margin-top:10px}
 .atento{background:var(--y);color:#221900;border-radius:16px;padding:16px}
 .quadro{background:#0b2a3f;border-radius:16px;padding:14px 16px}
