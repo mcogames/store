@@ -3,15 +3,15 @@
 <title>Meus Jogos · MCO GAMES</title>
 <meta name="description" content="Seus jogos da MCO GAMES em um lugar só."><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0a3350">
 <meta property="og:title" content="Meus Jogos · MCO GAMES"><meta property="og:description" content="Seus dados de acesso e o passo a passo, protegidos por senha."><meta property="og:image" content="https://mcogames.github.io/store/og-meus.jpg">
-<link rel="stylesheet" href="meus.css?v=1100"></head><body><main id="app"><noscript>Ligue o JavaScript para abrir o Meus Jogos.</noscript></main>
-<script src="meus.js?v=1100"></script>
+<link rel="stylesheet" href="meus.css?v=1110"></head><body><main id="app"><noscript>Ligue o JavaScript para abrir o Meus Jogos.</noscript></main>
+<script src="meus.js?v=1110"></script>
 <script>
-/* Meus Jogos. Entrada: link pessoal (#t=…) ou WhatsApp, sempre com a senha de 6 números. */
+/* Meus Jogos. Entrada: link pessoal (m#dan24121319-k7m4 ou, nos antigos, #t=…) ou WhatsApp, sempre com a senha de 6 números. */
 (function () {
   'use strict';
   const { $, esc, guarda, api, termos, lembraAceite, etiqueta, capa, topo, pin, fone, mostra, espera, aviso, copiar, faz, tutorial, falar } = MJ;
   const E = { s: '', t: '', nome: '', jogos: [], dados: {} };
-  const hash = (/^#t=([0-9a-f]{44})$/.exec(location.hash) || [])[1] || '';
+  const hash = (/^#(?:t=)?([0-9a-f]{44}|[a-z]{3}\d{8}-?[a-z0-9]{4})$/.exec(location.hash.toLowerCase()) || [])[1] || '';
   const salva = () => guarda.por('mco_mj', E.s ? { s: E.s, t: E.t } : null);
   const acha = id => E.jogos.find(j => j.id === id);
   const primeiro = () => E.nome.split(' ')[0];
@@ -25,7 +25,7 @@
   /* ---------- navegação: o voltar do celular volta de tela ---------- */
   function vai(v, id) { history.pushState({ v, id }, ''); pinta(v, id); }
   addEventListener('popstate', e => { if (!E.s) return; const x = e.state || {}; pinta(x.v || 'lista', x.id); });
-  addEventListener('hashchange', () => { if (/^#t=/.test(location.hash)) location.reload(); });
+  addEventListener('hashchange', () => { if (location.hash.length > 1) location.reload(); });
   function pinta(v, id) { const j = id && acha(id); if (v === 'jogo' && j) jogo(j); else if (v === 'enviar' && j && !j.presente) enviar(j); else lista(); }
   const volta = '<button class="liso" id="volta" type="button">Voltar</button>';
   const ligaVolta = () => { $('volta').onclick = () => history.back(); };
@@ -102,7 +102,7 @@
     const cod = String(c.codigo || ''), linha = (r, v, k) => '<div class="linha"><span><small>' + r + '</small><b>' + esc(v) + '</b></span><button class="mini" type="button" data-c="' + k + '" aria-label="Copiar ' + r + '">Copiar</button></div>';
     const pediu = j.pediuCodigo > Date.now() - 10 * 60000;
     mostra(cabeca(j) + (j.presente ? blocoPresente(j) : '') + linha('E-mail da conta', c.email, 'email') + linha('Senha', c.senha, 'senha') +
-      (cod ? '<div class="cod"><p>Código de verificação</p><strong class="' + (cod.length > 9 ? 'longo' : '') + '">' + esc(cod) + '</strong><p>Vale uma vez só. Use quando o ' + j.console + ' pedir.</p><button class="mini" type="button" data-c="codigo">Copiar código</button></div>' : '<p class="quadro">Se o ' + j.console + ' pedir um código de verificação, toque em "Preciso de um código novo".</p>') +
+      (cod ? '<div class="cod"><p>Código de verificação</p><strong class="' + (cod.length > 9 ? 'longo' : '') + '">' + esc(cod) + '</strong><p class="mm">Atenção: digite igualzinho, respeitando as letras <b>MAIÚSCULAS</b> e <b>minúsculas</b>.</p><p>Vale uma vez só. Use quando o ' + j.console + ' pedir.</p><button class="mini" type="button" data-c="codigo">Copiar código</button></div>' : '<p class="quadro">Se o ' + j.console + ' pedir um código de verificação, toque em "Preciso de um código novo".</p>') +
       '<p class="erro" id="erro" role="alert"></p><div class="acoes"><a class="btn" href="' + esc(tutorial(j)) + '" target="_blank" rel="noopener">Ver o passo a passo</a><button class="btn s" id="cn" type="button"' + (pediu ? ' disabled' : '') + '>' + (pediu ? 'Código pedido, já avisamos a loja' : 'Preciso de um código novo') + '</button>' +
       (j.presente ? '' : '<button class="btn s" id="dar" type="button">Enviar de presente</button>') + '<a class="btn s" target="_blank" rel="noopener" href="' + falar('Oi! Preciso de ajuda com ' + j.jogo + ' (' + j.console + ' ' + MJ.nomeVaga(j.vaga) + ').') + '">Falar com a MCO GAMES</a></div><p class="sub">Não altere nenhum dado da conta. É isso que mantém a garantia.</p>');
     document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => copiar(c[b.dataset.c], { email: 'E-mail', senha: 'Senha', codigo: 'Código' }[b.dataset.c]));
@@ -138,7 +138,7 @@
   }
   function pronto(j, para, link, de) {
     const t = '🎁 *' + para + ', você ganhou um presente!*\nQuem mandou: ' + de + '\n\nAbra aqui:\n' + link;
-    mostra(topo() + '<h1>Presente pronto! Agora é só mandar</h1><p class="sub">A mensagem não conta qual é o jogo. Mande só para ' + esc(para) + ': quem abrir o link primeiro fica com o presente.</p><div class="quadro" style="white-space:pre-line;overflow-wrap:anywhere">' + esc(t.replace(/\*/g, '')) + '</div><div class="acoes"><a class="btn w" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(t) + '">Mandar pelo WhatsApp</a><button class="btn s" id="cp" type="button">Copiar a mensagem</button><button class="btn s" id="fim" type="button">Voltar aos meus jogos</button></div>');
+    mostra(topo() + '<h1>Presente pronto! Agora é só mandar</h1><p class="sub">A mensagem não conta qual é o jogo. Mande só para ' + esc(para) + ': quem abrir o link primeiro fica com o presente.</p><div class="quadro" style="white-space:pre-line;overflow-wrap:anywhere">' + esc(t.replace(/\*/g, '')) + '</div><div class="acoes"><a class="btn w" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=' + encodeURIComponent(t) + '">Mandar pelo WhatsApp</a><button class="btn s" id="cp" type="button">Copiar a mensagem</button><button class="btn s" id="fim" type="button">Voltar aos meus jogos</button></div>');
     $('cp').onclick = () => copiar(t, 'Mensagem'); $('fim').onclick = () => { history.pushState({ v: 'lista' }, ''); lista(); };
   }
   inicio();
