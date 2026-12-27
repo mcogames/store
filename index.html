@@ -16047,9 +16047,10 @@ window.mcoBn=(function(){
                 const timer = setTimeout(() => ctrl && ctrl.abort(), 25000);
                 // 2M.4.00: o cupom digitado vai junto (mesmo sem ter clicado em Aplicar); o servidor confere e desconta.
                 const cupomCod = mcoCupomNorm((document.getElementById('mcoCupomInput') || {}).value || (mcoCupom && mcoCupom.codigo) || '');
-                const resp = await fetch(`${MCO_PAGAMENTO_URL}?acao=link&metodo=${ehPix ? 'pix' : 'cartao'}&itens=${encodeURIComponent(JSON.stringify(itens))}${foneCli ? '&whatsapp=' + encodeURIComponent(foneCli) : ''}${cupomCod ? '&cupom=' + encodeURIComponent(cupomCod) : ''}`, { method: 'GET', credentials: 'omit', ...(ctrl ? { signal: ctrl.signal } : {}) });
+                const resp = await fetch(`${MCO_PAGAMENTO_URL}?acao=link&metodo=${ehPix ? 'pix&pixdir=1' : 'cartao'}&itens=${encodeURIComponent(JSON.stringify(itens))}${foneCli ? '&whatsapp=' + encodeURIComponent(foneCli) : ''}${cupomCod ? '&cupom=' + encodeURIComponent(cupomCod) : ''}`, { method: 'GET', credentials: 'omit', ...(ctrl ? { signal: ctrl.signal } : {}) });
                 clearTimeout(timer);
                 const r = await resp.json();
+                if (ehPix && r && r.ok && r.pix && r.pix.copia) { window.mcoPixDir.abre(r, orderItemsText); return; } // 2M.12.20: Pix direto na conta do banco
                 if (!r || !r.ok || !/^https:\/\//.test(r.url || '')) throw new Error((r && r.erro) || 'Não foi possível gerar o link.');
                 try { sessionStorage.setItem('mcoPedidoCartao', JSON.stringify({ pedido: r.pedido, itens: orderItemsText, total: r.total })); } catch (_) {}
                 document.getElementById('cardTotalValue').innerText = r.desconto > 0 ? mcoCupomBRL(r.total) : mcoWholeMoney(r.total);
@@ -26663,5 +26664,137 @@ header .mco-meusjogos:focus-visible{outline:3px solid #fff;outline-offset:2px}
 header .mco-meusjogos svg{flex:none}
 @media(max-width:800px){header .mco-meusjogos{width:52px;height:40px;padding:0 4px;font-size:.72rem;gap:0;white-space:normal;text-align:center}header .mco-meusjogos svg{display:none}}
 </style>
+<!-- 2M.12.20: Pix direto na conta do banco. O MCO PAGAMENTOS decide a conta; aqui só aparece quando ele devolve "pix". -->
+<style id="mcoPixDirStyle">
+.mco-pixdir .payment-body{display:grid;gap:12px;text-align:center}
+.mco-pixdir .payment-total-box{margin:0}
+.mco-pixdir .mpd-qr{width:min(240px,70vw);margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;line-height:0}
+.mco-pixdir .mpd-qr svg{width:100%;height:auto;display:block}
+.mco-pixdir p{margin:0;font-size:.88rem;line-height:1.5;color:#d5dce6}
+.mco-pixdir .mpd-cod{max-height:64px;overflow:auto;background:#0d1117;border:1px dashed var(--accent-green);border-radius:10px;padding:10px;font-size:.74rem;word-break:break-all;color:#fff;text-align:left}
+.mco-pixdir .mpd-copiar,.mco-pixdir .mpd-paguei{width:100%;min-height:48px;border:0;border-radius:10px;font:inherit;font-weight:900;font-size:.95rem;cursor:pointer;color:#000}
+.mco-pixdir .mpd-copiar{background:var(--accent-green)}.mco-pixdir .mpd-paguei{background:var(--whatsapp-bg)}
+.mco-pixdir button:disabled{opacity:.6;cursor:progress}
+.mco-pixdir .mpd-msg{min-height:20px;color:var(--accent-green);font-weight:700;font-size:.82rem}.mco-pixdir .mpd-msg.erro{color:#ffb4b4}
+.mco-pixdir button:focus-visible,.mco-pixdir a:focus-visible,#mcoPixBar button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.mco-pixdir a.mpd-zap{color:var(--accent-green);font-weight:700}
+#mcoPixBar{position:fixed;left:12px;right:12px;bottom:12px;z-index:390;max-width:460px;margin:0 auto;display:flex;align-items:center;gap:10px;background:#12161d;color:#fff;border:1px solid var(--accent-green);border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:.86rem}
+#mcoPixBar span{flex:1}#mcoPixBar button{min-height:40px;border:0;border-radius:8px;padding:0 14px;font:inherit;font-weight:800;cursor:pointer;background:var(--accent-green);color:#000}#mcoPixBar .x{background:transparent;color:#fff;padding:0 8px}
+</style>
+<script id="mcoQrScript">
+/* QR Code (modo byte, correção M, versões 1 a 20). O MESMO trecho está no site (index.html) e no NEXUS (02_Hub): mudou um, mude o outro.
+ * mcoQR(texto) devolve a matriz de true/false; mcoQR.svg(texto) devolve o desenho pronto, com a margem branca que o leitor precisa. */
+window.mcoQR=(function(){
+ 'use strict';
+ var ECC=[0,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26],BLO=[0,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16];
+ function bits(v){var r=(16*v+128)*v+64;if(v>=2){var n=Math.floor(v/7)+2;r-=(25*n-10)*n-55;if(v>=7)r-=36;}return r;}
+ function mul(x,y){var z=0;for(var i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);z^=((y>>>i)&1)*x;}return z;}
+ function divisor(g){var r=[],i,j,raiz=1;for(i=0;i<g-1;i++)r.push(0);r.push(1);for(i=0;i<g;i++){for(j=0;j<g;j++){r[j]=mul(r[j],raiz);if(j+1<g)r[j]^=r[j+1];}raiz=mul(raiz,2);}return r;}
+ function resto(d,div){var r=div.map(function(){return 0;});d.forEach(function(b){var f=b^r.shift();r.push(0);div.forEach(function(c,i){r[i]^=mul(c,f);});});return r;}
+ function gera(texto){
+  var dados=Array.from(new TextEncoder().encode(texto)),v=1,cap,i,j,k;
+  for(;;v++){if(v>20)throw Error('Texto longo demais para o QR Code.');cap=Math.floor(bits(v)/8)-ECC[v]*BLO[v];if(4+(v<10?8:16)+dados.length*8<=cap*8)break;}
+  var b=[];function poe(x,n){for(var q=n-1;q>=0;q--)b.push((x>>>q)&1);}
+  poe(4,4);poe(dados.length,v<10?8:16);dados.forEach(function(x){poe(x,8);});poe(0,Math.min(4,cap*8-b.length));poe(0,(8-b.length%8)%8);
+  for(var p=0xEC;b.length<cap*8;p^=0xEC^0x11)poe(p,8);
+  var cod=[];for(i=0;i<b.length;i+=8){k=0;for(j=0;j<8;j++)k=k<<1|b[i+j];cod.push(k);}
+  // blocos com correção de erro, intercalados
+  var nb=BLO[v],ec=ECC[v],tot=Math.floor(bits(v)/8),curtos=nb-tot%nb,tam=Math.floor(tot/nb),bl=[],div=divisor(ec),fim=[];
+  for(i=0,k=0;i<nb;i++){var d=cod.slice(k,k+tam-ec+(i<curtos?0:1));k+=d.length;var e=resto(d,div);if(i<curtos)d.push(-1);bl.push(d.concat(e));}
+  for(i=0;i<bl[0].length;i++)bl.forEach(function(x){if(x[i]>=0)fim.push(x[i]);});
+  var n=v*4+17,m=[],f=[];for(i=0;i<n;i++){m.push(Array(n).fill(false));f.push(Array(n).fill(false));}
+  function fx(x,y,c){if(x<0||y<0||x>=n||y>=n)return;m[y][x]=!!c;f[y][x]=true;}
+  for(i=0;i<n;i++){fx(6,i,i%2===0);fx(i,6,i%2===0);}
+  [[3,3],[n-4,3],[3,n-4]].forEach(function(c){for(var y=-4;y<=4;y++)for(var x=-4;x<=4;x++){var q=Math.max(Math.abs(x),Math.abs(y));fx(c[0]+x,c[1]+y,q!==2&&q!==4);}});
+  var al=[];if(v>1){var na=Math.floor(v/7)+2,passo=Math.floor((v*8+na*3+5)/(na*4-4))*2;al=[6];for(i=n-7;al.length<na;i-=passo)al.splice(1,0,i);}
+  al.forEach(function(x,a){al.forEach(function(y,c){var u=al.length-1;if((a===0&&c===0)||(a===0&&c===u)||(a===u&&c===0))return;for(var dy=-2;dy<=2;dy++)for(var dx=-2;dx<=2;dx++)fx(x+dx,y+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);});});
+  function formato(mask){var r=mask,q;for(q=0;q<10;q++)r=(r<<1)^((r>>>9)*0x537);var z=(mask<<10|r)^0x5412,g=function(h){return(z>>>h)&1;};
+   for(q=0;q<=5;q++)fx(8,q,g(q));fx(8,7,g(6));fx(8,8,g(7));fx(7,8,g(8));for(q=9;q<15;q++)fx(14-q,8,g(q));
+   for(q=0;q<8;q++)fx(n-1-q,8,g(q));for(q=8;q<15;q++)fx(8,n-15+q,g(q));fx(8,n-8,1);}
+  formato(0);
+  if(v>=7){var r=v;for(i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1F25);var z=v<<12|r;for(i=0;i<18;i++){var c=(z>>>i)&1,a=n-11+i%3,o=Math.floor(i/3);fx(a,o,c);fx(o,a,c);}}
+  k=0;for(var dir=n-1;dir>=1;dir-=2){if(dir===6)dir=5;for(var ver=0;ver<n;ver++)for(j=0;j<2;j++){var x=dir-j,y=((dir+1)&2)===0?n-1-ver:ver;if(!f[y][x]&&k<fim.length*8){m[y][x]=((fim[k>>>3]>>>(7-(k&7)))&1)===1;k++;}}}
+  var MK=[function(x,y){return(x+y)%2;},function(x,y){return y%2;},function(x){return x%3;},function(x,y){return(x+y)%3;},function(x,y){return(Math.floor(x/3)+Math.floor(y/2))%2;},function(x,y){return x*y%2+x*y%3;},function(x,y){return(x*y%2+x*y%3)%2;},function(x,y){return((x+y)%2+x*y%3)%2;}];
+  function mascara(q){for(var y=0;y<n;y++)for(var x=0;x<n;x++)if(!f[y][x]&&MK[q](x,y)===0)m[y][x]=!m[y][x];}
+  function pena(){var t=0,esc=0,y,x;for(var g=0;g<2;g++)for(y=0;y<n;y++){var s='',cor=null,run=0;for(x=0;x<n;x++){var w=g?m[x][y]:m[y][x];s+=w?1:0;if(w===cor){run++;if(run===5)t+=3;else if(run>5)t++;}else{cor=w;run=1;}}
+    for(x=0;x+11<=n;x++){var u=s.substr(x,11);if(u==='10111010000'||u==='00001011101')t+=40;}}
+   for(y=0;y<n;y++)for(x=0;x<n;x++){if(m[y][x])esc++;if(y&&x&&m[y][x]===m[y-1][x]&&m[y][x]===m[y][x-1]&&m[y][x]===m[y-1][x-1])t+=3;}
+   return t+Math.floor(Math.abs(esc*20-n*n*10)/(n*n))*10;}
+  var melhor=0,menor=Infinity;for(i=0;i<8;i++){mascara(i);formato(i);var t=pena();if(t<menor){menor=t;melhor=i;}mascara(i);}
+  mascara(melhor);formato(melhor);return m;
+ }
+ gera.svg=function(texto){var m=gera(texto),n=m.length,d='';m.forEach(function(l,y){l.forEach(function(c,x){if(c)d+='M'+(x+4)+' '+(y+4)+'h1v1h-1z';});});
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(n+8)+' '+(n+8)+'" shape-rendering="crispEdges" role="img" aria-label="QR Code do Pix"><path fill="#fff" d="M0 0h'+(n+8)+'v'+(n+8)+'H0z"/><path d="'+d+'"/></svg>';};
+ return gera;
+})();
+</script>
+<script id="mcoPixDirScript">
+(function(){
+ 'use strict';
+ var CH='mcoPixDir',dlg=null,volta=null;
+ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+ function brl(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+ function le(){try{var d=JSON.parse(localStorage.getItem(CH)||'null');return d&&/^MCO\d{14}$/.test(d.pedido)&&d.copia?d:null;}catch(_){return null;}}
+ function guarda(d){try{if(d)localStorage.setItem(CH,JSON.stringify(d));else localStorage.removeItem(CH);}catch(_){}}
+ function aberta(v){try{if(v)sessionStorage.setItem(CH,'1');else sessionStorage.removeItem(CH);}catch(_){}}
+ function barra(){
+  var b=document.getElementById('mcoPixBar'),d=le();if(b)b.remove();
+  if(!d||dlg||Date.now()>d.ate)return;
+  b=document.createElement('div');b.id='mcoPixBar';b.setAttribute('role','status');
+  b.innerHTML='<span>Seu Pix de <b>'+esc(brl(d.total))+'</b> está esperando.</span><button type="button" class="v">Abrir</button><button type="button" class="x" aria-label="Dispensar este aviso">✕</button>';
+  b.querySelector('.v').onclick=function(){mostra(d);};b.querySelector('.x').onclick=function(){guarda(null);b.remove();};document.body.appendChild(b);
+ }
+ function fecha(){if(!dlg)return;dlg.remove();dlg=null;aberta(false);document.removeEventListener('keydown',tecla);barra();if(volta&&volta.focus)volta.focus();}
+ function tecla(e){if(e.key==='Escape')fecha();}
+ function janela(pedido,titulo,corpo){
+  if(dlg)dlg.remove();else{volta=document.activeElement;document.addEventListener('keydown',tecla);}
+  dlg=document.createElement('div');dlg.className='payment-overlay active mco-pixdir';dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');dlg.setAttribute('aria-label',titulo);
+  dlg.innerHTML='<div class="payment-modal"><div class="payment-header"><div><span>PEDIDO '+esc(pedido)+'</span><h2>'+esc(titulo)+'</h2></div><button type="button" class="close-btn" aria-label="Fechar">✕</button></div><div class="payment-body">'+corpo+'</div></div>';
+  dlg.querySelector('.close-btn').onclick=fecha;document.body.appendChild(dlg);barra();dlg.querySelector('.close-btn').focus();return dlg;
+ }
+ function zap(d,t){return 'https://api.whatsapp.com/send?phone='+(typeof PHONE_NUMBER==='string'?PHONE_NUMBER:'')+'&text='+encodeURIComponent(t+' *'+d.pedido+'*\n\n'+(d.itens||'')+'\n\nValor: '+brl(d.total));}
+ function mostra(d){
+  var venceu=Date.now()>d.ate,qr='';try{qr=window.mcoQR.svg(d.copia);}catch(_){}
+  if(!venceu)aberta(true);
+  var hora=new Date(d.ate).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  var j=janela(d.pedido,venceu?'Este Pix venceu':'Pague com Pix',(venceu?'<p>O prazo para pagar terminou. Se você ainda não pagou, feche e faça o pedido de novo.</p>':
+   '<div class="payment-total-box"><small>Valor do Pix</small><strong>'+esc(brl(d.total))+'</strong><small>até às '+esc(hora)+'</small></div>'+
+   (qr?'<div class="mpd-qr">'+qr+'</div>':'')+
+   '<p>Leia o QR Code no aplicativo do seu banco, ou copie o código e use <b>Pix copia e cola</b>.<br>Quem recebe: <b>'+esc(d.titular)+'</b></p>'+
+   '<div class="mpd-cod" tabindex="0" aria-label="Código Pix copia e cola">'+esc(d.copia)+'</div><button type="button" class="mpd-copiar">Copiar código Pix</button>')+
+   '<div class="mpd-msg" role="status" aria-live="polite"></div><p>Depois de pagar, toque no botão abaixo. Assim que conferirmos, mandamos o seu jogo no WhatsApp.</p><button type="button" class="mpd-paguei">Já paguei</button>');
+  var msg=j.querySelector('.mpd-msg'),c=j.querySelector('.mpd-copiar'),p=j.querySelector('.mpd-paguei');
+  function diz(t,e){msg.textContent=t;msg.classList.toggle('erro',!!e);}
+  if(c)c.onclick=async function(){
+   var ok=false;try{await navigator.clipboard.writeText(d.copia);ok=true;}catch(_){var a=document.createElement('textarea');a.value=d.copia;j.appendChild(a);a.select();try{ok=document.execCommand('copy');}catch(__){}a.remove();}
+   diz(ok?'Código copiado. Cole no aplicativo do seu banco.':'Não consegui copiar. Segure o dedo no código e escolha Copiar.',!ok);
+  };
+  p.onclick=async function(){
+   p.disabled=true;diz('Avisando a loja…');
+   try{
+    var r=await(await fetch(MCO_PAGAMENTO_URL+'?acao=pixpago&pedido='+encodeURIComponent(d.pedido)+'&k='+encodeURIComponent(d.k),{credentials:'omit'})).json();
+    if(!r||!r.ok)throw Error((r&&r.erro)||'Não deu certo.');
+    guarda(null);fim(d,r.estado);
+   }catch(e){p.disabled=false;diz('Não consegui avisar agora. Tente de novo ou fale com a gente no WhatsApp.',true);
+    if(!j.querySelector('.mpd-zap'))msg.insertAdjacentHTML('afterend','<a class="mpd-zap" target="_blank" rel="noopener" href="'+esc(zap(d,'Paguei por Pix o pedido'))+'">Avisar pelo WhatsApp</a>');}
+  };
+ }
+ function fim(d,estado){
+  var pago=estado==='PAGO',nao=estado==='PIX_NAO_CAIU';aberta(false);
+  janela(d.pedido,pago?'Pagamento confirmado! 🎉':nao?'Não achamos este Pix':'Recebemos o seu aviso',
+   (pago?'<p>O seu pedido já está sendo preparado.</p>':nao?'<p>Conferimos e este pagamento ainda não apareceu para nós. Mande o comprovante no WhatsApp que olhamos de novo.</p>':'<p>Agora vamos conferir o Pix de <b>'+esc(brl(d.total))+'</b> no banco. Uma pessoa faz essa conferência, então pode levar um pouco.</p><p>O seu jogo chega no WhatsApp que você informou. <b>Não precisa pagar de novo.</b></p>')+
+   '<a class="mpd-zap" target="_blank" rel="noopener" href="'+esc(zap(d,'Paguei por Pix o pedido'))+'">'+(pago?'Falar com a loja':'Mandar o comprovante no WhatsApp')+'</a>');
+ }
+ /* r = resposta do MCO PAGAMENTOS com r.pix; itens = texto do pedido. */
+ window.mcoPixDir={abre:function(r,itens){
+  var d={pedido:r.pedido,k:r.pix.k,copia:r.pix.copia,titular:r.pix.titular,total:r.total,ate:new Date(r.validoAte).getTime()||Date.now()+72e5,itens:String(itens||'').slice(0,900)};
+  guarda(d);if(typeof closePaymentModal==='function')closePaymentModal();mostra(d);
+ }};
+ // No celular, ir ao aplicativo do banco pode recarregar a página: o Pix aberto volta sozinho.
+ function inicia(){var d=le();if(!d)return;if(Date.now()>d.ate+864e5){guarda(null);return;}var a=false;try{a=sessionStorage.getItem(CH)==='1';}catch(_){}if(a)mostra(d);else barra();}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inicia,{once:true});else inicia();
+})();
+</script>
+
 </body>
 </html>
