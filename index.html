@@ -3322,7 +3322,7 @@ html[data-mco-theme="gta6"] .community-btn{box-shadow:0 0 0 1px #ffffff12}
   #mcoExplorer, #mcoExplorerLauncher { --mx-offset:calc(12px + env(safe-area-inset-bottom,0px));
     right:calc(12px + env(safe-area-inset-right,0px)); }
   #mcoExplorer { width:min(332px,calc(100% - 24px - env(safe-area-inset-right,0px))); }
-  #mcoExplorer.mx-feed, #mcoExplorerLauncher.mx-feed { --mx-offset:calc(var(--mco-shell-dock-h,170px) + 22px + env(safe-area-inset-bottom,0px)); }
+  #mcoExplorer.mx-feed, #mcoExplorerLauncher.mx-feed { --mx-offset:calc(var(--mco-shell-dock-h,187px) + 22px + env(safe-area-inset-bottom,0px)); }
   #mcoExplorerLauncher { min-width:44px; padding:0 10px; min-height:44px; }
   #mcoExplorer .mx-actions button { min-height:44px; }
 }
@@ -8050,6 +8050,50 @@ window.mcoBn=(function(){
             updateBottomBar();
         }
 
+        /* 2M.12.60: a vaga já vem marcada (Primária; sem ela, Secundária). É só visual: o jogo
+           entra no pedido quando o cliente toca na vaga ou em Comprar. */
+        let mcoVagaAutoId = null;
+
+        function mcoVagaPadrao(game, platform) {
+            const data = getPlatformData(game, platform);
+            const type = data.primary > 0 ? 'Primária' : data.secondary > 0 ? 'Secundária' : '';
+            return type ? { type, price: Number(type === 'Primária' ? data.primary : data.secondary) } : null;
+        }
+
+        function mcoVagaMarcada(game, platform) {
+            const item = getSelectedItem(game.id);
+            if (item && item.platform === platform) {
+                const data = getPlatformData(game, platform);
+                const price = Number(item.type === 'Primária' ? data.primary : data.secondary);
+                if (price > 0) return { type: item.type, price, noPedido: true };
+            }
+            return mcoVagaPadrao(game, platform);
+        }
+
+        function mcoVagaClasse(marcada, type) {
+            if (!marcada || marcada.type !== type) return '';
+            // No computador, cheia = já está no pedido; contorno = só sugerida.
+            return marcada.noPedido || window.matchMedia('(max-width: 800px)').matches ? 'active' : 'mco-vaga-marcada';
+        }
+
+        function mcoVagaTitulo(data) {
+            return `<div class="mco-vaga-titulo">${data.primary > 0 && data.secondary > 0 ? 'Escolha a vaga' : 'Vaga'}</div>`;
+        }
+
+        function mcoTextoComprar(marcada, platform) {
+            return marcada ? `🛒 Comprar · ${mcoWholeMoney(marcada.price)}` : `Sem vaga no ${platform || 'momento'}`;
+        }
+
+        function mcoTocaVaga(gameId, type) {
+            // No celular não existe a barra do pedido: tocar de novo na vaga marcada não desmarca.
+            if (window.matchMedia('(max-width: 800px)').matches) {
+                const game = games.find(g => g.id === gameId);
+                const marcada = game && mcoVagaMarcada(game, getDefaultPlatform(game));
+                if (marcada && marcada.type === type) return;
+            }
+            toggleSelectType(gameId, type);
+        }
+
         function toggleSelectType(gameId, type) {
             if(!mcoCatalogCanBuy())return;
             const game = games.find(g => g.id === gameId);
@@ -8125,8 +8169,16 @@ window.mcoBn=(function(){
             const game = games.find(g => g.id === gameId);
             if (!game) return;
 
-            const cartItem = selectedCart.find(i => i.gameId === gameId);
-            if (!cartItem) return;
+            let cartItem = selectedCart.find(i => i.gameId === gameId);
+            mcoVagaAutoId = null;
+            if (!cartItem) {
+                const platform = getDefaultPlatform(game);
+                const vaga = mcoVagaPadrao(game, platform);
+                if (!vaga) return;
+                cartItem = { gameId, name: game.name, platform, type: vaga.type, price: vaga.price, stock: 0 };
+                selectedCart.push(cartItem);
+                mcoVagaAutoId = gameId;
+            }
 
             const currentData = getPlatformData(game, cartItem.platform);
             const isPrimary = cartItem.type === 'Primária';
@@ -8166,6 +8218,11 @@ window.mcoBn=(function(){
             const overlay = document.getElementById('purchaseConfirmOverlay');
             if (overlay) overlay.classList.remove('active');
             pendingPurchaseGameId = null;
+            // 2M.12.60: "Voltar" tira do pedido a vaga que só o Comprar tinha colocado.
+            if (mcoVagaAutoId) {
+                selectedCart = selectedCart.filter(i => i.gameId !== mcoVagaAutoId);
+                mcoVagaAutoId = null;
+            }
             document.body.classList.remove('modal-open');
         }
 
@@ -8176,7 +8233,16 @@ window.mcoBn=(function(){
         function confirmPurchaseChoice() {
             if(!mcoCatalogCanBuy())return;
             if (!pendingPurchaseGameId) return;
+            const auto = mcoVagaAutoId;
+            const confirmado = pendingPurchaseGameId;
+            mcoVagaAutoId = null;
             closePurchaseConfirm();
+            // No celular não há barra do pedido: vale só o jogo confirmado (gift card do carrinho continua).
+            // Antes, uma vaga tocada em outro jogo entrava calada no total.
+            const soEste = window.matchMedia('(max-width: 800px)').matches &&
+                selectedCart.some(i => !i.mcoGift && i.gameId !== confirmado);
+            if (soEste) selectedCart = selectedCart.filter(i => i.mcoGift || i.gameId === confirmado);
+            if (auto || soEste) { renderGames(); updateBottomBar(); }
             if (typeof openPaymentModal === 'function') openPaymentModal();
         }
 
@@ -10531,7 +10597,7 @@ window.mcoBn=(function(){
 
             const selectedItem = getSelectedItem(game.id);
             const selectedPlatform = selectedItem ? selectedItem.platform : getDefaultPlatform(game);
-            const selectedType = selectedItem ? selectedItem.type : '';
+            const marcada = mcoVagaMarcada(game, selectedPlatform);
 
             if (selectedItem) card.classList.add('selected');
 
@@ -10590,9 +10656,9 @@ window.mcoBn=(function(){
                 const formatTypePrice = (label, value, stockValue, offer) => {
                     const stockLabel = ''; // Quantidade interna nunca aparece na vitrine.
                     if (offer?.active) {
-                        return `<span class="media-label">${label}${stockLabel}</span><span class="mco-special-mini">🔥 Oferta especial</span><br><span class="mco-special-old">${mcoWholeMoney(Number(offer.normalPrice))}</span><span class="media-price mco-special-price">${mcoWholeMoney(Number(value))}</span>`;
+                        return `<span class="media-label"><i class="mco-vaga-bola" aria-hidden="true"></i>${label}${stockLabel}</span><span class="mco-special-mini">🔥 Oferta especial</span><br><span class="mco-special-old">${mcoWholeMoney(Number(offer.normalPrice))}</span><span class="media-price mco-special-price">${mcoWholeMoney(Number(value))}</span>`;
                     }
-                    return `<span class="media-label">${label}${stockLabel}</span><br><span class="media-price">${mcoWholeMoney(Number(value))}</span>`;
+                    return `<span class="media-label"><i class="mco-vaga-bola" aria-hidden="true"></i>${label}${stockLabel}</span><br><span class="media-price">${mcoWholeMoney(Number(value))}</span>`;
                 };
                 const primaryTxt = primaryPriced
                     ? formatTypePrice('Primária', data.primary, data.stockPrimary, data.offerPrimary)
@@ -10602,9 +10668,10 @@ window.mcoBn=(function(){
                     : '';
 
                 buttonsHtml = `
-                    <div class="type-selector">
-                        ${primaryPriced ? `<button type="button" ${primaryInStock ? '' : 'disabled aria-disabled="true"'} class="type-btn ${primaryInStock ? '' : 'sold-out'} ${selectedType === 'Primária' ? 'active' : ''}" onclick="event.stopPropagation(); toggleSelectType('${game.id}', 'Primária')">${primaryTxt}</button>` : ''}
-                        ${secondaryPriced ? `<button type="button" ${secondaryInStock ? '' : 'disabled aria-disabled="true"'} class="type-btn ${secondaryInStock ? '' : 'sold-out'} ${selectedType === 'Secundária' ? 'active' : ''}" onclick="event.stopPropagation(); toggleSelectType('${game.id}', 'Secundária')">${secondaryTxt}</button>` : ''}
+                    <div class="type-selector mco-vagas ${primaryPriced && secondaryPriced ? '' : 'mco-vaga-unica'}">
+                        ${mcoVagaTitulo(data)}
+                        ${primaryPriced ? `<button type="button" ${primaryInStock ? '' : 'disabled aria-disabled="true"'} class="type-btn ${primaryInStock ? '' : 'sold-out'} ${mcoVagaClasse(marcada, 'Primária')}" aria-pressed="${marcada?.type === 'Primária' ? 'true' : 'false'}" onclick="event.stopPropagation(); mcoTocaVaga('${game.id}', 'Primária')">${primaryTxt}</button>` : ''}
+                        ${secondaryPriced ? `<button type="button" ${secondaryInStock ? '' : 'disabled aria-disabled="true"'} class="type-btn ${secondaryInStock ? '' : 'sold-out'} ${mcoVagaClasse(marcada, 'Secundária')}" aria-pressed="${marcada?.type === 'Secundária' ? 'true' : 'false'}" onclick="event.stopPropagation(); mcoTocaVaga('${game.id}', 'Secundária')">${secondaryTxt}</button>` : ''}
                     </div>`;
             }
 
@@ -10686,9 +10753,9 @@ window.mcoBn=(function(){
                     ${isPs4RetroOnPs5(game) ? '<span class="mco-retro-compat-note">Versão PS4 · jogável no PS5 por retrocompatibilidade. Não é edição nativa PS5.</span>' : game.isPs4OnlyException ? '<span class="mco-retro-compat-note">PS4 apenas · a Sony lista este título como não compatível com PS5.</span>' : ''}
                     ${buttonsHtml}
                     <div class="card-actions-row">
-                        <button class="btn-buy-direct" ${selectedItem ? '' : 'disabled'} ${selectedItem ? '' : 'aria-disabled="true"'}
-                                title="${selectedItem ? 'Comprar este jogo' : 'Selecione a plataforma e depois Primária ou Secundária'}"
-                                onclick="buyGameDirect(event, '${game.id}')">🛒 Comprar</button>
+                        <button class="btn-buy-direct" ${marcada ? '' : 'disabled'} ${marcada ? '' : 'aria-disabled="true"'}
+                                title="${marcada ? 'Comprar este jogo' : 'Sem vaga à venda nesta plataforma'}"
+                                onclick="buyGameDirect(event, '${game.id}')">${escapeHtml(mcoTextoComprar(marcada, selectedPlatform))}</button>
                         <button type="button" class="btn-share-circle" data-share-ready="1" aria-busy="false"
                                 onclick="shareGameOffer(event, '${game.id}')" title="Compartilhar oferta">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -13447,10 +13514,7 @@ window.mcoBn=(function(){
                         game
                       );
 
-            const selectedType =
-                selectedItem
-                    ? selectedItem.type
-                    : '';
+            const marcada = mcoVagaMarcada(game, selectedPlatform);
 
             const platformList =
                 game.platforms ||
@@ -13580,7 +13644,8 @@ window.mcoBn=(function(){
                         );
 
                     selector.className =
-                        'type-selector';
+                        'type-selector mco-vagas' + (primaryPriced && secondaryPriced ? '' : ' mco-vaga-unica');
+                    selector.innerHTML = mcoVagaTitulo(data);
 
                     const addTypeButton =
                         (
@@ -13615,16 +13680,17 @@ window.mcoBn=(function(){
                                         : ''
                                 ) +
                                 (
-                                    selectedType ===
-                                    type
+                                    marcada &&
+                                    marcada.type === type
                                         ? ' active'
                                         : ''
                                 );
+                            button.setAttribute('aria-pressed', marcada && marcada.type === type ? 'true' : 'false');
 
                             const stockText = ''; // Estoque interno não aparece na loja.
 
                             button.innerHTML =
-                                `<span class="media-label">` +
+                                `<span class="media-label"><i class="mco-vaga-bola" aria-hidden="true"></i>` +
                                 `${type}${stockText}` +
                                 `</span><br>` +
                                 `<span class="media-price">` +
@@ -13638,7 +13704,7 @@ window.mcoBn=(function(){
                                     event.stopPropagation();
 
                                     if(!mcoIsCurrentFeedGame(game.id))return;
-                                    toggleSelectType(game.id,type);
+                                    mcoTocaVaga(game.id,type);
                                 }
                             );
 
@@ -13673,9 +13739,10 @@ window.mcoBn=(function(){
 
             if (buyButton) {
                 buyButton.dataset.gameId=String(game.id||'');
-                buyButton.disabled=!selectedItem||isTransitioning;
-                buyButton.setAttribute('aria-disabled',selectedItem&&!isTransitioning?'false':'true');
-                buyButton.title=selectedItem?'Comprar este jogo':'Selecione a plataforma e depois Primária ou Secundária';
+                buyButton.disabled=!marcada||isTransitioning;
+                buyButton.setAttribute('aria-disabled',marcada&&!isTransitioning?'false':'true');
+                buyButton.title=marcada?'Comprar este jogo':'Sem vaga à venda nesta plataforma';
+                buyButton.textContent=mcoTextoComprar(marcada,selectedPlatform);
             }
 
             if (shareButton) {
@@ -21159,7 +21226,7 @@ body > .container { padding-top: 12px !important; }
 @media (max-width: 800px) {
   :root {
     --mco-shell-header-h: 34px;
-    --mco-shell-dock-h: 170px;
+    --mco-shell-dock-h: 187px;
     --mco-mobile-accent: var(--mco-theme-accent, var(--accent-green, #18b8ff));
     --mco-mobile-border: rgba(78, 158, 205, .30);
     --mco-mobile-surface: #0a1722;
@@ -22180,7 +22247,7 @@ body > .container { padding-top: 12px !important; }
 
 /* Em celulares mais baixos, reduz os controles sem sacrificar a leitura. */
 @media (max-width: 800px) and (max-height: 690px) {
-  :root { --mco-shell-dock-h: 160px; }
+  :root { --mco-shell-dock-h: 177px; }
   header.mco-unified-toolbar {
     flex-basis: 54px !important;
     height: 54px !important;
@@ -26795,6 +26862,32 @@ window.mcoQR=(function(){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inicia,{once:true});else inicia();
 })();
 </script>
+
+<style id="mcoVaga1260">
+/* 2M.12.60: escolha da vaga. Só nos cards de jogo (a página Plus e Gift Cards não usa estas classes). */
+.type-selector.mco-vagas{flex-wrap:wrap}
+.mco-vagas .mco-vaga-titulo{flex:0 0 100%;grid-column:1 / -1;margin:0;color:#a9b8c9;font-size:.68rem;font-weight:900;line-height:1.15;letter-spacing:.05em;text-transform:uppercase;text-align:left}
+.mco-vagas.mco-vaga-unica{grid-template-columns:minmax(0,1fr)!important}
+.mco-vagas .type-btn:not(.active){border-color:rgba(140,190,225,.5)!important}
+.mco-vagas .type-btn.mco-vaga-marcada{border-color:var(--accent-green,#18b8ff)!important;background-color:rgba(24,184,255,.13)}
+.mco-vaga-bola{display:inline-block;box-sizing:border-box;width:1.25em;height:1.25em;margin-right:.4em;border:1.5px solid currentColor;border-radius:50%;vertical-align:-.25em;font-style:normal;font-size:1em;line-height:1.05em;text-align:center;opacity:.65}
+.type-btn.active .mco-vaga-bola,.type-btn.mco-vaga-marcada .mco-vaga-bola{opacity:1}
+.type-btn.active .mco-vaga-bola::before,.type-btn.mco-vaga-marcada .mco-vaga-bola::before{content:"✓";font-size:.85em;font-weight:900}
+.card .btn-buy-direct,.mco-fixed-actions-row .btn-buy-direct{white-space:nowrap}
+@media(min-width:801px){
+ .mco-plex-detail-card .mco-vagas .type-btn br{display:none}
+ body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .type-selector.mco-vagas{row-gap:2px!important}
+ body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .type-btn:not(.active){border-color:transparent!important}
+ body.mco-plex-detail-active #mcoPlexDetailPage .mco-plex-detail-card .type-btn.mco-vaga-marcada{color:#fff!important;border-bottom-color:var(--accent-green,#18b8ff)!important}
+}
+@media(max-width:800px){
+ .mco-fixed-type-zone .type-selector.mco-vagas{row-gap:4px!important}
+ .mco-fixed-type-zone .mco-vaga-titulo{font-size:.62rem}
+ .mco-fixed-type-zone .mco-vagas .type-btn br{display:none}
+ .mco-fixed-actions-row{grid-template-columns:minmax(0,1.35fr) 42px minmax(0,1fr)!important}
+ .mco-fixed-actions-row .btn-buy-direct,.mco-fixed-actions-row .mobile-card-categories{padding:0 5px!important}
+}
+</style>
 
 </body>
 </html>
