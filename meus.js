@@ -167,14 +167,15 @@ window.MJ = (function () {
   /* ---------- termos (mesmo texto do tutorial) ---------- */
   const COMUNS = ['Não altere <b>nenhum dado</b> da conta: e-mail, senha, nome, data de nascimento ou qualquer outro.', 'Não ative a <b>verificação em duas etapas</b>.', 'Não passe os dados de acesso para <b>ninguém</b>.'];
   const GARANTIA = ['Garantia de <b>1 ano</b> para recuperação de login e senha.', 'O jogo é <b>vitalício</b> enquanto estes termos forem respeitados.', 'Qualquer alteração na conta faz você <b>perder a garantia</b>, sem direito a reembolso.', 'Vender ou trocar o jogo sem avisar o ADM <b>cancela a garantia</b>.', 'A MCO GAMES não se responsabiliza por punições aplicadas pela Sony.'];
-  function termos(cons, vaga) {
+  /* semCaixa: quem chama põe o botão "Li e aceito" logo abaixo (Meus Jogos). O presente (g.html) continua com a caixinha. */
+  function termos(cons, vaga, semCaixa) {
     const li = l => l.map(x => '<li>' + x + '</li>').join(''), p1 = vaga === 'primaria', ps5 = cons === 'PS5';
     const como = ['Você cria um <b>usuário novo</b> no seu ' + cons + ' e entra com a conta enviada pela MCO GAMES.',
       ps5 ? 'Nessa conta, você <b>' + (p1 ? 'HABILITA' : 'NÃO HABILITA') + '</b> o Compartilhamento do console e jogo offline.' : p1 ? 'Nessa conta, você <b>ATIVA</b> este console como seu PS4 principal.' : 'Nessa conta, você <b>NÃO ATIVA</b> este console como PS4 principal (não altere o PS4 principal).',
       p1 ? 'Depois de baixar, o jogo funciona no <b>seu usuário pessoal</b>.' : 'O jogo só abre <b>logado nessa conta</b> e com o ' + cons + ' conectado à internet.'];
     const regra = p1 ? 'Use a conta <b>somente</b> para baixar o jogo e jogar no seu usuário pessoal.' : 'Jogue <b>sempre logado nesta conta</b>: em outro usuário o jogo não abre.';
     return '<div class="quadro rola" tabindex="0" role="region" aria-label="Termos da vaga"><h3>Como funciona</h3><ul>' + li(como) + '</ul><h3>Regras de uso</h3><ol>' + li(COMUNS.concat([regra])) + '</ol><h3>Garantia</h3><ul>' + li(GARANTIA) + '</ul></div>' +
-      '<label class="termo"><input type="checkbox" id="li"><span>Li e aceito os termos da vaga <b>' + nomeVaga(vaga) + '</b> do <b>' + cons + '</b>.</span></label>';
+      (semCaixa ? '<p class="sub">Ao tocar no botão abaixo, você aceita os termos da vaga <b>' + nomeVaga(vaga) + '</b> do <b>' + cons + '</b>.</p>' : '<label class="termo"><input type="checkbox" id="li"><span>Li e aceito os termos da vaga <b>' + nomeVaga(vaga) + '</b> do <b>' + cons + '</b>.</span></label>');
   }
   /* O tutorial fica no mesmo endereço base e lê esta chave: quem aceitou aqui não aceita de novo lá. */
   function lembraAceite(j) {
