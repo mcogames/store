@@ -3966,12 +3966,12 @@ window.MCOFone = (function () {
                         <button type="button" class="payment-method-btn" onclick="selectPaymentMethod('PIX')">
                             <span class="method-icon">⚡</span>
                             <strong>PIX</strong>
-                            <small id="pixMethodNote">Valor do anúncio. Chave PIX para copiar.</small>
+                            <small id="pixMethodNote">Valor do anúncio. Pague agora, confirmação na hora.</small>
                         </button>
                         <button type="button" class="payment-method-btn" onclick="selectPaymentMethod('CARD')">
                             <span class="method-icon">💳</span>
                             <strong>Cartão</strong>
-                            <small id="cardMethodNote">Há taxa da máquina. Atendimento pelo WhatsApp.</small>
+                            <small id="cardMethodNote">Pague agora pelo link seguro, em até 12x.</small>
                         </button>
                     </div>
                 </div>
@@ -3990,18 +3990,10 @@ window.MCOFone = (function () {
 
                 <div class="pix-step" id="pixStep">
                     <div class="pix-instruction">
-                        Faça o PIX no valor abaixo. Depois, envie o comprovante pelo WhatsApp.
+                        O pagamento está fora do ar neste momento. Nada foi cobrado.
                     </div>
 
-                    <div class="pix-key-box">
-                        <code id="pixKeyText">pixmcogames@gmail.com</code>
-                        <button type="button" class="copy-pix-btn" onclick="copyPixKey()">📋 Copiar</button>
-                    </div>
-                    <div class="pix-copied-status" id="pixCopiedStatus"></div>
-
-                    <button type="button" class="btn-pix-whatsapp" onclick="sendPixOrderToWhatsApp()">
-                        ✅ Já paguei — enviar comprovante no WhatsApp
-                    </button>
+                    <button type="button" class="btn-pix-whatsapp" onclick="location.reload()">Tentar de novo</button>
 
                     <button type="button" class="payment-back-btn" onclick="backToPaymentChoice()">← Voltar
                     </button>
@@ -5363,7 +5355,6 @@ window.mcoBn=(function(){
             document.title=name+' | MCO GAMES';
         }
 
-        const PIX_KEY = "pixmcogames@gmail.com";
         const CATEGORY_VISIBLE_LIMIT = 4;
         const CATEGORY_ORDER = [
             "Oferta Relâmpago",
@@ -15798,13 +15789,9 @@ window.mcoBn=(function(){
             }).join('\n');
         }
 
-        function buildWhatsAppOrderMessage(paymentMethod = 'PIX') {
+        function buildWhatsAppOrderMessage() {
             const total = calculateTotal();
-            const paymentLine = paymentMethod === 'PIX'
-                ? `💳 *Pagamento:* PIX\n💰 *Valor total:* ${mcoWholeMoney(total)}\n\n` +
-                  `✅ Pagamento realizado via PIX.\n` +
-                  `📎 Segue o comprovante de pagamento.`
-                : `💳 *Pagamento:* Cartão de crédito\n` +
+            const paymentLine = `💳 *Pagamento:* Cartão de crédito\n` +
                   `💰 *Valor no PIX:* ${mcoWholeMoney(total)}\n` +
                   `⚠️ O valor final do cartão terá a taxa da máquina.\n\n` +
                   `Pode gerar a cobrança do cartão para mim, por favor?`;
@@ -16053,9 +16040,9 @@ window.mcoBn=(function(){
             if (selectedCart.length === 0) return;
             window.mcoIntel?.event('checkout','');
             const note = document.getElementById('cardMethodNote');
-            if (note) note.innerText = mcoCardOnline() ? 'Pague agora pelo link seguro, em até 12x.' : 'Há taxa da máquina. Atendimento pelo WhatsApp.';
+            if (note) note.innerText = mcoCardOnline() ? 'Pague agora pelo link seguro, em até 12x.' : 'Fora do ar neste momento.';
             const pnote = document.getElementById('pixMethodNote');
-            if (pnote) pnote.innerText = mcoCardOnline() ? 'Valor do anúncio. Pague agora, confirmação na hora.' : 'Valor do anúncio. Chave PIX para copiar.';
+            if (pnote) pnote.innerText = mcoCardOnline() ? 'Valor do anúncio. Pague agora, confirmação na hora.' : 'Fora do ar neste momento.';
             const cs = document.getElementById('cardStep'); if (cs) cs.classList.remove('active');
             const pixBox = document.querySelector('#paymentOverlay .payment-total-box'); if (pixBox) pixBox.style.display = '';
 
@@ -16063,7 +16050,6 @@ window.mcoBn=(function(){
             document.getElementById('paymentTotalValue').innerText = `${mcoWholeMoney(total)}`;
             document.getElementById('paymentChoiceStep').style.display = 'block';
             document.getElementById('pixStep').classList.remove('active');
-            document.getElementById('pixCopiedStatus').innerText = '';
             mcoWaPreparar();
             mcoCupomPreparar();
             document.getElementById('paymentOverlay').classList.add('active');
@@ -16082,7 +16068,7 @@ window.mcoBn=(function(){
 
         function mcoCardViaWhatsApp() {
             if(!mcoCatalogCanBuy())return;
-            const message = buildWhatsAppOrderMessage('CARD');
+            const message = buildWhatsAppOrderMessage();
             window.open(`https://api.whatsapp.com/send?phone=${PHONE_NUMBER}&text=${encodeURIComponent(message)}`, '_blank');
             closePaymentModal();
             closeModal();
@@ -16196,52 +16182,10 @@ window.mcoBn=(function(){
                 mcoGerarLinkCartao('cartao', wa);
                 return;
             }
-            if (method === 'CARD') {
-                const message = buildWhatsAppOrderMessage('CARD');
-                const whatsappUrl = `https://api.whatsapp.com/send?phone=${PHONE_NUMBER}&text=${encodeURIComponent(message)}`;
-                window.open(whatsappUrl, '_blank');
-                closePaymentModal();
-                closeModal();
-                return;
-            }
-
+            // 2M.12.90: sem o endereço do MCO Pagamentos, só um aviso. Nenhum pagamento por fora.
             document.getElementById('paymentChoiceStep').style.display = 'none';
             document.getElementById('pixStep').classList.add('active');
             document.getElementById('paymentTotalValue').innerText = `${mcoWholeMoney(calculateTotal())}`;
-            document.getElementById('pixCopiedStatus').innerText = '';
-        }
-
-        async function copyPixKey() {
-            if(!mcoCatalogCanBuy())return;
-            const status = document.getElementById('pixCopiedStatus');
-
-            try {
-                if (navigator.clipboard && window.isSecureContext) {
-                    await navigator.clipboard.writeText(PIX_KEY);
-                } else {
-                    const helper = document.createElement('textarea');
-                    helper.value = PIX_KEY;
-                    helper.style.position = 'fixed';
-                    helper.style.opacity = '0';
-                    document.body.appendChild(helper);
-                    helper.focus();
-                    helper.select();
-                    document.execCommand('copy');
-                    helper.remove();
-                }
-                status.innerText = '✅ Chave PIX copiada!';
-            } catch (err) {
-                status.innerText = 'Selecione e copie a chave PIX manualmente.';
-            }
-        }
-
-        function sendPixOrderToWhatsApp() {
-            if(!mcoCatalogCanBuy())return;
-            const message = buildWhatsAppOrderMessage('PIX');
-            const whatsappUrl = `https://api.whatsapp.com/send?phone=${PHONE_NUMBER}&text=${encodeURIComponent(message)}`;
-            window.open(whatsappUrl, '_blank');
-            closePaymentModal();
-            closeModal();
         }
 
         function backToPaymentChoice() {
@@ -16249,7 +16193,6 @@ window.mcoBn=(function(){
             const cs = document.getElementById('cardStep'); if (cs) cs.classList.remove('active');
             const pixBox = document.querySelector('#paymentOverlay .payment-total-box'); if (pixBox) pixBox.style.display = '';
             document.getElementById('paymentChoiceStep').style.display = 'block';
-            document.getElementById('pixCopiedStatus').innerText = '';
         }
 
         function closeModal() {
@@ -26739,9 +26682,15 @@ header .mco-meusjogos svg{flex:none}
 .mco-pixdir .mpd-qr svg{width:100%;height:auto;display:block}
 .mco-pixdir p{margin:0;font-size:.88rem;line-height:1.5;color:#d5dce6}
 .mco-pixdir .mpd-cod{max-height:64px;overflow:auto;background:#0d1117;border:1px dashed var(--accent-green);border-radius:10px;padding:10px;font-size:.74rem;word-break:break-all;color:#fff;text-align:left}
-.mco-pixdir .mpd-copiar,.mco-pixdir .mpd-paguei{width:100%;min-height:48px;border:0;border-radius:10px;font:inherit;font-weight:900;font-size:.95rem;cursor:pointer;color:#000}
+.mco-pixdir .mpd-copiar,.mco-pixdir .mpd-paguei{box-sizing:border-box;width:100%;min-height:48px;border:0;border-radius:10px;font:inherit;font-weight:900;font-size:.95rem;cursor:pointer;color:#000}
 .mco-pixdir .mpd-copiar{background:var(--accent-green)}.mco-pixdir .mpd-paguei{background:var(--whatsapp-bg)}
-.mco-pixdir button:disabled{opacity:.6;cursor:progress}
+.mco-pixdir button:disabled,.mco-pixdir .mpd-paguei[aria-disabled=true]{opacity:.6;cursor:progress}
+/* 2M.12.80: o aviso de pagamento fica sempre à vista, mesmo com o QR Code na tela */
+.mco-pixdir .payment-modal{overflow:visible}
+.mco-pixdir .mpd-fim .mpd-msg:empty{display:none}
+.mco-pixdir a.mpd-paguei{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.mco-pixdir .mpd-fim{position:sticky;bottom:0;z-index:2;display:grid;gap:8px;margin:0 -20px -20px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));background:#12161d;border-top:1px solid var(--border-color);border-radius:0 0 16px 16px}
+.mco-pixdir .mpd-volta{min-height:44px;background:transparent;border:1px solid var(--border-color);border-radius:10px;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .mco-pixdir .mpd-msg{min-height:20px;color:var(--accent-green);font-weight:700;font-size:.82rem}.mco-pixdir .mpd-msg.erro{color:#ffb4b4}
 .mco-pixdir button:focus-visible,.mco-pixdir a:focus-visible,#mcoPixBar button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .mco-pixdir a.mpd-zap{color:var(--accent-green);font-weight:700}
@@ -26820,37 +26769,44 @@ window.mcoQR=(function(){
   dlg.querySelector('.close-btn').onclick=fecha;document.body.appendChild(dlg);barra();dlg.querySelector('.close-btn').focus();return dlg;
  }
  function zap(d,t){return 'https://api.whatsapp.com/send?phone='+(typeof PHONE_NUMBER==='string'?PHONE_NUMBER:'')+'&text='+encodeURIComponent(t+' *'+d.pedido+'*\n\n'+(d.itens||'')+'\n\nValor: '+brl(d.total));}
+ var PAGUEI='Olá! Paguei por Pix o pedido';
  function mostra(d){
   var venceu=Date.now()>d.ate,qr='';try{qr=window.mcoQR.svg(d.copia);}catch(_){}
   if(!venceu)aberta(true);
   var hora=new Date(d.ate).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   var j=janela(d.pedido,venceu?'Este Pix venceu':'Pague com Pix',(venceu?'<p>O prazo para pagar terminou. Se você ainda não pagou, feche e faça o pedido de novo.</p>':
    '<div class="payment-total-box"><small>Valor do Pix</small><strong>'+esc(brl(d.total))+'</strong><small>até às '+esc(hora)+'</small></div>'+
+   '<button type="button" class="mpd-copiar">Copiar código Pix</button>'+
    (qr?'<div class="mpd-qr">'+qr+'</div>':'')+
    '<p>Leia o QR Code no aplicativo do seu banco, ou copie o código e use <b>Pix copia e cola</b>.<br>Quem recebe: <b>'+esc(d.titular)+'</b></p>'+
-   '<div class="mpd-cod" tabindex="0" aria-label="Código Pix copia e cola">'+esc(d.copia)+'</div><button type="button" class="mpd-copiar">Copiar código Pix</button>')+
-   '<div class="mpd-msg" role="status" aria-live="polite"></div><p>Depois de pagar, toque no botão abaixo. Assim que conferirmos, mandamos o seu jogo no WhatsApp.</p><button type="button" class="mpd-paguei">Já paguei</button>');
+   '<div class="mpd-cod" tabindex="0" aria-label="Código Pix copia e cola">'+esc(d.copia)+'</div>')+
+   '<div class="mpd-fim"><div class="mpd-msg" role="status" aria-live="polite"></div><p><b>Já pagou?</b> Avise a loja para receber o seu jogo.</p><a class="mpd-paguei" role="button" target="_blank" rel="noopener" href="'+esc(zap(d,PAGUEI))+'">Informar pagamento</a></div>');
   var msg=j.querySelector('.mpd-msg'),c=j.querySelector('.mpd-copiar'),p=j.querySelector('.mpd-paguei');
   function diz(t,e){msg.textContent=t;msg.classList.toggle('erro',!!e);}
   if(c)c.onclick=async function(){
    var ok=false;try{await navigator.clipboard.writeText(d.copia);ok=true;}catch(_){var a=document.createElement('textarea');a.value=d.copia;j.appendChild(a);a.select();try{ok=document.execCommand('copy');}catch(__){}a.remove();}
    diz(ok?'Código copiado. Cole no aplicativo do seu banco.':'Não consegui copiar. Segure o dedo no código e escolha Copiar.',!ok);
   };
-  p.onclick=async function(){
-   p.disabled=true;diz('Avisando a loja…');
+  // Um toque faz as duas coisas: o link abre o WhatsApp com a mensagem pronta e a loja é avisada sozinha. O WhatsApp só abre no primeiro toque.
+  var voo=false,abriu=false;
+  p.onkeydown=function(e){if(e.key===' '){e.preventDefault();p.click();}};
+  p.onclick=async function(ev){
+   if(voo||abriu)ev.preventDefault();if(voo)return;
+   voo=true;abriu=true;p.setAttribute('aria-disabled','true');diz('Avisando a loja…');
    try{
-    var r=await(await fetch(MCO_PAGAMENTO_URL+'?acao=pixpago&pedido='+encodeURIComponent(d.pedido)+'&k='+encodeURIComponent(d.k),{credentials:'omit'})).json();
+    var r=await(await fetch(MCO_PAGAMENTO_URL+'?acao=pixpago&pedido='+encodeURIComponent(d.pedido)+'&k='+encodeURIComponent(d.k),{credentials:'omit',keepalive:true})).json();
     if(!r||!r.ok)throw Error((r&&r.erro)||'Não deu certo.');
     guarda(null);fim(d,r.estado);
-   }catch(e){p.disabled=false;diz('Não consegui avisar agora. Tente de novo ou fale com a gente no WhatsApp.',true);
-    if(!j.querySelector('.mpd-zap'))msg.insertAdjacentHTML('afterend','<a class="mpd-zap" target="_blank" rel="noopener" href="'+esc(zap(d,'Paguei por Pix o pedido'))+'">Avisar pelo WhatsApp</a>');}
+   }catch(e){voo=false;p.removeAttribute('aria-disabled');p.textContent='Tentar avisar de novo';diz('O aviso automático não saiu. Tente de novo ou envie a mensagem no WhatsApp.',true);
+    if(!j.querySelector('.mpd-zap'))msg.insertAdjacentHTML('afterend','<a class="mpd-zap" target="_blank" rel="noopener" href="'+esc(zap(d,PAGUEI))+'">Abrir o WhatsApp</a>');}
   };
  }
  function fim(d,estado){
   var pago=estado==='PAGO',nao=estado==='PIX_NAO_CAIU';aberta(false);
-  janela(d.pedido,pago?'Pagamento confirmado! 🎉':nao?'Não achamos este Pix':'Recebemos o seu aviso',
-   (pago?'<p>O seu pedido já está sendo preparado.</p>':nao?'<p>Conferimos e este pagamento ainda não apareceu para nós. Mande o comprovante no WhatsApp que olhamos de novo.</p>':'<p>Agora vamos conferir o Pix de <b>'+esc(brl(d.total))+'</b> no banco. Uma pessoa faz essa conferência, então pode levar um pouco.</p><p>O seu jogo chega no WhatsApp que você informou. <b>Não precisa pagar de novo.</b></p>')+
-   '<a class="mpd-zap" target="_blank" rel="noopener" href="'+esc(zap(d,'Paguei por Pix o pedido'))+'">'+(pago?'Falar com a loja':'Mandar o comprovante no WhatsApp')+'</a>');
+  var j=janela(d.pedido,pago?'Pagamento confirmado! 🎉':nao?'Não achamos este Pix':'Recebemos o seu aviso',
+   (pago?'<p>O seu pedido já está sendo preparado.</p>':nao?'<p>Conferimos e este pagamento ainda não apareceu para nós. Mande o comprovante no WhatsApp que olhamos de novo.</p>':'<p>Agora vamos conferir o Pix de <b>'+esc(brl(d.total))+'</b> no banco. Uma pessoa faz essa conferência, então pode levar um pouco.</p><p>Se o WhatsApp abriu, <b>envie a mensagem</b> e mande o comprovante. O seu jogo chega no WhatsApp que você informou. <b>Não precisa pagar de novo.</b></p>')+
+   '<a class="mpd-zap" target="_blank" rel="noopener" href="'+esc(zap(d,PAGUEI))+'">'+(pago?'Falar com a loja':'Mandar o comprovante no WhatsApp')+'</a>'+(!pago&&!nao&&Date.now()<d.ate?'<button type="button" class="mpd-volta">Ainda não paguei, ver o Pix de novo</button>':''));
+  var v=j.querySelector('.mpd-volta');if(v)v.onclick=function(){guarda(d);mostra(d);};
  }
  /* r = resposta do MCO PAGAMENTOS com r.pix; itens = texto do pedido. */
  window.mcoPixDir={abre:function(r,itens){
