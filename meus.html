@@ -3,8 +3,8 @@
 <title>Meus Jogos · MCO GAMES</title>
 <meta name="description" content="Seus jogos da MCO GAMES em um lugar só."><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0a3350">
 <meta property="og:title" content="Meus Jogos · MCO GAMES"><meta property="og:description" content="Seus dados de acesso e o passo a passo, protegidos por senha."><meta property="og:image" content="https://mcogames.github.io/store/og-meus.jpg">
-<link rel="stylesheet" href="meus.css?v=1110"></head><body><main id="app"><noscript>Ligue o JavaScript para abrir o Meus Jogos.</noscript></main>
-<script src="meus.js?v=1210"></script>
+<link rel="stylesheet" href="meus.css?v=1270"></head><body><main id="app"><noscript>Ligue o JavaScript para abrir o Meus Jogos.</noscript></main>
+<script src="meus.js?v=1270"></script>
 <script>
 /* Meus Jogos. Entrada: link pessoal (m#dan24121319-k7m4 ou, nos antigos, #t=…) ou WhatsApp, sempre com a senha de 6 números. */
 (function () {
@@ -70,13 +70,22 @@
   /* ---------- lista ---------- */
   function lista() {
     const n = E.jogos.length;
-    mostra(topo('<button class="liso" id="sair" type="button">Sair</button>') + '<div><h1>Meus Jogos</h1><p class="sub">' + esc(primeiro()) + ' · ' + n + (n === 1 ? ' jogo' : ' jogos') + '</p></div>' +
-      (n ? '<div class="grade">' + E.jogos.map(j => '<button class="jogo" type="button" data-j="' + esc(j.id) + '">' + capa(j) + '<strong>' + esc(j.jogo) + '</strong>' + etiqueta(j) + estado(j) + '</button>').join('') + '</div>' : '<p class="quadro">Nenhum jogo por aqui agora. Quando a sua próxima compra chegar, ela aparece nesta tela.</p>') +
-      '<div class="acoes"><a class="btn w" href="' + falar('Oi! Estou no Meus Jogos e preciso de ajuda.') + '" target="_blank" rel="noopener">Falar com a MCO GAMES</a><a class="btn s" href="index.html">Ver mais jogos na loja</a></div>', true);
+    mostra(topo('<button class="liso" id="sair" type="button">Sair</button>') + '<div><h1>Meus Jogos</h1><p class="sub">' + esc(primeiro()) + ' · ' + n + (n === 1 ? ' jogo' : ' jogos') + '</p></div>' + (n ? '<p class="passo">' + proximo() + '</p>' : '') +
+      (n ? '<div class="fila">' + E.jogos.map(j => '<button class="jogo" type="button" data-j="' + esc(j.id) + '">' + capa(j) + '<span class="info">' + estado(j) + '<strong>' + esc(j.jogo) + '</strong>' + etiqueta(j) + '</span><span class="btn' + (novo(j) ? '' : ' s') + '">' + botao(j) + '</span></button>').join('') + '</div>' : '<p class="quadro">Nenhum jogo por aqui agora. Quando a sua próxima compra chegar, ela aparece nesta tela.</p>') +
+      '<div class="rodape"><a class="liso" href="index.html">Ver mais jogos na loja</a><a class="liso" href="' + falar('Oi! Estou no Meus Jogos e preciso de ajuda.') + '" target="_blank" rel="noopener">Falar com a MCO GAMES</a></div>', true);
     $('sair').onclick = () => { sai(); E.t = hash; entrada(); };
     document.querySelectorAll('[data-j]').forEach(b => b.onclick = () => vai('jogo', b.dataset.j));
   }
-  const estado = j => j.presente ? '<span class="est pres">Presente: aguardando ' + esc(j.presente.para) + ' aceitar</span>' : j.aceite ? '<span class="est">Toque para ver os dados</span>' : '<span class="est novo">Novo, toque para abrir</span>';
+  const novo = j => !j.presente && !j.aceite;
+  const botao = j => j.presente ? 'Ver o presente' : j.aceite ? 'Ver e-mail e senha' : 'Abrir meu jogo';
+  const estado = j => j.presente ? '<span class="est pres">Presente: aguardando ' + esc(j.presente.para) + ' aceitar</span>' : j.aceite ? '' : '<span class="est novo">Novo</span>';
+  /* A frase do topo diz sempre o próximo passo, com o mesmo nome que está no botão. */
+  function proximo() {
+    const k = E.jogos.filter(novo).length;
+    if (k) return (k > 1 ? 'Você tem ' + k + ' jogos novos!' : E.jogos.length > 1 ? 'Você tem um jogo novo!' : 'Seu jogo chegou!') + ' Toque em <b>Abrir meu jogo</b>.';
+    if (E.jogos.some(j => !j.presente)) return 'Para jogar, toque em <b>Ver e-mail e senha</b>.';
+    return 'Seu presente ainda não foi aceito. Toque em <b>Ver o presente</b> para mandar o link de novo ou cancelar.';
+  }
 
   /* ---------- um jogo ---------- */
   function cabeca(j) { return topo(volta) + '<div class="cab">' + capa(j) + '<div><h1>' + esc(j.jogo) + '</h1>' + etiqueta(j) + '<span class="est">' + (j.ganhou ? 'Ganhou de presente' : 'Chegou em ' + new Date(j.data).toLocaleDateString('pt-BR')) + '</span></div></div>'; }
@@ -84,8 +93,8 @@
   function blocoPresente(j) { return '<div class="atento"><b>Presente esperando ' + esc(j.presente.para) + (j.presente.aberto ? ' guardar o jogo' : ' abrir') + '.</b><p>O jogo sai da sua lista assim que a pessoa aceitar. Até lá, você pode cancelar.</p></div><div class="acoes"><button class="btn w" id="mandar" type="button">Mandar o link de novo</button><button class="btn s" id="cancela" type="button">Cancelar o presente</button></div>'; }
   function jogo(j) {
     if (!j.aceite) {
-      mostra(cabeca(j) + (j.presente ? blocoPresente(j) : so(j) + termos(j.console, j.vaga) + '<p class="erro" id="erro" role="alert"></p><div class="acoes"><button class="btn" id="ver" type="button">É para mim: ver meus dados</button><button class="btn s" id="dar" type="button">Enviar de presente</button></div>'));
-      if (!j.presente) $('ver').onclick = () => { if (!$('li').checked) { $('erro').textContent = 'Leia os termos e marque a caixa para continuar.'; $('li').focus(); return; } faz($('ver'), () => abre(j, true)); };
+      mostra(cabeca(j) + (j.presente ? blocoPresente(j) : so(j) + '<h2>Leia antes de abrir</h2>' + termos(j.console, j.vaga, true) + '<p class="erro" id="erro" role="alert"></p><div class="acoes"><button class="btn" id="ver" type="button">Li e aceito, ver meus dados</button><button class="btn s" id="dar" type="button">Enviar de presente</button></div>'));
+      if (!j.presente) $('ver').onclick = () => faz($('ver'), () => abre(j, true));
       return liga(j);
     }
     if (E.dados[j.id]) return dados(j, E.dados[j.id]);
@@ -100,11 +109,14 @@
   }
   function dados(j, c) {
     const cod = String(c.codigo || ''), linha = (r, v, k) => '<div class="linha"><span><small>' + r + '</small><b>' + esc(v) + '</b></span><button class="mini" type="button" data-c="' + k + '" aria-label="Copiar ' + r + '">Copiar</button></div>';
+    const passo = (n, t, h) => '<section class="etapa"><h2><i>' + n + '</i>' + t + '</h2>' + h + '</section>';
     const pediu = j.pediuCodigo > Date.now() - 10 * 60000;
-    mostra(cabeca(j) + (j.presente ? blocoPresente(j) : '') + linha('E-mail da conta', c.email, 'email') + linha('Senha', c.senha, 'senha') +
-      (cod ? '<div class="cod"><p>Código de verificação</p><strong class="' + (cod.length > 9 ? 'longo' : '') + '">' + esc(cod) + '</strong><p class="mm">Atenção: digite igualzinho, respeitando as letras <b>MAIÚSCULAS</b> e <b>minúsculas</b>.</p><p>Vale uma vez só. Use quando o ' + j.console + ' pedir.</p><button class="mini" type="button" data-c="codigo">Copiar código</button></div>' : '<p class="quadro">Se o ' + j.console + ' pedir um código de verificação, toque em "Preciso de um código novo".</p>') +
-      '<p class="erro" id="erro" role="alert"></p><div class="acoes"><a class="btn" href="' + esc(tutorial(j)) + '" target="_blank" rel="noopener">Ver o passo a passo</a><button class="btn s" id="cn" type="button"' + (pediu ? ' disabled' : '') + '>' + (pediu ? 'Código pedido, já avisamos a loja' : 'Preciso de um código novo') + '</button>' +
-      (j.presente ? '' : '<button class="btn s" id="dar" type="button">Enviar de presente</button>') + '<a class="btn s" target="_blank" rel="noopener" href="' + falar('Oi! Preciso de ajuda com ' + j.jogo + ' (' + j.console + ' ' + MJ.nomeVaga(j.vaga) + ').') + '">Falar com a MCO GAMES</a></div><p class="sub">Não altere nenhum dado da conta. É isso que mantém a garantia.</p>');
+    mostra(cabeca(j) + (j.presente ? blocoPresente(j) : '') +
+      passo(1, 'Abra o passo a passo', '<p class="sub">Ele mostra o que fazer no seu ' + j.console + '. Abre em outra aba: depois volte aqui para pegar os dados.</p><a class="btn" href="' + esc(tutorial(j)) + '" target="_blank" rel="noopener">Ver o passo a passo</a>') +
+      passo(2, 'Entre com esta conta no ' + j.console, linha('E-mail da conta', c.email, 'email') + linha('Senha', c.senha, 'senha')) +
+      passo(3, 'Use o código quando o ' + j.console + ' pedir', (cod ? '<div class="cod"><p>Código de verificação</p><strong class="' + (cod.length > 9 ? 'longo' : '') + '">' + esc(cod) + '</strong><p class="mm">Atenção: digite igualzinho, respeitando as letras <b>MAIÚSCULAS</b> e <b>minúsculas</b>.</p><p>Vale uma vez só.</p><button class="mini" type="button" data-c="codigo">Copiar código</button></div>' : '<p class="sub">Se ele pedir um código de verificação, toque no botão abaixo.</p>') +
+      '<p class="erro" id="erro" role="alert"></p><button class="btn s" id="cn" type="button"' + (pediu ? ' disabled' : '') + '>' + (pediu ? 'Código pedido, já avisamos a loja' : 'Preciso de um código novo') + '</button>') +
+      '<div class="acoes">' + (j.presente ? '' : '<button class="btn s" id="dar" type="button">Enviar de presente</button>') + '<a class="liso" target="_blank" rel="noopener" href="' + falar('Oi! Preciso de ajuda com ' + j.jogo + ' (' + j.console + ' ' + MJ.nomeVaga(j.vaga) + ').') + '">Falar com a MCO GAMES</a></div><p class="sub">Não altere nenhum dado da conta. É isso que mantém a garantia.</p>');
     document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => copiar(c[b.dataset.c], { email: 'E-mail', senha: 'Senha', codigo: 'Código' }[b.dataset.c]));
     $('cn').onclick = () => faz($('cn'), async () => { const r = await api('mj.codigo', { s: E.s, id: j.id }); delete E.dados[j.id]; E.dados[j.id] = c; dados(troca(r.jogo), c); aviso('Pedido enviado. O código novo aparece nesta tela.'); vigia(j.id, cod); });
     liga(j);
