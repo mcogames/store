@@ -20,12 +20,17 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.025em;overflow-wrap:anywhere}
 .acoes{display:grid;gap:11px}
 .capa{border-radius:14px;aspect-ratio:1;overflow:hidden;background:#0d2f47;display:grid;place-items:center;text-align:center;font-weight:900;line-height:1.1;padding:10px;position:relative}
 .capa img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}
-@media(min-width:700px){.larga .grade{grid-template-columns:repeat(4,minmax(0,1fr))}.larga .btn{max-width:380px}}
-.jogo{border:0;background:none;padding:0;text-align:left;display:grid;gap:7px;align-content:start}
-.jogo strong{line-height:1.2;overflow-wrap:anywhere}
-.pl{display:inline-block;border-radius:7px;padding:3px 9px;font-weight:800;font-size:15px;justify-self:start}
-.ps5{background:#fff;color:#07243a}.ps4{background:#2f6bff;color:#fff}
+.passo{background:#0b2a3f;border-left:4px solid var(--c);border-radius:4px 14px 14px 4px;padding:13px 15px;font-size:18px;line-height:1.35}
+.fila{display:grid;gap:14px}
+@media(min-width:700px){.larga .fila{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.jogo{border:0;background:#0b2a3f;border-radius:18px;padding:14px;text-align:left;display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-rows:1fr auto;gap:14px;align-items:center}
+.jogo .capa{font-size:14px}.jogo .btn{grid-column:1/-1}.jogo:active .btn{filter:brightness(.85)}
+.info{display:grid;gap:5px}.jogo strong{font-size:19px;line-height:1.2;overflow-wrap:anywhere}
+.pl{font-weight:600;font-size:16px;color:var(--m)}
+.rodape{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px}.rodape .liso,.acoes .liso{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+h2{font-size:20px;line-height:1.25}
+.etapa{display:grid;gap:12px;border-top:1px solid #1d4d6b;padding-top:18px}
+.etapa h2{display:flex;gap:11px;align-items:center}.etapa h2 i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--t);color:#07243a;font-style:normal;font-weight:900}
 .est{font-size:15px;color:var(--m)}.est.novo{color:var(--g);font-weight:700}.est.pres{color:var(--y);font-weight:700}
 .cab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:center}
 .cab>div:last-child{display:grid;gap:9px}.cab h1{font-size:25px}
